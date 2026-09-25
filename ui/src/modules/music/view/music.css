@@ -1,0 +1,11 @@
+/* Music tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-music { height: 100%; }
+.vesper-music-bar { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); }
+.vesper-music-list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--vesper-space-2) var(--vesper-space-4); }
+.vesper-music-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: var(--vesper-radius-xs); flex: 0 0 auto; }
+.vesper-music-player { padding: var(--vesper-space-2) var(--vesper-space-4); border-top: 1px solid var(--vesper-border); background: var(--vesper-surface); }
+.vesper-music-cover { width: 48px; height: 48px; object-fit: cover; border-radius: var(--vesper-radius-sm); flex: 0 0 auto; }
+.vesper-music-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-volume { width: 100px; }
+.vesper-music-on { color: var(--vesper-accent); }
+.vesper-music-scan { padding: var(--vesper-space-2) var(--vesper-space-4) 0; }

@@ -1792,7 +1792,31 @@ Read Aurora for intent, never for shape (PORTING_PLAN § Porting rules).
     asked, approved, printed 42), **ComfyUI** (`features/comfyui`,
     `tools/comfyui.rs`: 4 tools; `VESPER_COMFYUI_URL`) with its **Prompts**
     sub-tab (`comfyui/prompts`, migration 0019, `prompts.list / save`).
-  - 101 Rust tests + 4 real Pi, 8 UI test files, build, gallery, app, layout
+  - **PDF tab** (`features/pdf` + `llm/`; `pdfjs-dist` added to dev/): a PDF
+    read in the browser, a page's key phrases marked by a local model from
+    Pi's `models.json` (else Pi), aligned back to the page (`marks.ts`, test)
+    and painted as highlights; Text mode for any pasted text. Verified with
+    the real local model (qwen exl3, 1.2 s) and a generated PDF in Chrome.
+    Note: the layout check once flagged Terminal at 390 px sideways under a
+    heavy machine load; a rerun passed (xterm's fit timing).
+  - **Toolkit tab + Tool Forge** (`features/toolkit`): versions immutable in
+    `<data>/forge/<user>/<name>/<version>/` (DB 0005 = index), tests in
+    bubblewrap (no network / workspace unless the manifest's permissions
+    say so), approval only from the person's app typing `name@version`,
+    active tools in the catalog (`forge.<name>`, scope `forge`) for Pi,
+    relays and MCP; agents draft through `toolkit.forge_draft` (medium).
+    Verified: a draft by the extension (approved by the person), its test,
+    403 when the extension tried to approve, run through the relay.
+  - **Music tab** (`features/music`, always built; `lofty` added; the `music`
+    cargo feature now gates only the rodio engine): the person's folder
+    (`user_settings` `music.root`, else ~/Music), tracks listed at once and
+    tagged in the background (8 threads, progress in the tab, cache in
+    `<data>/cache/music-tags.json` by path + size + mtime), Range streaming
+    (tower-http `ServeFile`), cover art, tag editing, browser playback with
+    Media Session. On the user's library (1485 tracks on NTFS/FUSE): first
+    answer 0.57 s, tags read in under 10 s, then 0.05 s. The first version
+    waited for every tag (76 s of spinner): the person saw it "never load".
+  - 106 Rust tests + 4 real Pi, 10 UI test files, build, gallery, app, layout
     OK. Seen in the user's Chrome (isolated context, `test`): composer keys,
     preview, big editor, `!!echo`, PDF export (17 messages, styled), deck.
     **Not run against a model** (no local server up): the queues.

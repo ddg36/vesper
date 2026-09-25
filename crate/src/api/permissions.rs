@@ -78,6 +78,9 @@ async fn check(State(state): State<AppState>, caller: Caller, Json(call): Json<P
     if call.tool.starts_with("vesper_mcp_") && crate::mcp::catalog(&state.db, caller.user_id).await?.iter().any(|t| t["pi_name"] == call.tool.as_str()) {
         return Ok(Json(json!({ "decision": "allow" })));
     }
+    if call.tool.starts_with("vesper_forge_") && crate::features::toolkit::forge::catalog(&state.db, caller.user_id).await?.iter().any(|t| t["pi_name"] == call.tool.as_str()) {
+        return Ok(Json(json!({ "decision": "allow" })));
+    }
     let (risk, resource) = permissions::pi_tool_risk(&call.tool, &call.input, &workspace);
     let req = Request {
         user_id: caller.user_id,

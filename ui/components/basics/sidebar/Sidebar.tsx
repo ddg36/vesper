@@ -46,20 +46,53 @@ export function useSidebar() {
   return useContext(SidebarContext);
 }
 
-export function Sidebar({ className = '', children }) {
+/** `variant`: layout style (classic, minimal, floating, bottom).
+ *  `logo`: header logo style (text, icon, initial, none). */
+export function Sidebar({ variant = 'classic', logo = 'text', className = '', children }: {
+  variant?: 'classic' | 'minimal' | 'floating' | 'bottom';
+  logo?: 'text' | 'icon' | 'initial' | 'none';
+  className?: string;
+  children?: ComponentChildren;
+}) {
   const { collapsed } = useContext(SidebarContext);
-  return <aside class={['vesper-sidebar', collapsed && 'is-collapsed', className].filter(Boolean).join(' ')}>{children}</aside>;
+  const cls = ['vesper-sidebar',
+    collapsed && 'is-collapsed',
+    `is-${variant}`,
+    className
+  ].filter(Boolean).join(' ');
+  return <aside class={cls}>{children}</aside>;
+}
+
+/** Header with logo variant. `logo` controls what shows when collapsed. */
+export function SidebarHeader({ logo = 'text', children }: {
+  logo?: 'text' | 'icon' | 'initial' | 'none';
+  children?: ComponentChildren;
+}) {
+  const { collapsed } = useContext(SidebarContext);
+  
+  // Logo element based on variant
+  const logoEl = () => {
+    if (logo === 'none') return null;
+    if (logo === 'icon') return <Icon name="vesper" size={16} class="vesper-sidebar-logo-icon" />;
+    if (logo === 'initial') return <span class="vesper-sidebar-logo-initial">v</span>;
+    // text
+    return <strong class="vesper-sidebar-logo-text">vesper</strong>;
+  };
+  
+  return <div class={['vesper-sidebar-header', collapsed && 'is-collapsed'].filter(Boolean).join(' ')}>
+    {logoEl()}
+    {children}
+  </div>;
 }
 
 export function SidebarTrigger({ className = '' }) {
   const { collapsed, toggle } = useContext(SidebarContext);
   return <button type="button" class={['vesper-sidebar-trigger', className].filter(Boolean).join(' ')} onClick={toggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-      <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={14}  />
+      <Icon name={collapsed ? 'sidebarExpand' : 'sidebarCollapse'} size={14}  />
     </button>;
 }
 
-/** Collapsed, the header keeps only what fits the rail: its trigger. */
-export function SidebarHeader({ children }) { return <div class="vesper-sidebar-header">{children}</div>; }
+
 
 export function SidebarFooter({ children }) { return <div class="vesper-sidebar-footer">{children}</div>; }
 

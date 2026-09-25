@@ -167,6 +167,8 @@ async fn run(State(state): State<AppState>, caller: Caller, Json(body): Json<Run
             super::tools::run_pi_tool(&task_state, &who, &task_name, args, request_id.as_deref()).await
         } else if task_name.starts_with("mcp.") {
             super::tools::run_mcp_tool(&task_state, &who, &task_name, args, request_id.as_deref()).await
+        } else if task_name.starts_with("forge.") {
+            super::tools::run_forge_tool(&task_state, &who, &task_name, args, request_id.as_deref()).await
         } else {
             tools::run(&task_state.db, &task_state.hub, &who, &task_name, args, request_id.as_deref()).await.map_err(ApiError::from)
         }

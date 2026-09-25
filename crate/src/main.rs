@@ -5,6 +5,7 @@ mod db;
 mod extension;
 mod mcp;
 mod features;
+mod llm;
 mod pi;
 mod state;
 mod terminal;

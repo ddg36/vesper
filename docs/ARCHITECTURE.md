@@ -53,7 +53,8 @@ Two kinds of modules:
 | `terminal/` | PTY engine (portable-pty: Linux, macOS, Windows ConPTY): spawn, output reader, write, resize, kill, exit code. |
 | `audio/` | Shared rodio engine, behind the `music` cargo feature. |
 | `tools/` | Built-in tool registry (`web.search`, `web.fetch`, `notes.list/read/search/append` today; handlers get a `ToolCtx`): schema validation, one permission gate (scope `tool`, the real resource), `tool_runs` with `request_id` replay; served by `api/tools.rs`, exposed to Pi by `pi-extension/tools.ts`. |
-| `llm/`, `agentic/` (planned) | LLM helpers; agent loops. |
+| `llm/` | One-shot completions from a local OpenAI-compatible model listed in Pi's own `models.json` (read, never written). |
+| `agentic/` (planned) | Agent loops. |
 | **Features (tabs)** | |
 | `features/ai_chat/chat` | The chat tab's backend: `/api/ai-chat/chats` (+ `:id` rename / pin / draft / archive), `/api/ai-chat/ws` (bridge: attach chats, forward Pi events untranslated, allowlisted Pi commands, multi-device dialogs), on the `pi` engine. Also: `/chats/:id/entries` (history straight from Pi's `.jsonl`), `/mode` (the person's default), `/workspaces`, `/folders`, `/sessions?chat=` (Pi's sessions of the chat's folder). Also `DELETE /chats/:id` (archived only, with Pi's file), `/chats/:id/name` (Pi's `set_session_name`), `/chats/:id/run` (the Canvas' ▶, through the permission gate), `/pi-sessions/entries` (read a session without a chat row). Pi Sessions (`chat/pi_sessions.rs`, opened from the chat list's footer): `/pi-sessions` (every `.jsonl` under Pi's `sessions/` grouped by its header's `cwd`, headers only; DELETE = the file and its chat, no question asked), `/pi-sessions/open` (the session's chat, or a new one in its folder). |
 | `features/terminal` | The terminal tab's backend: per-user live sessions + their records (history, reopen), `/api/terminal/ws`, on the `terminal` engine. |
@@ -197,14 +198,14 @@ out). A tab or sub-feature that is not in these tables does not exist.
 | `home` (**built**: one search over chats / Pi sessions / notes / wiki, links, reminders that notify, launchers) | `home` | `src/home/`, `ui/modules/inicio/` |
 | `music` | `music` | `src/musica/`, `audio_engine.py` |
 | `navigator` | `navigator` | `src/web/` |
-| `pdf` | `pdf` | `ui/modules/aurora-pdf/` |
+| `pdf` (**built**: pdf.js viewer, key phrases marked by a local model or Pi, painted over the page; a Text mode) | `pdf` | `ui/modules/aurora-pdf/` |
 | `productivity` (**built**: task board, browser captures, clips; `tasks.*`, `captures.*`, `capture.save`, `clips.*` tools) | `productivity` | `productividad_*` tables |
 | `scratchpad` (**started**: notes, blocks, live, Pi tools) | `scratchpad` | `ui/modules/scratchpad/`, `src/tools/notes.py` |
 | `settings` (**started**: permission rules) | `settings` | `ui/modules/ajustes/`, `runtime_config.py`, `pi/config.py` |
 | `stats` (**built**: Pi usage — totals, tokens per day, by model) | `stats` | `src/labs/`, energy/usage |
 | `suno-integration` | `suno_integration` | `extensions/suno-fix` (copy in `vesper/extensions/suno-fix/`) |
 | `terminal` (**built**: phases 1–2) | `terminal` | `ui/deactivated/modules/terminal/`, `src/terminal_runtime.py`; engine = backend module `crate/src/terminal/` |
-| `toolkit` | `toolkit` | `src/tools/`, forge |
+| `toolkit` (**built**: the tool catalog; Tool Forge — drafts, sandbox tests, approval by name@version, active tools as `forge.<name>`) | `toolkit` | `src/tools/`, forge |
 | `ui-studio` (**started**, visual phase: workspace, Constructor, the component gallery, blueprints) | `ui_studio` | `ui/deactivated/modules/ui-studio/` (its `README.md` is a design contract), `src/tools/ui_studio.py`, `src/labs_studio.py`; tables `0008_studio` |
 | `webnavigator` | `webnavigator` | `src/browser/`, CDP |
 | `wiki` (**built**: markdown files of `<workspace>/wiki`, tree, reader / writer, autosave with conflicts, search) | `wiki` | `src/labs/` wiki |
@@ -223,7 +224,7 @@ out). A tab or sub-feature that is not in these tables does not exist.
 | `navigator/library` · `navigator/library` | resource browser (notes, chats, prompts, captures, files) | `ui/deactivated/modules/library/` | ✅ |
 | `ui-studio/uml` · `ui_studio/uml` | UML modeler (model is the truth, diagrams are views) | `ui/deactivated/modules/aurora-uml-studio/` | ✅ |
 | `music/player`, `music/tags` | playback, tag editing | `src/musica/` | planned |
-| `toolkit/forge` | personal forged tools | `src/tools/forge.py`; tables `0005_forge` | planned |
+| `toolkit/forge` | personal forged tools | `src/tools/forge.py`; tables `0005_forge` | ✅ built (`features/toolkit/forge.rs`) |
 
 ### Left out on purpose
 
@@ -310,7 +311,9 @@ rules: low allows, medium and high ask.
 - **MCP tools** (built): scope `mcp`, target `mcp.<server>.<tool>`, the tool's
   risk (the server's `readOnlyHint` / `destructiveHint`, or what the person
   set in Settings), resource = the arguments.
-- **Next:** browser capabilities, forge — same resolver.
+- **Forge tools** (built): scope `forge`, target `forge.<name>`, the version's risk
+  (never below what its permissions need), run in bubblewrap.
+- **Next:** browser capabilities — same resolver.
 
 ## Identity
 

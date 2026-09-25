@@ -9,10 +9,12 @@ pub mod editor;
 pub mod footer;
 pub mod home;
 pub mod music;
+pub mod pdf;
 pub mod productivity;
 pub mod scratchpad;
 pub mod stats;
 pub mod terminal;
+pub mod toolkit;
 pub mod wiki;
 
 use std::collections::HashMap;
@@ -62,7 +64,6 @@ pub fn broken_features() -> HashMap<String, String> {
 /// that came up.
 pub fn router() -> Router<AppState> {
     let mut loaded: Vec<Arc<Mutex<dyn Feature>>> = Vec::new();
-    #[cfg(feature = "music")]
     loaded.extend(try_load_feature(music::MusicFeature::new()).map(|f| f as Arc<Mutex<dyn Feature>>));
     loaded.extend(try_load_feature(ai_chat::chat::ChatFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
     loaded.extend(try_load_feature(terminal::TerminalFeature::new()).map(|f| f as Arc<Mutex<dyn Feature>>));
@@ -74,5 +75,7 @@ pub fn router() -> Router<AppState> {
     loaded.extend(try_load_feature(productivity::ProductivityFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
     loaded.extend(try_load_feature(editor::EditorFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
     loaded.extend(try_load_feature(comfyui::ComfyFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
+    loaded.extend(try_load_feature(pdf::PdfFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
+    loaded.extend(try_load_feature(toolkit::ToolkitFeature).map(|f| f as Arc<Mutex<dyn Feature>>));
     loaded.iter().fold(Router::new(), |router, feature| router.merge(feature.lock().unwrap().routes()))
 }

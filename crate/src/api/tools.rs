@@ -29,6 +29,7 @@ pub fn routes() -> Router<AppState> {
 async fn list(State(state): State<AppState>, caller: Caller) -> Result<Json<Vec<Value>>, ApiError> {
     let mut all = tools::catalog();
     all.extend(crate::mcp::catalog(&state.db, caller.user_id).await?);
+    all.extend(crate::features::toolkit::forge::catalog(&state.db, caller.user_id).await?);
     Ok(Json(all))
 }
 
@@ -47,6 +48,8 @@ async fn run(State(state): State<AppState>, caller: Caller, Path(name): Path<Str
         run_pi_tool(&state, &who, &name, arguments, body.request_id.as_deref()).await?
     } else if name.starts_with("mcp.") {
         run_mcp_tool(&state, &who, &name, arguments, body.request_id.as_deref()).await?
+    } else if name.starts_with("forge.") {
+        run_forge_tool(&state, &who, &name, arguments, body.request_id.as_deref()).await?
     } else {
         tools::run(&state.db, &state.hub, &who, &name, arguments, body.request_id.as_deref()).await?
     };
@@ -92,6 +95,22 @@ pub(super) async fn run_mcp_tool(state: &AppState, who: &tools::Caller<'_>, name
     let gate = tools::Gate { scope: "mcp", risk, resource, timeout: MCP_TIMEOUT };
     let tool = crate::mcp::split_name(name).map(|(_, t)| t.to_owned()).unwrap_or_default();
     Ok(tools::run_gated(&state.db, &state.hub, who, name, args, request_id, gate, move |args| async move { crate::mcp::call(&server, &tool, args).await }).await?)
+}
+
+/// One of the person's active forge tools: its arguments checked against its
+/// schema, scope `forge` at the version's risk, run in the sandbox.
+pub(super) async fn run_forge_tool(state: &AppState, who: &tools::Caller<'_>, name: &str, args: Value, request_id: Option<&str>) -> Result<Value, ApiError> {
+    use crate::features::toolkit::forge;
+    let (dir, manifest, risk) = forge::active(&state.db, who.user_id, name).await?.ok_or(ToolError::NotFound)?;
+    tools::schema::validate(&manifest["input_schema"], &args, "arguments").map_err(ToolError::Invalid)?;
+    let workspace = paths::user_workspace(&state.db, &paths::data_dir(), who.user_id)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "auth.user_not_found"))?;
+    let risk: &'static str = match risk.as_str() { "low" => "low", "high" => "high", _ => "medium" };
+    let resource = crate::core::truncate_chars(&args.to_string(), 500).to_owned();
+    let gate = tools::Gate { scope: "forge", risk, resource, timeout: Duration::from_secs(130) };
+    Ok(tools::run_gated(&state.db, &state.hub, who, name, args, request_id, gate, move |args| async move { forge::execute(&dir, &manifest, &workspace, &args).await }).await?)
 }
 
 impl From<ToolError> for ApiError {

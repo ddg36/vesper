@@ -21,6 +21,66 @@
   width: 52px;
 }
 
+/* Floating variant: overlay, doesn't displace content */
+.vesper-sidebar.is-floating {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 100;
+  width: 240px;
+  border-radius: var(--vesper-radius-lg);
+  box-shadow: 0 4px 12px var(--vesper-shadow, rgba(0,0,0,0.15));
+  border: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar.is-floating.is-collapsed {
+  width: 52px;
+}
+
+/* Minimal variant: icon-only rail */
+.vesper-sidebar.is-minimal {
+  width: 48px;
+}
+
+.vesper-sidebar.is-minimal.is-collapsed {
+  width: 48px;
+}
+
+/* Bottom variant: horizontal */
+.vesper-sidebar.is-bottom {
+  flex-direction: row;
+  width: 100%;
+  height: 48px;
+  border-right: none;
+  border-top: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar.is-bottom.is-collapsed {
+  height: 40px;
+}
+
+/* Logo variants */
+.vesper-sidebar-logo-icon {
+  flex: none;
+}
+
+.vesper-sidebar-logo-initial {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-sidebar-logo-text {
+  font-size: 13px;
+  color: var(--vesper-text);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vesper-sidebar-header.is-collapsed .vesper-sidebar-logo-text {
+  display: none;
+}
+
 .vesper-sidebar-header {
   display: flex;
   align-items: center;

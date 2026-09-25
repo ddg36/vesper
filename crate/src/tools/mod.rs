@@ -12,6 +12,7 @@ pub mod notes;
 pub mod productivity;
 pub mod schema;
 pub mod terminal;
+pub mod toolkit;
 pub mod web;
 
 use std::future::Future;
@@ -63,6 +64,7 @@ const CATALOG: &[Tool] = &[
     productivity::TASKS_LIST, productivity::TASKS_ADD, productivity::TASKS_UPDATE, productivity::CAPTURES_LIST,
     productivity::CAPTURES_READ, productivity::CAPTURE_SAVE, productivity::CLIPS_SAVE, productivity::CLIPS_LIST,
     comfyui::STATUS, comfyui::QUEUE, comfyui::HISTORY, comfyui::INTERRUPT, comfyui::PROMPTS_LIST, comfyui::PROMPTS_SAVE,
+    toolkit::FORGE_LIST, toolkit::FORGE_DRAFT,
 ];
 const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 const PREVIEW_CHARS: usize = 2000;

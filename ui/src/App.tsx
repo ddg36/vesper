@@ -26,11 +26,14 @@ import { UiStudio } from './modules/ui-studio/view/UiStudio';
 import { Wiki } from './modules/wiki/view/Wiki';
 import { Editor } from './modules/editor/view/Editor';
 import { ComfyUi } from './modules/comfyui/view/ComfyUi';
+import { Pdf } from './modules/pdf/view/Pdf';
+import { Toolkit } from './modules/toolkit/view/Toolkit';
+import { Music } from './modules/music/view/Music';
 import { Stack } from '/ui/components/basics/layout/Layout.tsx';
 
 interface Caller { user_id: number; user_name: string; locale: string }
 
-const TABS: Record<string, ComponentType> = { home: Home, 'ai-chat': AiChat, scratchpad: Scratchpad, wiki: Wiki, editor: Editor, productivity: Productivity, comfyui: ComfyUi, terminal: TerminalTab, 'ui-studio': UiStudio, stats: Stats, 'detective-tokens': DetectiveTokens, settings: Settings };
+const TABS: Record<string, ComponentType> = { home: Home, 'ai-chat': AiChat, scratchpad: Scratchpad, wiki: Wiki, editor: Editor, productivity: Productivity, comfyui: ComfyUi, pdf: Pdf, toolkit: Toolkit, music: Music, terminal: TerminalTab, 'ui-studio': UiStudio, stats: Stats, 'detective-tokens': DetectiveTokens, settings: Settings };
 
 export default function App() {
   const [caller, setCaller] = useState<Caller | null | undefined>(undefined);

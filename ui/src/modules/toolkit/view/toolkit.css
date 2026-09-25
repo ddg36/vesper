@@ -1,0 +1,5 @@
+/* Toolkit tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-toolkit { padding: var(--vesper-space-4); max-width: 1000px; margin: 0 auto; height: 100%; overflow-y: auto; }
+.vesper-toolkit-code { font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm); }
+.vesper-toolkit-dialog { width: min(820px, 94vw); }
+.vesper-toolkit-dialog .vesper-md-code pre { max-height: 45vh; overflow: auto; }

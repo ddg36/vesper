@@ -70,7 +70,7 @@ is done; of the product on top, about a fifth is in.
 | `config.py`, `interfaz.py`, `sesiones.py` | `pi-extension/pi-internals.ts`, `preferences.ts`, control actions (`tree`, `label`...) | ✅ |
 | `compaction.py` (checkpoint with a local model) | — | ⬜ decide: Pi compacts by itself; Aurora's checkpoint may not be needed |
 | `ocr.py` (vision model OCR) | — | ⬜ (captures) |
-| `marcado.py` (bold marking with a local model) | — | ⬜ (with the extension's bold feature) |
+| `marcado.py` (bold marking with a local model) | `features/pdf`, `llm/` | ✅ local model first, Pi fallback (fresh session in the chat-less lane, a tool call aborts), the answer refused unless only `**` were added |
 | `capsula_cloud.py`, `desde_cloud.py`, `provider_constraint.py` | — | ⬜ (cloud shim) |
 
 ### Other backend directories
@@ -83,7 +83,7 @@ is done; of the product on top, about a fifth is in.
 | `tools/registry.py`, `contract.py`, `router.py` | `tools/mod.rs`, `schema.rs`, `api/tools.rs` | ✅ (+ gate with the real resource, `tool_runs`, replay) |
 | `tools/builtin.py` (1.7k, ~50 tools) | `tools/web.rs` | 🟡 `web.search`, `web.fetch` ✅; `workspace.list/read/search`, `shell.run` ✖ (Pi's own read / ls / grep / bash); **⬜:** `services.health`, `capture.page`, `youtube.capture`, `research.page`, `meeting.capture`, `tasks.from_capture`, `clipboard.save`, `forms.inspect/fill`, `browser.*` (open, read, click, type, hover, key, zoom, navigate, wait, screenshot, scroll, tabs, close...), `tabs.list/archive`, `price.watch/scan`, `debug.console/network/eval`, `process.status/output/kill` (most need the extension) |
 | `tools/notes.py` (12 tools) | `tools/notes.rs` | 🟡 `list`, `read`, `search`, `append`, `current`, `update_block`, `set_task`, `move_block`, `delete_block`, `update_row` ✅; `describe`, `locate`, `insert_block` ✖ (covered by `read`, `search`, `append` with `after`); `update_row` ✅, `batch` ⬜ |
-| `tools/forge.py`, `forge_build.py` | tables `0005_forge` | ⬜ |
+| `tools/forge.py`, `forge_build.py` | `features/toolkit/forge.rs` (tables `0005_forge`) | ✅ |
 | `tools/ui_studio.py`, `svg_simplifier.py`, `ui_studio/save_component.py` | tables `0008_studio` | ⬜ (with the UI Studio's logic step) |
 | `tools/view_actions.py` (AI drives UI views, duo companion) | — | ⬜ |
 | `tools/aurora_session.py` (what the person is looking at) | table `user_context` (0004), `notes.current` | 🟡 the open note only |
@@ -99,7 +99,7 @@ is done; of the product on top, about a fifth is in.
 | `home/router.py`, `capabilities.py` | `features/home/` | ✅ links, reminders, launchers (a command + args in the DB, own process group, log in `<data>/logs/launchers/`), search; session profiles (browser tab sets) ⬜ |
 | `resources/` (providers, storage, DB admin) | — | ⬜ (navigator / library) |
 | `aurora_files/` (file browsing API) | — | ⬜ (wiki reader, library) |
-| `musica/routes.py` | `features/music` (stub) | ⬜ |
+| `musica/routes.py` | `features/music` | ✅ (deleting files / folders ⬜: no delete from vesper yet) |
 | `uml/` | — | ⬜ |
 | `voz/router.py` (faster-whisper STT, edge-tts TTS — cloud) | `features/ai_chat/voice` (placeholder) | ⬜ decided: Rust `whisper-rs` + Piper, all local (AI_CHAT.md §5) |
 | `comfyui/routes.py` | `features/comfyui`, `tools/comfyui.rs` | ✅ status; the open proxy dropped (the tab embeds ComfyUI's own origin; tools call it server-side) |
@@ -175,7 +175,7 @@ for intent only (ARCHITECTURE § The mirror rule).
 | `footer` | frame `footer` | ✅ Pis running / working, broken features, CPU / RAM / GPU (nvidia-smi) meter; CPU watts (RAPL) ⬜ |
 | `inicio` (4.8k) + deactivated `aurora` | `home` (+ `control-center`) | 🟡 profile login; Home ✅ (universal search, links, reminders → notification once, launchers with their log; tables `0017_home`); control center (missions, orchestrator, command palette) ⬜ |
 | `ui-studio` (deactivated 7.5k), `aurora-uml-studio` | `ui-studio` (+ `uml`) | 🟡 workspace ✅ (single / split, modes, sessions), Constructor ✅ (palette, layers, toolbar, canvas, inspector, code export; local state), gallery ✅ (moved in from `dev/preview.html`), blueprints ✅; Drawing, Code ⬜; UML ⬜ |
-| `music` (+ deactivated) | `music` | ⬜ |
+| `music` (+ deactivated) | `music` | ✅ library (instant list, background tags, disk cache), streaming, covers, tag editing, player (shuffle, repeat, Media Session); playing on the machine's own speakers (rodio) ⬜ |
 | `webnavigator`, `captura` (deactivated) | `webnavigator` (+ `captures`) | ⬜ |
 | `navigator`, `library` (deactivated) | `navigator` (+ `library`) | ⬜ |
 | `wiki`, `md-reader` (deactivated) | `wiki` (+ `reader`) | ✅ files in `<workspace>/wiki`, tree, reader / writer, autosave that never overwrites a change made elsewhere, search; md reader for other folders ⬜ |
@@ -184,8 +184,8 @@ for intent only (ARCHITECTURE § The mirror rule).
 | `stats` | `stats` | ✅ Pi usage screen (totals, per day, per model) |
 | `detective-tokens` | `detective-tokens` | ✅ local estimate + context-window fill (the analysis history dropped: a hash list nobody read) |
 | `suno-integration` | `suno-integration` | ⬜ |
-| `toolkit` | `toolkit` (+ `forge`) | ⬜ |
-| `aurora-pdf` | `pdf` | ⬜ |
+| `toolkit` | `toolkit` (+ `forge`) | ✅ catalog, Tool Forge (python / js / sh handlers, bubblewrap, tests, approval by typing name@version, retire; agents draft with `toolkit.forge_draft`) |
+| `aurora-pdf` | `pdf` | ✅ pdf.js (file stays in the browser), marks aligned to the page and painted as highlights, intensity / kind / engine, Text mode |
 | `editor` | `editor` | ✅ workspace files, conflicts, run (sh / python / node / pwsh / ruby) behind the gate |
 | `chain` | `chain` | ⬜ |
 | `grid` | `grid` | ⬜ |
