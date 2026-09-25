@@ -264,11 +264,8 @@ fn start_scan(state: &AppState, user_id: i64, root: &Path, files: Vec<PathBuf>, 
 /// The tracks at once — tags from the cache, the rest as file names while
 /// they are read in the background (`scanning`: how far).
 async fn library(State(state): State<AppState>, caller: Caller) -> Result<Json<Value>, ApiError> {
-    let started = std::time::Instant::now();
-    tracing::info!(user = caller.user_id, client = %caller.client, "music library asked");
     person(&caller)?;
     let Some(dir) = root(&state, caller.user_id).await? else {
-        tracing::info!(user = caller.user_id, "music library: no folder");
         return Ok(Json(json!({ "root": null, "tracks": [], "scanning": null })));
     };
     let found = tokio::task::spawn_blocking({
@@ -277,7 +274,6 @@ async fn library(State(state): State<AppState>, caller: Caller) -> Result<Json<V
     })
     .await
     .map_err(ApiError::internal)?;
-    tracing::info!(user = caller.user_id, files = found.len(), ms = started.elapsed().as_millis() as u64, "music library: folder listed");
     let (tracks, missing) = {
         let cached = cache().lock().unwrap();
         let tracks: Vec<Value> = found.iter().map(|p| entry(&dir, p, cached.get(p).map(|(_, _, t)| t))).collect();
@@ -286,7 +282,6 @@ async fn library(State(state): State<AppState>, caller: Caller) -> Result<Json<V
     };
     start_scan(&state, caller.user_id, &dir, found, missing);
     let scanning = scans().lock().unwrap().get(&dir).filter(|s| !s.finished).map(|s| json!({ "done": s.done.load(std::sync::atomic::Ordering::Relaxed), "total": s.total }));
-    tracing::info!(user = caller.user_id, ms = started.elapsed().as_millis() as u64, "music library answered");
     Ok(Json(json!({ "root": dir, "tracks": tracks, "scanning": scanning })))
 }
 
@@ -343,6 +338,7 @@ async fn set_tags(State(state): State<AppState>, caller: Caller, Json(body): Jso
     person(&caller)?;
     let dir = root(&state, caller.user_id).await?.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "music.no_folder"))?;
     let path = track(&dir, &body.path)?;
+    let saved = path.clone();
     tokio::task::spawn_blocking(move || -> Result<(), String> {
         let mut file = lofty::read_from_path(&path).map_err(|e| e.to_string())?;
         if file.primary_tag().is_none() {
@@ -363,6 +359,9 @@ async fn set_tags(State(state): State<AppState>, caller: Caller, Json(body): Jso
     .await
     .map_err(ApiError::internal)?
     .map_err(|e| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, format!("music.tags_failed: {e}")))?;
+    // The listing reads tags from the cache: refresh this file's entry now (its
+    // size / mtime changed), or the old tags would show until a restart.
+    tokio::task::spawn_blocking(move || { read_tags(&saved); save_cache(); }).await.map_err(ApiError::internal)?;
     state.hub.publish(caller.user_id, json!({ "type": "music_changed" }));
     Ok(Json(json!({ "ok": true })))
 }
@@ -378,6 +377,15 @@ fn folder(root: &Path, rel: &str) -> Result<PathBuf, ApiError> {
         return Err(ApiError::new(StatusCode::NOT_FOUND, "music.not_found"));
     }
     Ok(path)
+}
+
+/// A folder the person may delete: inside the music folder, never the folder itself.
+fn deletable_folder(root: &Path, rel: &str) -> Result<PathBuf, ApiError> {
+    let target = folder(root, rel)?;
+    if target == root {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "music.root_stays"));
+    }
+    Ok(target)
 }
 
 #[derive(Deserialize)]
@@ -396,17 +404,27 @@ async fn action(State(state): State<AppState>, caller: Caller, Json(body): Json<
     }
     let dir = root(&state, caller.user_id).await?.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "music.no_folder"))?;
     let target = folder(&dir, &body.destination)?;
+    let copy = body.action == "copy";
+    let paths = body.paths;
+    let (done, failed) = tokio::task::spawn_blocking(move || move_or_copy(&dir, &target, &paths, copy)).await.map_err(ApiError::internal)?;
+    state.hub.publish(caller.user_id, json!({ "type": "music_changed" }));
+    Ok(Json(json!({ "done": done, "failed": failed })))
+}
+
+/// Moves (or copies) tracks of the library into `target`; a name already
+/// there is never overwritten. How many were done, and the ones that were not.
+fn move_or_copy(root: &Path, target: &Path, paths: &[String], copy: bool) -> (usize, Vec<String>) {
     let (mut done, mut failed) = (0, vec![]);
-    for rel in &body.paths {
-        let outcome = track(&dir, rel).and_then(|from| {
+    for rel in paths {
+        let outcome = track(root, rel).and_then(|from| {
             let to = target.join(from.file_name().unwrap_or_default());
             if to.exists() {
                 return Err(ApiError::new(StatusCode::CONFLICT, "music.exists"));
             }
-            let io = if body.action == "move" {
-                std::fs::rename(&from, &to).or_else(|_| std::fs::copy(&from, &to).and_then(|_| std::fs::remove_file(&from)))
-            } else {
+            let io = if copy {
                 std::fs::copy(&from, &to).map(|_| ())
+            } else {
+                std::fs::rename(&from, &to).or_else(|_| std::fs::copy(&from, &to).and_then(|_| std::fs::remove_file(&from)))
             };
             io.map_err(|e| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, format!("music.io: {e}")))
         });
@@ -415,14 +433,17 @@ async fn action(State(state): State<AppState>, caller: Caller, Json(body): Json<
             Err(_) => failed.push(rel.clone()),
         }
     }
-    state.hub.publish(caller.user_id, json!({ "type": "music_changed" }));
-    Ok(Json(json!({ "done": done, "failed": failed })))
+    (done, failed)
 }
 
 /// Deleted music waits in vesper's trash (`<data>/trash/<user>/music/`), never gone at once.
 fn to_trash(user_id: i64, path: &Path) -> Result<PathBuf, ApiError> {
-    let trash = paths::data_dir().join("trash").join(user_id.to_string()).join("music");
-    std::fs::create_dir_all(&trash).map_err(ApiError::internal)?;
+    move_to(&paths::data_dir().join("trash").join(user_id.to_string()).join("music"), path)
+}
+
+/// Moves a file or a folder into `trash`, under a name of its own.
+fn move_to(trash: &Path, path: &Path) -> Result<PathBuf, ApiError> {
+    std::fs::create_dir_all(trash).map_err(ApiError::internal)?;
     let name = format!("{}-{}", now_ms(), path.file_name().unwrap_or_default().to_string_lossy());
     let to = trash.join(name);
     std::fs::rename(path, &to)
@@ -447,11 +468,7 @@ async fn delete_file(State(state): State<AppState>, caller: Caller, Json(body): 
 async fn delete_folder(State(state): State<AppState>, caller: Caller, Json(body): Json<PathBody>) -> Result<Json<Value>, ApiError> {
     person(&caller)?;
     let dir = root(&state, caller.user_id).await?.ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "music.no_folder"))?;
-    let target = folder(&dir, &body.path)?;
-    if target == dir {
-        return Err(ApiError::new(StatusCode::BAD_REQUEST, "music.root_stays"));
-    }
-    let to = to_trash(caller.user_id, &target)?;
+    let to = to_trash(caller.user_id, &deletable_folder(&dir, &body.path)?)?;
     state.hub.publish(caller.user_id, json!({ "type": "music_changed" }));
     Ok(Json(json!({ "trash": to })))
 }
@@ -500,5 +517,52 @@ mod tests {
         assert!(track(&root, "notes.txt").is_err());
         assert!(track(&root, "../../etc/passwd").is_err());
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("vesper-music-{name}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.canonicalize().unwrap()
+    }
+
+    fn ok<T>(result: Result<T, ApiError>) -> T {
+        result.ok().expect("an ApiError")
+    }
+
+    #[test]
+    fn move_and_copy_never_overwrite() {
+        let root = temp("action");
+        std::fs::create_dir_all(root.join("A")).unwrap();
+        std::fs::create_dir_all(root.join("B")).unwrap();
+        std::fs::write(root.join("A").join("one.mp3"), b"1").unwrap();
+        std::fs::write(root.join("A").join("two.mp3"), b"2").unwrap();
+        std::fs::write(root.join("B").join("two.mp3"), b"already").unwrap();
+        let paths = ["A/one.mp3", "A/two.mp3", "A/missing.mp3", "../outside.mp3"].map(String::from);
+        let (done, failed) = move_or_copy(&root, &ok(folder(&root, "B")), &paths, false);
+        assert_eq!((done, failed), (1, vec!["A/two.mp3".to_owned(), "A/missing.mp3".to_owned(), "../outside.mp3".to_owned()]));
+        assert!(root.join("B").join("one.mp3").is_file() && !root.join("A").join("one.mp3").exists(), "moved");
+        assert_eq!(std::fs::read(root.join("B").join("two.mp3")).unwrap(), b"already", "a name already there is kept");
+        let (done, _) = move_or_copy(&root, &ok(folder(&root, "")), &["A/two.mp3".to_owned()], true);
+        assert_eq!(done, 1);
+        assert!(root.join("two.mp3").is_file() && root.join("A").join("two.mp3").is_file(), "copied, the original stays");
+        assert!(folder(&root, "..").is_err(), "never a folder outside the library");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn deleting_goes_to_the_trash() {
+        let (root, trash) = (temp("delete"), temp("trash"));
+        std::fs::create_dir_all(root.join("Album").join("CD1")).unwrap();
+        std::fs::write(root.join("Album").join("CD1").join("01.mp3"), b"x").unwrap();
+        std::fs::write(root.join("single.mp3"), b"y").unwrap();
+        let file = ok(move_to(&trash, &ok(track(&root, "single.mp3"))));
+        assert!(!root.join("single.mp3").exists() && file.is_file() && file.starts_with(&trash));
+        for rel in ["", "/", "..", "Album/CD1/01.mp3"] {
+            assert!(deletable_folder(&root, rel).is_err(), "{rel:?} is not a folder that may go");
+        }
+        let gone = ok(move_to(&trash, &ok(deletable_folder(&root, "Album"))));
+        assert!(!root.join("Album").exists() && gone.join("CD1").join("01.mp3").is_file());
+        std::fs::remove_dir_all(root).unwrap();
+        std::fs::remove_dir_all(trash).unwrap();
     }
 }

@@ -28,7 +28,7 @@ started · ✖ dropped on purpose (why). Sizes are Aurora's lines of code.
 | Cloud shim + agentic (web AIs as Pi providers) | ~3.5k | ⬜ |
 | Home / control center, MCP | ~9.5k | ⬜ |
 | UI Studio + UML | ~12k | 🟡 UI Studio visual phase: workspace, Constructor, gallery, blueprints; Drawing, Code, logic ⬜; UML ⬜ |
-| Music | ~9.9k | ⬜ (audio stub) |
+| Music | ~9.9k | ✅ tab (library, views, player, rack, Studio, tags, move / copy / delete); playback on the machine (rodio) ⬜ |
 | Captures, browser / CDP, vigilia, resources, prompts, wiki, suno, voice, other tabs | ~15k | ⬜ |
 
 Rough progress by size: the foundation (core, Pi, permissions, terminal)
@@ -99,7 +99,7 @@ is done; of the product on top, about a fifth is in.
 | `home/router.py`, `capabilities.py` | `features/home/` | ✅ links, reminders, launchers (a command + args in the DB, own process group, log in `<data>/logs/launchers/`), search; session profiles (browser tab sets) ⬜ |
 | `resources/` (providers, storage, DB admin) | — | ⬜ (navigator / library) |
 | `aurora_files/` (file browsing API) | — | ⬜ (wiki reader, library) |
-| `musica/routes.py` | `features/music` | ✅ (deleting files / folders ⬜: no delete from vesper yet) |
+| `musica/routes.py` | `features/music` | ✅ (move / copy; delete to vesper's trash) |
 | `uml/` | — | ⬜ |
 | `voz/router.py` (faster-whisper STT, edge-tts TTS — cloud) | `features/ai_chat/voice` (placeholder) | ⬜ decided: Rust `whisper-rs` + Piper, all local (AI_CHAT.md §5) |
 | `comfyui/routes.py` | `features/comfyui`, `tools/comfyui.rs` | ✅ status; the open proxy dropped (the tab embeds ComfyUI's own origin; tools call it server-side) |
@@ -175,7 +175,7 @@ for intent only (ARCHITECTURE § The mirror rule).
 | `footer` | frame `footer` | ✅ Pis running / working, broken features, CPU / RAM / GPU (nvidia-smi) meter; CPU watts (RAPL) ⬜ |
 | `inicio` (4.8k) + deactivated `aurora` | `home` (+ `control-center`) | 🟡 profile login; Home ✅ (universal search, links, reminders → notification once, launchers with their log; tables `0017_home`); control center (missions, orchestrator, command palette) ⬜ |
 | `ui-studio` (deactivated 7.5k), `aurora-uml-studio` | `ui-studio` (+ `uml`) | 🟡 workspace ✅ (single / split, modes, sessions), Constructor ✅ (palette, layers, toolbar, canvas, inspector, code export; local state), gallery ✅ (moved in from `dev/preview.html`), blueprints ✅; Drawing, Code ⬜; UML ⬜ |
-| `music` (+ deactivated) | `music` | ✅ library (instant list, background tags, disk cache), streaming, covers, tag editing, player (shuffle, repeat, Media Session); playing on the machine's own speakers (rodio) ⬜ |
+| `music` (+ deactivated) | `music` | ✅ library (instant list, background tags, disk cache), views (library, folders, albums, artists, genres, Studio), streaming, covers, tag editing, move / copy / delete to the trash, player (shuffle, repeat incl. folder, favorites, resume, keys, Media Session), WebAudio rack, Studio; playing on the machine's own speakers (rodio) ⬜ |
 | `webnavigator`, `captura` (deactivated) | `webnavigator` (+ `captures`) | ⬜ |
 | `navigator`, `library` (deactivated) | `navigator` (+ `library`) | ⬜ |
 | `wiki`, `md-reader` (deactivated) | `wiki` (+ `reader`) | ✅ files in `<workspace>/wiki`, tree, reader / writer, autosave that never overwrites a change made elsewhere, search; md reader for other folders ⬜ |

@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types ui/src/modules/music/scripts/queue.test.ts
 import assert from 'node:assert/strict';
-import { clock, matches, nextIndex, previousIndex } from './queue.ts';
+import { clock, matches, nextInQueue, nextIndex, previousInQueue, previousIndex } from './queue.ts';
 
 assert.equal(nextIndex(0, 3, 'off', false), 1);
 assert.equal(nextIndex(2, 3, 'off', false), null, 'the list ends');
@@ -13,4 +13,11 @@ assert.equal(clock(125), '2:05');
 const t = { path: 'Queen/Opera/01.mp3', title: 'Bohemian Rhapsody', artist: 'Queen', album: 'A Night at the Opera' };
 assert.ok(matches(t, 'queen rhapsody'));
 assert.ok(!matches(t, 'beatles'));
+const list = [{ folder: 'A' }, { folder: 'B' }, { folder: 'B' }, { folder: 'C' }];
+assert.equal(nextInQueue(list, 2, 'folder', false), 1, 'repeat folder goes back to the first track of that folder');
+assert.equal(nextInQueue(list, 1, 'folder', false), 2);
+for (let i = 0; i < 20; i++) assert.equal(nextInQueue(list, 1, 'folder', true), 2, 'shuffle keeps to the folder');
+assert.equal(previousInQueue(list, 1, 'folder'), 1, 'the folder starts there');
+assert.equal(nextInQueue(list, 2, 'all', false), 3, 'other modes use the whole queue');
+assert.equal(nextInQueue(list, 3, 'off', false), null);
 console.log('queue: ok');

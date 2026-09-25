@@ -18,7 +18,7 @@ export function useMusicState() {
   const pending = useRef<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
-    api<Partial<MusicState>>('/music/state').then(s => setState({
+    api<Partial<MusicState> | null>('/music/state').then((s = {}) => s && setState({
       favorites: s.favorites ?? [], positions: s.positions ?? {}, prefs: { ...DEFAULT_PREFS, ...(s.prefs ?? {}) },
     }), () => {});
   }, []);

@@ -107,8 +107,8 @@ export function Studio({ track, current, time, rack, preset, engine, onRack, onL
     return <Stack grow align="center" justify="center"><Empty><EmptyHeader><EmptyMedia icon="chart" /><EmptyTitle>{t('music.studio_empty')}</EmptyTitle></EmptyHeader></Empty></Stack>;
   }
   return (
-    <div class="vesper-studio">
-      <Stack gap={2} className="vesper-studio-main">
+    <div class="vesper-music-studio">
+      <Stack gap={2} className="vesper-music-studio-main">
         <Row gap={2} wrap>
           <strong class="vesper-music-now" title={track.path}>{label(track)}</strong>
           <Button size="sm" icon="play" variant={live ? 'ghost' : 'primary'} onClick={() => onListen(track)}>{t(live ? 'music.listening' : 'music.listen')}</Button>
@@ -122,10 +122,10 @@ export function Studio({ track, current, time, rack, preset, engine, onRack, onL
               <TypographyMuted>{(ready.rate / 1000).toFixed(1)} kHz</TypographyMuted>
               <TypographyMuted>{ready.channels === 1 ? t('music.mono') : t('music.channels', { count: ready.channels })}</TypographyMuted>
               <TypographyMuted>{(ready.bytes / 1024 / 1024).toFixed(1)} MB</TypographyMuted>
-              <Stack gap={0} className="vesper-studio-zoom"><Slider value={[zoom]} min={1} max={10} step={1} label={t('music.zoom')} format={(v: number) => `${v}×`} onValueChange={([v]: number[]) => setZoom(v)} /></Stack>
+              <Stack gap={0} className="vesper-music-studio-zoom"><Slider value={[zoom]} min={1} max={10} step={1} label={t('music.zoom')} format={(v: number) => `${v}×`} onValueChange={([v]: number[]) => setZoom(v)} /></Stack>
             </Row>
-            <div class="vesper-studio-scroll">
-              <canvas ref={wave} class="vesper-studio-wave" style={{ width: `${zoom * 100}%` }}
+            <div class="vesper-music-studio-scroll">
+              <canvas ref={wave} class="vesper-music-studio-wave" style={{ width: `${zoom * 100}%` }}
                 onClick={(e: MouseEvent) => {
                   const r = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
                   const seconds = ((e.clientX - r.left) / r.width) * ready.seconds;
@@ -137,7 +137,7 @@ export function Studio({ track, current, time, rack, preset, engine, onRack, onL
         )}
         <Stack gap={1}>
           <TypographyMuted>{t('music.transfer')}</TypographyMuted>
-          <canvas ref={curve} class="vesper-studio-curve" />
+          <canvas ref={curve} class="vesper-music-studio-curve" />
         </Stack>
       </Stack>
       <RackPanel rack={rack} preset={preset} engine={engine} onChange={onRack} />

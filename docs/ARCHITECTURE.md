@@ -59,7 +59,7 @@ Two kinds of modules:
 | `features/ai_chat/chat` | The chat tab's backend: `/api/ai-chat/chats` (+ `:id` rename / pin / draft / archive), `/api/ai-chat/ws` (bridge: attach chats, forward Pi events untranslated, allowlisted Pi commands, multi-device dialogs), on the `pi` engine. Also: `/chats/:id/entries` (history straight from Pi's `.jsonl`), `/mode` (the person's default), `/workspaces`, `/folders`, `/sessions?chat=` (Pi's sessions of the chat's folder). Also `DELETE /chats/:id` (archived only, with Pi's file), `/chats/:id/name` (Pi's `set_session_name`), `/chats/:id/run` (the Canvas' ▶, through the permission gate), `/pi-sessions/entries` (read a session without a chat row). Pi Sessions (`chat/pi_sessions.rs`, opened from the chat list's footer): `/pi-sessions` (every `.jsonl` under Pi's `sessions/` grouped by its header's `cwd`, headers only; DELETE = the file and its chat, no question asked), `/pi-sessions/open` (the session's chat, or a new one in its folder). |
 | `features/terminal` | The terminal tab's backend: per-user live sessions + their records (history, reopen), `/api/terminal/ws`, on the `terminal` engine. |
 | `features/scratchpad` | The scratchpad tab's backend: notes and blocks (`store.rs`), `/api/scratchpad/*`, live `note_changed`; Pi reaches it through the `notes.*` tools. |
-| `features/music` | Music tab (only with `--features music`). |
+| `features/music` | Music tab (always built; the `music` cargo feature gates only the rodio engine). |
 | `features/<tab>` (rest) | Placeholders pointing at their Aurora origin (map below). |
 | **Outside `crate/`** | |
 | `pi-extension/` | TypeScript loaded inside every vesper Pi: `/vesper-session-control` channel (login, settings, resources, models, tree, export, trust, reload), the `tool_call` permission hook, and vesper's tools as native Pi tools (`tools.ts`). |
@@ -196,7 +196,7 @@ out). A tab or sub-feature that is not in these tables does not exist.
 | `editor` (**built**: the workspace folder by folder, save with conflicts, run a script behind the gate) | `editor` | `src/tools/`, `code_runner.py` |
 | `grid` | `grid` | `src/labs/` |
 | `home` (**built**: one search over chats / Pi sessions / notes / wiki, links, reminders that notify, launchers) | `home` | `src/home/`, `ui/modules/inicio/` |
-| `music` | `music` | `src/musica/`, `audio_engine.py` |
+| `music` (**built**: library, views, player, rack, Studio, tags, move / copy / delete) | `music` | `src/musica/`, `audio_engine.py` |
 | `navigator` | `navigator` | `src/web/` |
 | `pdf` (**built**: pdf.js viewer, key phrases marked by a local model or Pi, painted over the page; a Text mode) | `pdf` | `ui/modules/aurora-pdf/` |
 | `productivity` (**built**: task board, browser captures, clips; `tasks.*`, `captures.*`, `capture.save`, `clips.*` tools) | `productivity` | `productividad_*` tables |
@@ -223,7 +223,7 @@ out). A tab or sub-feature that is not in these tables does not exist.
 | `wiki/reader` · `wiki/reader` | markdown reader over the workspace | `ui/deactivated/modules/md-reader/` | 🟡 the wiki's read mode; other workspace folders ⬜ |
 | `navigator/library` · `navigator/library` | resource browser (notes, chats, prompts, captures, files) | `ui/deactivated/modules/library/` | ✅ |
 | `ui-studio/uml` · `ui_studio/uml` | UML modeler (model is the truth, diagrams are views) | `ui/deactivated/modules/aurora-uml-studio/` | ✅ |
-| `music/player`, `music/tags` | playback, tag editing | `src/musica/` | planned |
+| `music/player`, `music/tags` | playback, tag editing | `src/musica/` | ✅ built (part of the Music tab) |
 | `toolkit/forge` | personal forged tools | `src/tools/forge.py`; tables `0005_forge` | ✅ built (`features/toolkit/forge.rs`) |
 
 ### Left out on purpose

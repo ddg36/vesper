@@ -278,7 +278,7 @@ Tools: `dev/db/view-db.sh` (DB Browser for SQLite, read-only by default,
 | `main.rs` | ✅ | Opens the DB (exit if it cannot); cleans up what no restart survives (running tasks → interrupted, stale `pi` sessions revoked, running terminal records → interrupted, pending `permission` approvals → expired: their waiter died); prepares the system token; builds `AppState` (the hub is created first and shared with `PiManager`); starts the idle-Pi reaper (every minute, 15 min quiet); serves on `core::paths::listen_addr()`. Shutdown on Ctrl+C **and** SIGTERM: stops every Pi, then gives open SSE / WebSocket connections 3 s (`SHUTDOWN_GRACE`) and exits anyway (they never hang up on their own). |
 | `state.rs` | ✅ | `AppState { db, pi, system_token_hash, hub }`. |
 | `api/` | ✅ | Cross-cutting routes only; also mounts `features::router()`. `/health`; `auth` (`/api/auth/{profiles,login,logout,me}`, `me` returns the caller's `session_id`); `pair` (`/api/pair`, `/api/pair/:id`); `approvals` (`/api/approvals`, `/:id` answer `{approved, remember?}`); `events` (`/api/events`, SSE of the hub, app / sidebar, Origin guard, starts with a `ready` comment so proxies release the headers at once); `permissions` (`/check` and `/approvals/:id` for Pi sessions; `/rules`, `/rules/:id` PATCH / DELETE for app / sidebar); `notifications` (list open, `/:id/read`, `/:id/dismiss`; app / sidebar); `tools` (`GET /api/tools`, `POST /api/tools/:name/run`; for the `extension` client also Pi's own `read` / `bash` / `edit` / `write` / `grep` / `find` / `ls`: gated with scope `pi` and `pi_tool_risk` like Pi's model, run by the user's chat-less lane through `pi::control::run("run-tool")`, 16 min). `Caller` extractor (Bearer or `vesper_session` HttpOnly cookie); `System` extractor (system token). Host guard (DNS rebinding) while bound to loopback. Errors are `{error: code, detail?}` (`ApiError::new` is `pub(crate)` so features return their own codes). `/health` carries `started_at` (the process start: `dev/check.mjs` tells a backend running older code than `crate/`). |
-| `features/` | 🟡 | `Feature` trait (id, name, init, routes) + airbag; `features::router()` mounts the routes of every feature that inits. Built: `ai_chat/chat`, `terminal`, `scratchpad`; `music` behind the `music` cargo feature. The rest are placeholders (map: ARCHITECTURE § Tabs). |
+| `features/` | 🟡 | `Feature` trait (id, name, init, routes) + airbag; `features::router()` mounts the routes of every feature that inits. Built: `ai_chat/chat`, `terminal`, `scratchpad`; `music` (always built; the `music` cargo feature gates only the rodio engine). The rest are placeholders (map: ARCHITECTURE § Tabs). |
 | `db/` | ✅ | `open()` + migrations; `db::testing::TestDb` helper for tests. |
 | `core/paths` | ✅ | `data_dir()` (`VESPER_DATA_DIR`, dev default `<vesper>/data` via `dev_root()`), `db_file()`, `secrets_dir()`, `pi_extension()`, `listen_addr()`, `local_url()` (how Pi reaches vesper), `user_workspace()` (`users.workspace_root` or `data/workspaces/<user>`). `pi_home()` (Pi's own home: `PI_CODING_AGENT_DIR` or `~/.pi/agent`), `home_dir()`, `workspace(user, chat)` (the chat's folder, else `user_workspace`; a chosen folder that is gone is `chat.workspace_missing`, never recreated). |
 | `core/sessions` | ✅ | Create (token returned once, SHA-256 stored, `hash_token`), `resolve` token → `Caller` (touches `last_used_at` at most once a minute), revoke, revoke stale `pi` sessions. |
@@ -647,6 +647,7 @@ A snapshot, kept current. The session-by-session story is in §14.
 | Scratchpad | 🟡 phase 1 + undo / redo, send from chat, done: notes, 17 block types, code runs, export, shortcuts, live across devices, Pi writes into it, Ctrl+Z / Ctrl+Shift+Z across blocks, devices and Pi | `features/scratchpad`, `ui/src/modules/scratchpad/` |
 | Live events | ✅ `/api/events` (SSE) per user, one EventSource per browser tab | `core/hub`, `api/events`, `ui/src/events.ts` |
 | Appearance | ✅ 33 themes (accent only; shades derived day and night), Night / Day, skin (Default, Gothic), background scene (Castle, Starfield); saved per person, live on every device; Settings → Appearance | `core/appearance`, `api/appearance`, `ui/src/appearance.ts`, `ui/components/complex/` |
+| Music | ✅ library (instant list, tags read in the background, disk cache); views Library / Folders / Albums / Artists / Genres / Studio; player (shuffle, repeat off / all / one / folder, favorites, resume where each track was left, keys Space / ← → / N P, Media Session); WebAudio rack (compressor, makeup, limiter, meters, presets); Studio (waveform, rack preview, transfer curve); tags; move / copy / delete to vesper's trash; per-person state in `user_settings` | `features/music`, `ui/src/modules/music/` |
 | UI | 🟡 dev only (Vite); 5 of 20 tabs started + frame; en / es; every view on basics + `Layout`, nothing sideways at 390 / 820 / 1280 px; component layers (§8) | `ui/src/`, `ui/components/`, `dev/` |
 | UI Studio | 🟡 visual phase: workspace (single / split), Constructor (complete menu, local state), the component gallery, blueprints (variants as edits, compare in app frames, keep / revert); Code and Drawing next; no saving until the logic step | `ui/src/modules/ui-studio/`, `dev/blueprints.ts`, `ui/blueprints/`, docs/UI_STUDIO.md |
 | Dev tooling | ✅ `node dev/check.mjs`: servers, Rust tests, UI tests, build, blueprints, gallery and app as `test`, the layout detector | `dev/check.mjs` |
@@ -695,6 +696,11 @@ A snapshot, kept current. The session-by-session story is in §14.
   code 0; orphan approvals expired at startup; a normal shutdown notifies
   no crash; `kill -9` of a real Pi notifies one; trust from one chat loads /
   unloads a project extension in another without a restart.
+- Music (Session 12): `node dev/check.mjs` all OK (108 Rust tests, 12 UI
+  test files, layout); in the user's Chrome, isolated context as `test`,
+  muted, on copies in `/tmp` (never ~/Music), a CDP script run by hand: play
+  by real click, Space / N, rack preset, Folders / Albums / Studio, tags from
+  the context menu, delete with confirmation — 15 / 15, no exception.
 
 ### Not verified yet
 
@@ -753,7 +759,7 @@ client commands, project trust, confirm dialogs, rules screen,
 notifications); first real use in a browser (old 11.2); bridge follow-ups
 (old 11.3: trust restart, `pi_usage`, idle reaper, chat rename / pin /
 archive / draft); tool registry (old 11.4) with web and notes tools;
-scratchpad phase 1; every basics component repaired; scratchpad server undo / redo, more `notes.*` tools, send to scratchpad from the chat (steps 1.1–1.3); rich chat UI (step 2); extension pairing and relay tool runs (3.1, 3.2); the appearance layer (themes, day / night, skins, ornaments, backgrounds, gallery studio — Session 8, §14).
+scratchpad phase 1; every basics component repaired; scratchpad server undo / redo, more `notes.*` tools, send to scratchpad from the chat (steps 1.1–1.3); rich chat UI (step 2); extension pairing and relay tool runs (3.1, 3.2); the appearance layer (themes, day / night, skins, ornaments, backgrounds, gallery studio — Session 8, §14); the Music tab (Session 12).
 
 ### Next session starts here
 
@@ -1820,3 +1826,27 @@ Read Aurora for intent, never for shape (PORTING_PLAN § Porting rules).
     OK. Seen in the user's Chrome (isolated context, `test`): composer keys,
     preview, big editor, `!!echo`, PDF export (17 messages, styled), deck.
     **Not run against a model** (no local server up): the queues.
+- 2026-09-25 — Session 12 (Music tab finished; driven on the user's PC
+  through Aurora's tool blocks):
+  - **Music.tsx** rewritten as the tab's container: views Library / Folders
+    / Albums / Artists / Genres / Studio; top bar (search, order, only
+    favorites, summary); player (previous / play / next, position, volume +
+    mute, shuffle, repeat off / all / one / folder — folder keeps the queue
+    to the current track's folder: `nextInQueue` / `previousInQueue` in
+    `queue.ts`, tested), favorite, the rack in a popover; engine built on
+    the first play; each track's position kept every 5 s and on pause,
+    resumed between 5 s and length − 5 s; keys Space / ← → / N P only while
+    the tab is in view and nothing is being typed; play next, tags, open in
+    Studio, move / copy (drop on a folder, Ctrl copies), delete a track or
+    folder with confirmation. 64 i18n keys (en / es); music.css for every class.
+  - Studio's classes renamed `vesper-music-studio*`: `.vesper-studio` is UI
+    Studio's root, and styling it broke UI Studio's layout (the layout check
+    caught it).
+  - Backend: `library()` diagnostics removed; `move_or_copy` (off the async
+    runtime), `move_to` (any trash folder) and `deletable_folder` extracted
+    and tested with temp folders (2 tests); a tag edit refreshes that file's
+    cache entry (the list showed the old tags until a restart — found by the
+    browser check).
+  - Verified: `node dev/check.mjs` all OK; the backend restarted on the new
+    code (it ran code older than crate/); in the user's Chrome (isolated
+    context, `test`, muted, copies in /tmp) 15 / 15 steps, no exception.
