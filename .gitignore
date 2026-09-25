@@ -11,3 +11,13 @@ dev/node_modules/
 /experiments/scripts/juego3d_cuda
 *.zip
 /dev/dist/
+# Releases (commited separately as GitHub releases, not in repo)
+*.AppImage
+*.exe
+*.dmg
+vesper
+vesper.exe
+vesper.dmg
+# AppImage build dir
+appimage-deb/
+squashfs-root/
