@@ -1,0 +1,42 @@
+.vesper-native-select {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+}
+
+.vesper-native-select select {
+  width: 100%;
+  height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-bg);
+  color: var(--vesper-text);
+  font-size: 13px;
+  font-family: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.vesper-native-select select:focus {
+  outline: none;
+  border-color: var(--vesper-accent);
+}
+
+.vesper-native-select select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vesper-native-select select[aria-invalid="true"] {
+  border-color: var(--vesper-error);
+}
+
+.vesper-native-select-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--vesper-text-dim);
+  pointer-events: none;
+}

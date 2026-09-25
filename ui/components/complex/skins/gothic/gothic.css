@@ -1,0 +1,19 @@
+/* Gothic: square cut, a sturdy serif for names, accent hairlines, wrought
+   iron ornaments (frame, chain, padlock). Works on <html> (the whole app) or
+   on any element (a preview of it). The look of each basic under this skin
+   lives next to the basic (`card/card.gothic.css`) and reads the ornaments
+   from here. */
+[data-skin="gothic"] {
+  --vesper-radius-xs: 0;
+  --vesper-radius-sm: 0;
+  --vesper-radius: 0;
+  --vesper-radius-md: 0;
+  --vesper-radius-lg: 0;
+  --vesper-border: color-mix(in srgb, var(--vesper-accent) 26%, transparent);
+  --vesper-border-strong: color-mix(in srgb, var(--vesper-accent) 55%, transparent);
+
+  --skin-font-display: "Noto Serif", Georgia, "DejaVu Serif", serif;
+  --skin-frame: url('../../ornaments/gothic-frame/gothic-frame.svg');
+  --skin-chain: url('../../ornaments/chain/chain.svg');
+  --skin-padlock: url('../../ornaments/padlock/padlock.svg');
+}

@@ -1,0 +1,10 @@
+# Cross-platform recipes (https://just.systems). Run from tools/.
+build:
+    cargo build --release --manifest-path ../crate/Cargo.toml
+
+test:
+    cargo test --manifest-path ../crate/Cargo.toml
+
+# The UI built into dev/dist: the backend serves it on its own port (production).
+ui:
+    cd ../dev && npx vite build --config ./vite.config.ts --outDir dist --emptyOutDir

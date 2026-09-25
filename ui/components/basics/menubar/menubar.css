@@ -1,0 +1,34 @@
+.vesper-menubar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+}
+
+.vesper-menubar-menu {
+  position: relative;
+}
+
+.vesper-menubar-trigger {
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vesper-menubar-trigger:hover,
+.vesper-menubar-trigger.is-open {
+  background: var(--vesper-surface-2);
+}
+
+.vesper-menubar-content {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+}

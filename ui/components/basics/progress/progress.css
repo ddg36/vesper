@@ -1,0 +1,14 @@
+.vesper-progress {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--vesper-surface-2);
+  overflow: hidden;
+}
+
+.vesper-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--vesper-accent);
+  transition: width 0.4s var(--vesper-ease);
+}

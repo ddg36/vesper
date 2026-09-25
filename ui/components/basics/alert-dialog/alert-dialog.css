@@ -1,0 +1,95 @@
+/* Solo para el Demo -- ver comentario en AlertDialog.js. */
+.vesper-alert-dialog-demo-scene {
+  position: relative;
+  min-height: 220px;
+}
+.vesper-alert-dialog-demo-deco {
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  border-radius: var(--vesper-radius-lg);
+  background:
+    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--vesper-accent) 55%, transparent), transparent 40%),
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--vesper-success) 45%, transparent), transparent 38%),
+    radial-gradient(circle at 60% 80%, color-mix(in srgb, var(--vesper-error) 40%, transparent), transparent 42%);
+}
+
+.vesper-alert-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--vesper-bg) 38%, transparent);
+  backdrop-filter: blur(18px) saturate(.9);
+  -webkit-backdrop-filter: blur(18px) saturate(.9);
+  animation: fadeIn var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-alert-dialog-content {
+  width: min(400px, 100%);
+  padding: 20px;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-surface);
+  box-shadow: var(--vesper-shadow-lg);
+  animation: scaleIn var(--vesper-duration) var(--vesper-ease);
+}
+
+.vesper-alert-dialog-header {
+  margin-bottom: 16px;
+}
+.vesper-alert-dialog-title {
+  margin: 0 0 8px;
+  color: var(--vesper-text);
+  font-size: 15px;
+  font-weight: 680;
+}
+.vesper-alert-dialog-description {
+  margin: 0;
+  color: var(--vesper-text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.vesper-alert-dialog-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.vesper-alert-dialog-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vesper-alert-dialog-cancel {
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text-muted);
+}
+.vesper-alert-dialog-cancel:hover {
+  background: var(--vesper-surface-hover);
+  color: var(--vesper-text);
+}
+
+.vesper-alert-dialog-action {
+  border-color: color-mix(in srgb, var(--vesper-accent) 50%, var(--vesper-border));
+  background: color-mix(in srgb, var(--vesper-accent) 14%, var(--vesper-surface-1));
+  color: var(--vesper-accent);
+}
+.vesper-alert-dialog-action:hover {
+  background: color-mix(in srgb, var(--vesper-accent) 22%, var(--vesper-surface-1));
+}
+.vesper-alert-dialog-action.is-danger {
+  border-color: color-mix(in srgb, var(--vesper-error) 50%, var(--vesper-border));
+  background: color-mix(in srgb, var(--vesper-error) 14%, var(--vesper-surface-1));
+  color: var(--vesper-error);
+}
+.vesper-alert-dialog-action.is-danger:hover {
+  background: color-mix(in srgb, var(--vesper-error) 22%, var(--vesper-surface-1));
+}

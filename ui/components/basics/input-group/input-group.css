@@ -1,0 +1,63 @@
+.vesper-input-group {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-bg);
+  overflow: hidden;
+  transition: border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-input-group:focus-within {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-input-group-addon {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  color: var(--vesper-text-dim);
+  font-size: 13px;
+  flex: none;
+}
+
+.vesper-input-group-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--vesper-text);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.vesper-input-group-input:focus {
+  outline: none;
+}
+
+.vesper-input-group-input::placeholder {
+  color: var(--vesper-text-muted);
+}
+
+.vesper-input-group-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 100%;
+  flex: none;
+  border: none;
+  border-left: 1px solid var(--vesper-border);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  cursor: pointer;
+}
+
+.vesper-input-group-btn:hover:not(:disabled) {
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text);
+}

@@ -1,0 +1,14 @@
+/*
+ * ChatGPT conserva conversaciones completas en el DOM. En hilos agenticos
+ * largos eso deja decenas de miles de elementos participando en layout/paint;
+ * bajo composicion CPU/WARP el renderer puede ocupar varios nucleos aun idle.
+ *
+ * content-visibility:auto conserva nodos, seleccion, texto, URL y scroll, pero
+ * permite a Chromium omitir layout/paint de turnos fuera del viewport. El modo
+ * `auto` del tamano intrinseco recuerda la medida real tras renderizar el turno
+ * y reduce saltos al volver. No hay RAF, observer, timer ni cambio de display.
+ */
+[data-message-author-role] {
+  content-visibility: auto !important;
+  contain-intrinsic-size: auto 320px !important;
+}

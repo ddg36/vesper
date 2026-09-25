@@ -1,0 +1,41 @@
+.vesper-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.vesper-field-vertical {
+  flex-direction: column;
+}
+
+.vesper-field[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.vesper-field-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vesper-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vesper-text);
+  cursor: pointer;
+}
+
+.vesper-field-description {
+  margin: 0;
+  font-size: 12px;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-field[data-invalid] .vesper-field-label {
+  color: var(--vesper-error);
+}
+
+.vesper-field[data-invalid] .vesper-field-description {
+  color: var(--vesper-error);
+}

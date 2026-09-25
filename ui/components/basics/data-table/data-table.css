@@ -1,0 +1,35 @@
+.vesper-data-table-checkbox-cell {
+  width: 36px;
+}
+
+.vesper-data-table-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.vesper-data-table-sort-icon-idle {
+  opacity: 0.35;
+}
+
+.vesper-data-table-sort-icon-asc {
+  color: var(--vesper-accent);
+}
+
+.vesper-data-table-sort-icon-desc {
+  color: var(--vesper-accent);
+  transform: rotate(180deg);
+}
+
+.vesper-data-table-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--vesper-text-dim);
+}

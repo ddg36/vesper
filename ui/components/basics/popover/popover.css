@@ -1,0 +1,41 @@
+.vesper-popover {
+  position: relative;
+  display: inline-block;
+}
+
+.vesper-popover-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.vesper-popover-content {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 6px);
+  padding: 14px;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+  box-shadow: var(--vesper-shadow-lg, var(--vesper-shadow-md));
+  animation: vesper-popover-in 0.14s var(--vesper-ease);
+}
+
+@keyframes vesper-popover-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.vesper-popover-align-start { left: 0; }
+.vesper-popover-align-center { left: 50%; transform: translateX(-50%); }
+.vesper-popover-align-end { right: 0; }
+
+.vesper-popover-demo-label {
+  width: 60px;
+  flex: none;
+  font-size: 12.5px;
+}
+
+.vesper-popover-demo-input {
+  height: 28px;
+  font-size: 12.5px;
+}

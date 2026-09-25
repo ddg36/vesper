@@ -1,0 +1,22 @@
+.vesper-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vesper-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.vesper-label-demo-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-bg);
+  color: var(--vesper-text);
+  font-size: 13px;
+}
+
+.vesper-label-demo-input:focus {
+  outline: none;
+  border-color: var(--vesper-accent);
+}

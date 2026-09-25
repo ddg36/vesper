@@ -1,0 +1,32 @@
+.vesper-icon-demo-note {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--vesper-text-dim);
+}
+
+
+.vesper-icon-demo-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border: 1px solid var(--vesper-border-quiet);
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text);
+  font: 10.5px/1.2 var(--vesper-font-mono);
+  cursor: pointer;
+}
+
+.vesper-icon-demo-cell span {
+  color: var(--vesper-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.vesper-icon-demo-cell:hover {
+  border-color: var(--vesper-accent);
+  color: var(--vesper-accent);
+}

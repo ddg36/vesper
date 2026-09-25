@@ -1,0 +1,4 @@
+.vesper-login { height: 100%; }
+.vesper-login-form { width: min(360px, 90vw); }
+.vesper-login .vesper-typo-h1 { margin: 0; color: var(--vesper-accent); }
+

@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [
+      "vite/client"
+    ],
+    "paths": {
+      "/ui/*": [
+        "./ui/*"
+      ]
+    }
+  },
+  "include": [
+    "ui",
+    "dev/*.ts",
+    "dev/*.tsx"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "dev/vite.config.ts"
+  ]
+}

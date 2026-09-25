@@ -1,0 +1,60 @@
+.vesper-resizable-group {
+  display: flex;
+  width: 100%;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  overflow: hidden;
+}
+
+.vesper-resizable-group-vertical {
+  flex-direction: column;
+}
+
+.vesper-resizable-group.vesper-resizable-dragging {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.vesper-resizable-group-vertical.vesper-resizable-dragging {
+  cursor: row-resize;
+}
+
+.vesper-resizable-panel {
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.vesper-resizable-handle {
+  flex: none;
+  width: 5px;
+  background: var(--vesper-border);
+  cursor: col-resize;
+  transition: background var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-resizable-handle:hover {
+  background: var(--vesper-accent);
+}
+
+.vesper-resizable-handle-vertical {
+  width: 100%;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.vesper-resizable-demo {
+  height: 160px;
+}
+
+.vesper-resizable-demo-vertical {
+  height: 220px;
+}
+
+.vesper-resizable-demo-pane { height: 100%; color: var(--vesper-text-dim); font-size: 13px; }
+
+/* A finger drags the handle instead of scrolling the page; the keyboard
+   shows where it is. */
+.vesper-resizable-handle { touch-action: none; }
+.vesper-resizable-handle:focus-visible { outline: none; background: var(--vesper-accent); }

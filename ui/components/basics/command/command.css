@@ -1,0 +1,98 @@
+.vesper-command {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+  overflow: hidden;
+}
+
+.vesper-command-demo {
+  border: 1px solid var(--vesper-border-strong);
+}
+
+.vesper-command-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-command-input-icon {
+  flex: none;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-command-input {
+  flex: 1;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--vesper-text);
+  font-size: 13px;
+}
+
+.vesper-command-input:focus {
+  outline: none;
+}
+
+.vesper-command-input::placeholder {
+  color: var(--vesper-text-muted);
+}
+
+.vesper-command-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.vesper-command-empty {
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-command-group-heading {
+  padding: 6px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-command-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--vesper-border);
+}
+
+.vesper-command-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--vesper-radius-sm);
+  font-size: 13px;
+  color: var(--vesper-text);
+  cursor: pointer;
+}
+
+.vesper-command-item.is-active {
+  background: var(--vesper-surface-2);
+}
+
+.vesper-command-item[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.vesper-command-item-icon {
+  flex: none;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-command-shortcut {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--vesper-text-muted);
+}

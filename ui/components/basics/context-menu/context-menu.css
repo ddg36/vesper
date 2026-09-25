@@ -1,0 +1,10 @@
+.vesper-context-menu-trigger {
+  display: block;
+}
+
+.vesper-context-menu-content {
+  position: fixed;
+  top: 0;
+}
+
+.vesper-context-menu-demo-area { width: 100%; height: 140px; border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); color: var(--vesper-text-dim); font-size: 13px; user-select: none; }

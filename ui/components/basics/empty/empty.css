@@ -1,0 +1,47 @@
+.vesper-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  border: 1px dashed var(--vesper-border);
+  border-radius: var(--vesper-radius-lg);
+  text-align: center;
+}
+
+.vesper-empty-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.vesper-empty-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text-dim);
+}
+
+.vesper-empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-empty-description {
+  margin: 0;
+  max-width: 260px;
+  font-size: 12.5px;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-empty-content {
+  display: flex;
+  gap: 8px;
+}

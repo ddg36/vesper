@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const cdp=fs.readFileSync('extensions/aihub/background/cdp-deliver.js','utf8');
+const bg=fs.readFileSync('extensions/aihub/background.js','utf8');
+const cycle=fs.readFileSync('extensions/aihub/content-scripts/vigilia/ciclo/ciclo.js','utf8');
+assert.match(cdp,/attach:\s*payload\s*=>[\s\S]{0,1000}p\.act\.attachFiles\(payload\)/);
+assert.match(cdp,/OPS_ESCRITURA\s*=\s*new Set\(\[[^\]]*'attach'/);
+assert.match(bg,/deliverImagesCdp\s*=\s*false/);
+assert.match(bg,/deliverImagesCdp\s*&&\s*llevaImagen[\s\S]{0,650}op:\s*'attach'/);
+assert.match(bg,/_vigiliaExecuteRequest\(request, sender, \{ deliverCdp: true, deliverImagesCdp: true \}\)/);
+assert.match(cycle,/deliveredByCdp === true && !\(r\.isImage && r\.image\)/);
+console.log('VIGILIA_CDP_ATTACHMENTS_OK');

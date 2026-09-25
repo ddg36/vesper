@@ -1,0 +1,14 @@
+.vesper-separator {
+  flex: none;
+  background: var(--vesper-border);
+}
+
+.vesper-separator:not(.vesper-separator-vertical) {
+  height: 1px;
+  width: 100%;
+}
+
+.vesper-separator-vertical {
+  width: 1px;
+  align-self: stretch;
+}

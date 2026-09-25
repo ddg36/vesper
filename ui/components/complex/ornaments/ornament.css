@@ -1,0 +1,41 @@
+.vesper-ornament {
+  display: inline-block;
+  flex-shrink: 0;
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.vesper-ornament.is-repeat {
+  mask-repeat: repeat-x;
+  mask-position: left center;
+  mask-size: auto 100%;
+}
+
+
+.vesper-ornament-demo-cell {
+  cursor: pointer;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 10px;
+  border: 1px solid var(--vesper-border-quiet);
+  border-radius: var(--vesper-radius-sm);
+  color: var(--vesper-accent);
+  font: 10.5px/1.2 var(--vesper-font-mono);
+}
+
+.vesper-ornament-demo-cell > span:last-child {
+  color: var(--vesper-text-dim);
+}
+
+.vesper-ornament-demo-cell:hover,
+.vesper-ornament-demo-cell:active {
+  border-color: var(--vesper-accent);
+  color: var(--vesper-accent);
+}
+
+.vesper-ornament-demo-art { height: 40px; }

@@ -1,0 +1,7 @@
+/* Shell only (page, frame + tab layout). Each module ships its own CSS next
+   to its view. Colors/spacing only from --vesper-* tokens. */
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--vesper-bg); color: var(--vesper-text); font-family: var(--vesper-font-sans); }
+.vesper-app { height: 100%; }
+.vesper-app-tabs { flex: 1; min-height: 0; }
+.vesper-app-tab { height: 100%; }

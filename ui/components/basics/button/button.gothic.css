@@ -1,0 +1,4 @@
+[data-skin="gothic"] :is(button, .vesper-button):hover {
+  border-color: var(--vesper-edge-dim);
+  box-shadow: inset 0 -1px 0 var(--vesper-accent);
+}

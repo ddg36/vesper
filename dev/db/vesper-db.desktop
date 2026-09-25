@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Vesper DB
+Comment=Open the vesper database in DB Browser for SQLite
+Exec=sh -c "exec \\"\\$(dirname \\"\\$0\\")/view-db.sh\\"" %k
+Icon=sqlitebrowser
+Terminal=false
+Categories=Development;Database;
+Actions=Diagram;Schema;Write;
+
+[Desktop Action Diagram]
+Name=Table diagram (browser)
+Exec=sh -c "exec \\"\\$(dirname \\"\\$0\\")/db-diagram.sh\\"" %k
+
+[Desktop Action Schema]
+Name=Rebuild schema preview
+Exec=sh -c "exec \\"\\$(dirname \\"\\$0\\")/view-db.sh\\" --schema" %k
+
+[Desktop Action Write]
+Name=Open real DB with write access
+Exec=sh -c "exec \\"\\$(dirname \\"\\$0\\")/view-db.sh\\" --rw" %k

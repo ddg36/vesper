@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {navigatePromptHistory} from '../../../ui/modules/ai-chat/scripts/chat/pi-prompt-history.js';
+const messages=[{role:'user',content:'first'},{role:'assistant',content:'ignore'},{role:'user',content:'second'},{role:'user',content:'second'},{role:'user',content:'cloud',_paneId:'x'}];
+let input={scope:'astra',messages,text:'  draft\n',start:0,end:0,direction:-1};
+let step=navigatePromptHistory(null,input);assert.equal(step.text,'second');
+step=navigatePromptHistory(step.state,{...input,text:step.text});assert.equal(step.text,'first');
+step=navigatePromptHistory(step.state,{...input,text:'first',start:5,end:5,direction:1});assert.equal(step.text,'second');
+step=navigatePromptHistory(step.state,{...input,text:'second',start:6,end:6,direction:1});assert.equal(step.text,input.text);assert.equal(step.start,0);
+assert.equal(navigatePromptHistory(null,{...input,start:2,end:2}),null);
+assert.equal(navigatePromptHistory(null,{...input,end:1}),null);
+assert.equal(navigatePromptHistory(step.state,{...input,scope:'other',start:8,end:8,direction:1}),null);
+assert.equal(navigatePromptHistory(step.state,{...input,text:'edited',start:6,end:6,direction:1}),null);
+assert.equal(navigatePromptHistory(step.state,{...input,messages:[],text:'second',start:6,end:6,direction:1}),null);
+console.log('PI_PROMPT_HISTORY_OK');

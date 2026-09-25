@@ -1,0 +1,109 @@
+.vesper-calendar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--vesper-accent);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-bg);
+  width: fit-content;
+}
+
+.vesper-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.vesper-calendar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  cursor: pointer;
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-calendar-nav:hover {
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text);
+}
+
+.vesper-calendar-weekdays,
+.vesper-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  gap: 2px;
+}
+
+.vesper-calendar-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vesper-text-muted);
+}
+
+.vesper-calendar-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vesper-calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-calendar-day:hover:not(:disabled) {
+  background: var(--vesper-surface-2);
+}
+
+.vesper-calendar-day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.vesper-calendar-day-outside {
+  color: var(--vesper-text-muted);
+  opacity: 0.5;
+}
+
+.vesper-calendar-day-today {
+  color: var(--vesper-accent);
+  font-weight: 700;
+}
+
+.vesper-calendar-day-selected {
+  background: var(--vesper-accent);
+  color: var(--vesper-bg);
+  font-weight: 700;
+}
+
+.vesper-calendar-day-selected:hover {
+  background: var(--vesper-accent);
+}

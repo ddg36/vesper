@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { nativeModelRefresh } from '../../pi/aurora-model-refresh.ts';
+let calls=[];
+const runtime={refresh:async options=>{calls.push(options.providers);return {aborted:false,errors:new Map()};}};
+const all=async(target,signal)=>{assert.equal(target,runtime);assert(!signal.aborted);calls.push('all');return {errors:new Map([['offline',new Error('fixture')]])};};
+const current=await nativeModelRefresh(runtime,all,'llama-cpp');
+assert.equal(current.refreshed,true);
+assert.deepEqual(calls,[['llama-cpp']]);
+const partial=await nativeModelRefresh(runtime,all);
+assert.equal(partial.refreshed,false);assert.deepEqual(partial.failedProviders,['offline']);
+assert.deepEqual(calls,[['llama-cpp'],'all']);
+const failure=await nativeModelRefresh({refresh:async()=>{throw Error('fixture');}},all,'fixture');
+assert.equal(failure.failed,true);
+const timeout=await nativeModelRefresh({refresh:async()=>({aborted:true,errors:new Map()})},all,'fixture');
+assert.equal(timeout.timedOut,true);
+console.log('PI_MODEL_REFRESH_OK');

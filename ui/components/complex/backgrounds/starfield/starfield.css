@@ -1,0 +1,6 @@
+.starfield {
+  display: block;
+  color: var(--scene-ink);
+  border: 0 solid var(--vesper-accent);
+  background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--vesper-accent) 10%, var(--scene-ground)), var(--scene-ground) 70%);
+}

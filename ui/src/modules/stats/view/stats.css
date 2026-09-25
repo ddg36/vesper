@@ -1,0 +1,6 @@
+/* Stats tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-stats { padding: var(--vesper-space-4); max-width: 1100px; margin: 0 auto; overflow-y: auto; height: 100%; }
+.vesper-stats-value { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.vesper-stats-hint { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); }
+.vesper-stats-chart { height: 240px; }
+.vesper-stats-table { overflow-x: auto; }

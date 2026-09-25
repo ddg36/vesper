@@ -1,0 +1,44 @@
+/* Gothic: the track is a chain (links lit in the accent up to the value,
+   cold iron after it) and the thumb a padlock hanging on it. */
+[data-skin="gothic"] .vesper-slider {
+  height: 26px;
+}
+
+[data-skin="gothic"] .vesper-slider-track {
+  height: 10px;
+  background: linear-gradient(to right,
+    color-mix(in srgb, var(--vesper-text-dim) 60%, transparent) var(--slider-start),
+    var(--vesper-accent) var(--slider-start) var(--slider-end),
+    color-mix(in srgb, var(--vesper-text-dim) 60%, transparent) var(--slider-end));
+  mask: var(--skin-chain) left center / 20px 10px repeat-x;
+}
+
+[data-skin="gothic"] .vesper-slider-track::before,
+[data-skin="gothic"] .vesper-slider-track::after,
+[data-skin="gothic"] .vesper-slider-range {
+  display: none;
+}
+
+[data-skin="gothic"] .vesper-slider-thumb {
+  width: 20px;
+  height: 26px;
+}
+
+[data-skin="gothic"] .vesper-slider-thumb::before {
+  inset: 2px 2px 3px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  mask: var(--skin-padlock) center / contain no-repeat;
+}
+
+[data-skin="gothic"] .vesper-slider-thumb:hover::before,
+[data-skin="gothic"] .vesper-slider-thumb.is-active::before {
+  box-shadow: none;
+  transform: scale(1.2);
+}
+
+[data-skin="gothic"] .vesper-slider-thumb:focus-visible::before {
+  box-shadow: none;
+  background: var(--vesper-text);
+}

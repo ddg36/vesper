@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="40" viewBox="0 0 24 40"><style>
+.flame{transform-origin:12px 16px;animation:flicker 1.7s ease-in-out infinite alternate}
+@keyframes flicker{0%{transform:scale(1,1) skewX(0)}25%{transform:scale(.9,1.1) skewX(4deg)}50%{transform:scale(1.06,.93) skewX(-3deg)}75%{transform:scale(.95,1.05) skewX(2deg)}100%{transform:scale(1.02,.97) skewX(-1deg)}}
+@media (prefers-reduced-motion:reduce){.flame{animation:none}}
+</style><path class="flame" d="M12 2c2.6 4.2 4.2 6.8 4.2 9.8a4.2 4.2 0 0 1-8.4 0C7.8 8.8 9.4 6.2 12 2Z"/><rect x="11.4" y="15.5" width="1.2" height="3.5"/><path d="M7 19h10v17H7zM15 19h2v7.2a1 1 0 0 1-2 0z"/><rect x="4" y="36" width="16" height="2.5" rx=".6"/></svg>

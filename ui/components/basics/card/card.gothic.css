@@ -1,0 +1,30 @@
+/* Gothic: a wrought frame (double rule, chamfered corners, studs along the
+   edges) drawn in the accent over the card's own border. */
+[data-skin="gothic"] .vesper-card {
+  position: relative;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin="gothic"] .vesper-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--vesper-accent);
+  -webkit-mask-box-image: var(--skin-frame) 24 / 24px round;
+  mask-border: var(--skin-frame) 24 / 24px round;
+}
+
+[data-skin="gothic"] .vesper-card-title {
+  font-family: var(--skin-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+[data-skin="gothic"] .vesper-card-footer .vesper-button,
+[data-skin="gothic"] .vesper-card-action .vesper-button {
+  border-width: 1px;
+}

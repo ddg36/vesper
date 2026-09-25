@@ -1,0 +1,123 @@
+.vesper-carousel {
+  position: relative;
+  outline: none;
+}
+
+.vesper-carousel-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--vesper-radius-lg);
+}
+
+.vesper-carousel-viewport::-webkit-scrollbar { display: none; }
+
+.vesper-carousel-content {
+  display: flex;
+}
+
+.vesper-carousel-content-vertical {
+  flex-direction: column;
+}
+
+.vesper-carousel-vertical .vesper-carousel-viewport {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+
+/* Prev/Next en vertical sobresalen -14px arriba y abajo del carousel --
+   sin este aire chocan con lo que venga antes/después (label, texto, etc). */
+.vesper-carousel-vertical {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+.vesper-carousel-item {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.vesper-carousel-align-center .vesper-carousel-item {
+  scroll-snap-align: center;
+}
+
+.vesper-carousel-basis-third { flex-basis: 33.3333%; }
+.vesper-carousel-basis-half { flex-basis: 50%; }
+
+.vesper-carousel-gap { margin-left: -12px; }
+.vesper-carousel-gap-item { padding-left: 12px; }
+
+.vesper-carousel-nav {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill);
+  background: var(--vesper-surface-1);
+  color: var(--vesper-text);
+  cursor: pointer;
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-carousel-nav:hover:not(:disabled) {
+  background: var(--vesper-surface-2);
+  border-color: var(--vesper-accent);
+}
+
+.vesper-carousel-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.vesper-carousel:not(.vesper-carousel-vertical) .vesper-carousel-nav-prev { left: -14px; top: 50%; transform: translateY(-50%); }
+.vesper-carousel:not(.vesper-carousel-vertical) .vesper-carousel-nav-next { right: -14px; top: 50%; transform: translateY(-50%); }
+
+.vesper-carousel-vertical .vesper-carousel-nav-prev { top: -14px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+.vesper-carousel-vertical .vesper-carousel-nav-next { bottom: -14px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+
+.vesper-carousel-demo-label {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-carousel-demo-caption {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--vesper-text-dim);
+  text-align: center;
+}
+
+.vesper-carousel-demo-basic {
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.vesper-carousel-demo-vertical {
+  max-width: 220px;
+  height: 220px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.vesper-carousel-demo-vertical .vesper-carousel-viewport,
+.vesper-carousel-demo-vertical .vesper-carousel-content,
+.vesper-carousel-demo-vertical .vesper-carousel-item {
+  height: 100%;
+}
+
+.vesper-carousel-demo-slide { height: 160px; border: 2px solid var(--vesper-accent); border-radius: var(--vesper-radius-md); background: var(--vesper-bg); font-size: 32px; font-weight: 700; color: var(--vesper-accent); transition: border-color var(--vesper-duration-fast) var(--vesper-ease), border-width var(--vesper-duration-fast) var(--vesper-ease); }
+
+/* Slide activo (el que está centrado/visible según el índice actual del
+   carousel) -- borde +1px y más contraste que el resto. */
+.vesper-carousel-item-active .vesper-carousel-demo-slide {
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--vesper-accent) 100%, white 20%);
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Composer: model first",
+  "about": "The model picker leads the bar; folder and clock follow.",
+  "page": "/",
+  "edits": [
+    {
+      "file": "ui/src/modules/ai-chat/view/chat/ComposerBar.tsx",
+      "old": "      <WorkspacePicker workspace={workspace} locked={chat.transcript.messages.length > 0} onPick={onWorkspace} onNewChatIn={onNewChatIn} />\n      <IdleClock chat={chat} />\n      <ModelPicker chat={chat} models={models} onPick={onPickModel} />",
+      "new": "      <ModelPicker chat={chat} models={models} onPick={onPickModel} />\n      <WorkspacePicker workspace={workspace} locked={chat.transcript.messages.length > 0} onPick={onWorkspace} onNewChatIn={onNewChatIn} />\n      <IdleClock chat={chat} />"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+/* ai-chat / chat sub-feature. Colors/spacing only from --vesper-* tokens. */
+.vesper-ai-chat { height: 100%; }
+
+.vesper-chat { flex: 1; }
+.vesper-chat-header { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-header select { flex: 1; max-width: 420px; }
+.vesper-chat-transcript { flex: 1; overflow-y: auto; padding: var(--vesper-space-4); }
+/* Messages: one shape per kind (docs/AI_CHAT.md). */
+.vesper-chat-transcript { position: relative; }
+.vesper-chat-message { max-width: min(100%, var(--vesper-content-max, 860px)); min-width: 0; padding: var(--vesper-space-2) var(--vesper-space-3);
+  border: 1px solid var(--vesper-border-quiet); border-radius: var(--vesper-radius-md); background: var(--vesper-field);
+  animation: vesper-chat-message-in .18s ease-out both; }
+.vesper-chat-message.is-user { align-self: flex-end; max-width: min(88%, 760px); border-bottom-right-radius: var(--vesper-radius-xs);
+  background: color-mix(in srgb, var(--vesper-accent) 10%, transparent); border-color: color-mix(in srgb, var(--vesper-accent) 28%, transparent); }
+.vesper-chat-message.is-local { border-color: var(--vesper-border); border-bottom-left-radius: var(--vesper-radius-xs); }
+.vesper-chat-message.is-cloud { background: none; border: 0; border-left: 2px solid var(--vesper-accent); border-radius: 0; }
+.vesper-chat-message.is-cloud .vesper-chat-message-who { color: var(--vesper-accent); }
+@keyframes vesper-chat-message-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vesper-chat-message { animation: none; } }
+
+.vesper-chat-message-header { font-size: var(--vesper-font-xs); color: var(--vesper-text-dim); }
+.vesper-chat-message-who { font-weight: 700; color: var(--vesper-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-chat-message-header time { opacity: .6; }
+.vesper-chat-message-meta { font-size: var(--vesper-font-xs); color: var(--vesper-text-dim); padding: 0 var(--vesper-space-1); }
+
+.vesper-chat-text { white-space: pre-wrap; line-height: var(--vesper-leading, 1.5); overflow-wrap: anywhere; }
+.vesper-chat-text.is-folded { max-height: 11em; overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5em), transparent); }
+.vesper-chat-fold { display: flex; justify-content: flex-end; }
+.vesper-chat-to-bottom { position: sticky; bottom: var(--vesper-space-2); align-self: center; }
+.vesper-chat-thinking, .vesper-chat-tool { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); white-space: pre-wrap; }
+
+.vesper-chat-busy { color: var(--vesper-accent); font-size: var(--vesper-font-sm); }
+.vesper-chat-alert { margin: 0 var(--vesper-space-4); }
+.vesper-chat-composer { padding: var(--vesper-space-3) var(--vesper-space-4); border-top: 1px solid var(--vesper-border); }
+.vesper-chat-composer textarea { resize: vertical; }
+
+.vesper-composer-slash { font-family: var(--vesper-font-mono); font-weight: 600; }
+.vesper-composer-idle { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); padding: 0 var(--vesper-space-1); }
+.vesper-composer-model { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-composer-dim { color: var(--vesper-text-dim); margin-left: 6px; }
+.vesper-composer-menu { min-width: 240px; max-height: 60vh; overflow-y: auto; }
+.vesper-composer-modes { width: min(340px, 92vw); gap: var(--vesper-space-1); }
+.vesper-composer-effort { padding: var(--vesper-space-2); }
+
+.vesper-providers { width: min(560px, 92vw); }
+.vesper-providers-list { max-height: 60vh; overflow-y: auto; }
+.vesper-chat-message-actions { opacity: 0; transition: opacity .15s; }
+.vesper-chat-message:hover .vesper-chat-message-actions, .vesper-chat-message-actions:focus-within { opacity: 1; }
+@media (hover: none) { .vesper-chat-message-actions { opacity: 1; } }
+.vesper-chat-note-picker { max-height: 40vh; }
+.vesper-chat-note-new { margin-top: var(--vesper-space-2); }
+.vesper-chat-tool.is-done { border-color: var(--vesper-success); }
+.vesper-chat-tool.is-error, .vesper-chat-tool.is-cancelled { border-color: var(--vesper-error); }
+.vesper-tool-about { color: var(--vesper-text-dim); font-size: .9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-slash-menu { max-height: 260px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-surface); margin: 0 var(--vesper-space-3); }
+.vesper-chat-panel { width: min(720px, 92vw); }
+.vesper-chat-panel-body { max-height: 65vh; overflow-y: auto; }
+
+.vesper-tree-indent { flex: 0 0 auto; }
+.vesper-chat-panel .is-leaf { outline: 1px solid var(--vesper-accent); }
+.vesper-chat-mermaid { overflow-x: auto; padding: var(--vesper-space-2) 0; }
+.vesper-chat-mermaid svg { max-width: 100%; height: auto; }
+.vesper-folder-browser { width: min(560px, 92vw); }
+.vesper-folder-list { max-height: 50vh; }
+.vesper-chat-tool .vesper-md-code pre { max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.vesper-pi-sessions-path { overflow-wrap: anywhere; font-family: var(--vesper-font-mono); }
+
+/* Canvas: a code block beside the conversation. */
+.vesper-chat-split { flex: 1; min-height: 0; }
+.vesper-chat-split > * { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.vesper-canvas { flex: 1; min-height: 0; border-left: 1px solid var(--vesper-border); background: var(--vesper-surface); }
+.vesper-canvas-bar { padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-border); }
+.vesper-canvas-body { overflow: auto; padding: var(--vesper-space-2); min-height: 0; }
+.vesper-canvas-frame { flex: 1; min-height: 320px; width: 100%; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: #fff; }
+.vesper-canvas-running, .vesper-canvas-time { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); }
+
+/* Images: thumbnails in messages and attachments; the lightbox shows them big. */
+.vesper-chat-image { max-width: min(100%, 360px); max-height: 280px; border-radius: var(--vesper-radius-md); border: 1px solid var(--vesper-border); cursor: zoom-in; object-fit: contain; align-self: flex-start; }
+.vesper-chat-message.is-user .vesper-chat-image { align-self: flex-end; }
+.vesper-chat-attachment-thumb { width: 20px; height: 20px; object-fit: cover; border-radius: var(--vesper-radius-xs); cursor: zoom-in; vertical-align: middle; }
+
+/* Composer: queued messages, preview, the big editor. */
+.vesper-chat-queue { padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-chat-queue-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vesper-text-muted); font-size: var(--vesper-font-sm); }
+.vesper-chat-preview { max-height: 40vh; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); }
+.vesper-draft-editor { width: min(960px, 94vw); }
+.vesper-chat-message.is-bash { align-self: stretch; background: color-mix(in srgb, var(--vesper-warning) 9%, transparent); border-color: color-mix(in srgb, var(--vesper-warning) 35%, transparent); }
+.vesper-chat-bash-command { font-family: var(--vesper-font-mono); color: var(--vesper-text); overflow-wrap: anywhere; min-width: 0; }
+.vesper-chat-bash-output { margin: 0; max-height: 320px; overflow: auto; font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm); white-space: pre-wrap; word-break: break-word; }
+.vesper-chat-mark { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); border-top: 1px dashed var(--vesper-border); border-bottom: 1px dashed var(--vesper-border); }
+.vesper-chat-activity { font-size: var(--vesper-font-xs); }
+.vesper-chat-activity-item { flex: 0 0 auto; font-family: var(--vesper-font-mono); gap: 4px; }
+.vesper-chat-activity-item.is-done { color: var(--vesper-success); }
+.vesper-chat-activity-item.is-error { color: var(--vesper-error); }
+.vesper-chat-activity-detail { width: min(520px, 92vw); }
+
+/* Session deck: several chats mounted, one tab each. */
+.vesper-chat-deck, .vesper-chat-deck-slot { min-height: 0; min-width: 0; }
+.vesper-chat-deck[hidden], .vesper-chat-deck-slot[hidden] { display: none; }
+.vesper-chat-deck-tabs { padding: var(--vesper-space-1) var(--vesper-space-2) 0; border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-deck-tab { flex: 0 0 auto; max-width: 220px; border-bottom: 2px solid transparent; }
+.vesper-chat-deck-tab > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-chat-deck-tab.is-active { border-bottom-color: var(--vesper-accent); }

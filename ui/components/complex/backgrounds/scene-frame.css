@@ -1,0 +1,17 @@
+.vesper-scene-frame {
+  position: relative;
+  height: 320px;
+  min-height: 120px;
+  max-width: 100%;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+}
+
+.vesper-scene-frame-mode {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--vesper-glass);
+}

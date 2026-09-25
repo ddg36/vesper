@@ -1,0 +1,10 @@
+/* ComfyUI tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-comfyui { height: 100%; }
+.vesper-comfyui-bar { padding: var(--vesper-space-1) var(--vesper-space-3); border-bottom: 1px solid var(--vesper-border); }
+.vesper-comfyui-frame { flex: 1; width: 100%; border: 0; min-height: 0; }
+.vesper-comfyui-tabs { height: 100%; display: flex; flex-direction: column; }
+.vesper-comfyui-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vesper-comfyui-pane[hidden] { display: none; }
+.vesper-prompts { padding: var(--vesper-space-4); overflow-y: auto; }
+.vesper-prompts-section { font-size: var(--vesper-font-sm); color: var(--vesper-text-muted); }
+.vesper-prompts-fav { color: var(--vesper-accent); }

@@ -1,0 +1,66 @@
+.vesper-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.vesper-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vesper-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.vesper-switch-track {
+  display: block;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--vesper-surface-2);
+  border: 1px solid var(--vesper-border-strong);
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-switch-thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  border-radius: 999px;
+  background: var(--vesper-text-dim);
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease), background var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-switch input:checked + .vesper-switch-track {
+  background: var(--vesper-accent);
+  border-color: var(--vesper-accent);
+}
+
+.vesper-switch input:checked + .vesper-switch-track .vesper-switch-thumb {
+  transform: translateX(14px);
+  background: var(--vesper-bg);
+}
+
+.vesper-switch input:focus-visible + .vesper-switch-track {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 40%, transparent);
+}
+
+.vesper-switch input:disabled + .vesper-switch-track {
+  opacity: 0.4;
+}
+
+.vesper-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--vesper-text);
+  cursor: pointer;
+}

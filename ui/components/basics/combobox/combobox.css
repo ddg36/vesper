@@ -1,0 +1,22 @@
+.vesper-combobox {
+  width: 220px;
+}
+
+.vesper-combobox-trigger {
+  display: block;
+  width: 100%;
+}
+
+.vesper-combobox-trigger .vesper-button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.vesper-combobox-content {
+  width: 220px;
+  padding: 0;
+}
+
+.vesper-combobox-content .vesper-command {
+  border: none;
+}

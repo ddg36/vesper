@@ -1,0 +1,13 @@
+/data/
+/deactivated/
+/crate/target/
+/crate/target-test/
+node_modules/
+dev/node_modules/
+.vite/
+/experiments/scripts/edades
+/experiments/scripts/hola
+/experiments/scripts/juego3d
+/experiments/scripts/juego3d_cuda
+*.zip
+/dev/dist/

@@ -1,0 +1,30 @@
+.vesper-skeleton {
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-surface-2);
+  position: relative;
+  overflow: hidden;
+}
+
+.vesper-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vesper-text) 8%, transparent), transparent);
+  animation: vesper-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vesper-skeleton::after { animation: none; }
+}
+
+@keyframes vesper-skeleton-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.vesper-skeleton-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  flex: none;
+}

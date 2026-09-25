@@ -1,0 +1,6 @@
+/* Frame footer. Colors / spacing only from --vesper-* tokens. */
+.vesper-footer { flex: 0 0 auto; min-height: 24px; padding: 2px var(--vesper-space-3); border-top: 1px solid var(--vesper-border); font-size: var(--vesper-font-xs); color: var(--vesper-text-dim); background: var(--vesper-surface); overflow: hidden; white-space: nowrap; }
+.vesper-footer-meter { font-variant-numeric: tabular-nums; }
+.vesper-footer-meter.is-mid { color: var(--vesper-warning); }
+.vesper-footer-meter.is-high { color: var(--vesper-error); }
+@media (max-width: 600px) { .vesper-footer-label { display: none; } }

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { sessionTreeRows } from '../../../ui/modules/ai-chat/scripts/chat/pi-session-tree.js';
+const s=(path,parent,modified)=>({path,parentSessionPath:parent,modified});
+const sessions=[s('a',null,1),s('b','a',10),s('c',null,5),s('d','b',11),s('orphan','missing',2)];
+const before=JSON.stringify(sessions);
+assert.deepEqual(sessionTreeRows(sessions).map(s=>[s.path,s.treeDepth]),[['a',0],['b',1],['d',2],['c',0],['orphan',0]]);
+assert.equal(JSON.stringify(sessions),before);
+assert.deepEqual(sessionTreeRows(sessions.filter(s=>s.path!=='a')).map(s=>[s.path,s.treeDepth]),[['b',0],['d',1],['c',0],['orphan',0]]);
+const cycles=sessionTreeRows([s('a','b',1),s('b','a',2),s('self','self',3)]);
+assert.equal(cycles.length,3);
+assert.equal(new Set(cycles.map(s=>s.path)).size,3);
+assert.deepEqual(sessionTreeRows([{...s('raw',null,1),sessionKey:'canonical'}, {...s('child','alias',2),parentSessionKey:'canonical'}]).map(s=>s.treeDepth),[0,1]);
+assert.deepEqual(sessionTreeRows([]),[]);
+console.log('PI_SESSION_TREE_OK');

@@ -1,0 +1,14 @@
+.vesper-navbar { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); background: var(--vesper-surface-1); }
+.vesper-navbar strong { color: var(--vesper-accent); }
+.vesper-navbar-user { color: var(--vesper-text-dim); }
+.vesper-notifications { margin-left: auto; position: relative; }
+.vesper-notifications-count { position: absolute; top: -4px; right: -6px; pointer-events: none; font-size: 10px; padding: 0 5px; }
+.vesper-notifications-panel { width: 360px; max-height: 60vh; overflow-y: auto; }
+.vesper-approvals { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); background: var(--vesper-surface-1); max-height: 40vh; overflow-y: auto; }
+
+.vesper-approval-resource { display: block; margin-top: var(--vesper-space-1); font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm);
+  white-space: pre-wrap; word-break: break-all; max-height: 8em; overflow-y: auto; }
+
+
+.vesper-palette { width: min(640px, 94vw); padding: 0; }
+.vesper-palette .vesper-command-list { max-height: 60vh; overflow-y: auto; }

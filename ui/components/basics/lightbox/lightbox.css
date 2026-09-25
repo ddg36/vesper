@@ -1,0 +1,10 @@
+.vesper-lightbox { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden;
+  background: color-mix(in srgb, #000 82%, transparent); backdrop-filter: blur(4px); }
+.vesper-lightbox img { max-width: 92vw; max-height: 84vh; object-fit: contain; transition: transform .12s ease-out; user-select: none; touch-action: none; }
+.vesper-lightbox img.is-zoomed { cursor: grab; }
+.vesper-lightbox img.is-zoomed:active { cursor: grabbing; transition: none; }
+.vesper-lightbox-bar { position: absolute; bottom: var(--vesper-space-4); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px);
+  flex-wrap: wrap; justify-content: center; padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill); background: var(--vesper-surface); }
+.vesper-lightbox-zoom { min-width: 3.5em; text-align: center; font-size: var(--vesper-font-sm); color: var(--vesper-text-dim); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .vesper-lightbox img { transition: none; } }

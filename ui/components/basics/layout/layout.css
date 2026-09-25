@@ -1,0 +1,31 @@
+.vesper-stack { display: flex; flex-direction: column; min-width: 0; }
+.vesper-row { display: flex; flex-direction: row; min-width: 0; }
+.vesper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--vesper-grid-min, 200px), 100%), 1fr)); }
+.vesper-spacer { flex: 1; }
+
+.vesper-wrap { flex-wrap: wrap; }
+.vesper-grow { flex: 1 1 0; min-width: 0; min-height: 0; }
+.vesper-scroll-x { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.vesper-scroll-x::-webkit-scrollbar { display: none; }
+.vesper-scroll-x > * { flex-shrink: 0; }
+.vesper-scroll-y { overflow-y: auto; min-height: 0; }
+
+.vesper-gap-0 { gap: 0; }
+.vesper-gap-1 { gap: var(--vesper-space-1); }
+.vesper-gap-2 { gap: var(--vesper-space-2); }
+.vesper-gap-3 { gap: var(--vesper-space-3); }
+.vesper-gap-4 { gap: var(--vesper-space-4); }
+.vesper-gap-5 { gap: var(--vesper-space-5); }
+.vesper-gap-6 { gap: var(--vesper-space-6); }
+
+.vesper-align-start { align-items: flex-start; }
+.vesper-align-center { align-items: center; }
+.vesper-align-end { align-items: flex-end; }
+.vesper-align-stretch { align-items: stretch; }
+.vesper-align-baseline { align-items: baseline; }
+
+.vesper-justify-start { justify-content: flex-start; }
+.vesper-justify-center { justify-content: center; }
+.vesper-justify-end { justify-content: flex-end; }
+.vesper-justify-between { justify-content: space-between; }
+.vesper-layout-demo-slider { width: 220px; }

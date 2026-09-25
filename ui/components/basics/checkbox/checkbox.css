@@ -1,0 +1,134 @@
+.vesper-checkbox {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.vesper-checkbox input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vesper-checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.vesper-checkbox-box {
+  position: relative;
+  /* The box is drawn over the transparent input: clicks must reach it. */
+  pointer-events: none;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: 4px;
+  background: var(--vesper-bg);
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-checkbox input:hover:not(:disabled) + .vesper-checkbox-box {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-checkbox input:focus-visible + .vesper-checkbox-box {
+  outline: none;
+  box-shadow: var(--vesper-focus-ring, 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 40%, transparent));
+}
+
+.vesper-checkbox input:checked + .vesper-checkbox-box,
+.vesper-checkbox input:indeterminate + .vesper-checkbox-box {
+  border-color: var(--vesper-accent);
+  background: var(--vesper-accent);
+}
+
+.vesper-checkbox input:disabled + .vesper-checkbox-box {
+  opacity: 0.4;
+}
+
+.vesper-checkbox input[aria-invalid="true"] + .vesper-checkbox-box {
+  border-color: var(--vesper-error);
+}
+
+.vesper-checkbox input[aria-invalid="true"]:checked + .vesper-checkbox-box {
+  background: var(--vesper-error);
+  border-color: var(--vesper-error);
+}
+
+.vesper-checkbox-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vesper-bg);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity var(--vesper-duration-fast) var(--vesper-ease), transform var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-checkbox input:checked + .vesper-checkbox-box .vesper-checkbox-icon-check,
+.vesper-checkbox input:indeterminate + .vesper-checkbox-box .vesper-checkbox-icon-indeterminate {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.vesper-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--vesper-text);
+  cursor: pointer;
+}
+
+.vesper-checkbox-row-strong {
+  font-weight: 600;
+}
+
+.vesper-checkbox-row-indent {
+  margin-left: 22px;
+  color: var(--vesper-text-dim);
+}
+
+
+.vesper-checkbox-demo-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-checkbox-demo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.vesper-checkbox-demo-table th,
+.vesper-checkbox-demo-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-checkbox-demo-table th {
+  color: var(--vesper-text-dim);
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+.vesper-checkbox-demo-table th:first-child,
+.vesper-checkbox-demo-table td:first-child {
+  width: 28px;
+}
+
+.vesper-checkbox-demo-table tr.is-selected {
+  background: color-mix(in srgb, var(--vesper-accent) 8%, transparent);
+}
