@@ -32,12 +32,14 @@ import { AuroraToolPermissions } from './AuroraToolPermissions';
 import { AuroraConnection } from './AuroraConnection';
 import { Integrations } from './Integrations';
 import { AppSync } from './AppSync';
+import { About } from './About';
 import './settings.css';
 import { onAPhone } from '../scripts/pclink';
 
-type Category = 'app-sync' | 'integrations' | 'appearance' | 'comfyui' | 'consoles' | 'learning' | 'language' | 'text-modes' | 'security' | 'permissions' | 'history' | 'devices' | 'mcp' | 'pc';
+type Category = 'about' | 'app-sync' | 'integrations' | 'appearance' | 'comfyui' | 'consoles' | 'learning' | 'language' | 'text-modes' | 'security' | 'permissions' | 'history' | 'devices' | 'mcp' | 'pc';
 const categories: { id: Category; icon: string; title: () => string }[] = [
   { id: 'app-sync', icon: 'download', title: () => t('app_sync.title') },
+  { id: 'about', icon: 'info', title: () => t('about.title') },
   { id: 'integrations', icon: 'plug', title: () => t('settings.integrations.browser_title') },
   { id: 'appearance', icon: 'palette', title: () => t('appearance.title') },
   { id: 'comfyui', icon: 'image', title: () => t('comfyui.title', 'ComfyUI Settings') },
@@ -79,6 +81,7 @@ export function Settings() {
   const render = () => {
     switch (active.id) {
       case 'app-sync': return <AppSync />;
+      case 'about': return <About />;
       case 'integrations': return <Integrations />;
       case 'appearance': return <Appearance />;
       case 'comfyui': return <ComfyUISettings />;

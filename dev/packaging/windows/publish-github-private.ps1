@@ -16,10 +16,32 @@ if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
 }
 $token = $env:GITHUB_TOKEN
 if (-not $token) {
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if ($git) {
+        # Reuse the existing noninteractive Git Credential Manager login.
+        # Never print or persist the credential in release metadata or logs.
+        $oldPrompt = $env:GIT_TERMINAL_PROMPT
+        $oldInteractive = $env:GCM_INTERACTIVE
+        try {
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GCM_INTERACTIVE = 'never'
+            $credential = @(('protocol=https' + "`n" + 'host=github.com' + "`n`n") | & $git.Source credential fill 2>$null)
+            if ($LASTEXITCODE -eq 0 -and $credential -contains 'protocol=https' -and $credential -contains 'host=github.com') {
+                $secret = @($credential | Where-Object { $_ -clike 'password=*' } | Select-Object -First 1)
+                if ($secret.Count -eq 1) { $token = $secret[0].Substring(9) }
+            }
+        } finally {
+            $env:GIT_TERMINAL_PROMPT = $oldPrompt
+            $env:GCM_INTERACTIVE = $oldInteractive
+        }
+    }
+}
+if (-not $token) {
     $cli = Get-Command gh -ErrorAction SilentlyContinue
-    if (-not $cli) { throw 'GitHub authorization required: install gh and run gh auth login, or provide GITHUB_TOKEN in the current process.' }
-    $token = (& $cli.Source auth token 2>$null | Select-Object -First 1)
-    if ($LASTEXITCODE -ne 0 -or -not $token) { throw 'GitHub CLI is not authenticated. Run gh auth login.' }
+    if ($cli) { $token = (& $cli.Source auth token 2>$null | Select-Object -First 1) }
+}
+if (-not $token -or $token -cnotmatch '^[!-~]{20,2048}$') {
+    throw 'GitHub authorization required: sign in with Git Credential Manager or gh, or provide GITHUB_TOKEN.'
 }
 $headers = @{
     Authorization = "Bearer $token"

@@ -1,5 +1,6 @@
 // Owner-only application release feed operations.
 use axum::{http::StatusCode, routing::{get, post}, Json, Router};
+use serde::Serialize;
 use crate::{core::{app_sync, auth::LOGIN_CLIENTS, sessions::Caller}, state::AppState};
 use super::ApiError;
 
@@ -11,8 +12,24 @@ fn owner(caller: &Caller) -> Result<(), ApiError> {
     }
 }
 
+#[derive(Serialize)]
+struct AppInfo {
+    version: &'static str,
+    os: &'static str,
+    arch: &'static str,
+}
+
+fn installed_info() -> AppInfo {
+    AppInfo {
+        version: env!("CARGO_PKG_VERSION"),
+        os: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+    }
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .route("/app-info", get(info))
         .route("/app-sync", get(status).put(save))
         .route("/app-sync/check", post(check))
         .route("/app-sync/github/start", post(github_start))
@@ -21,6 +38,11 @@ pub fn routes() -> Router<AppState> {
         .route("/app-sync/prepare", post(prepare))
         .route("/app-sync/install", post(install))
 }
+async fn info(caller: Caller) -> Result<Json<AppInfo>, ApiError> {
+    owner(&caller)?;
+    Ok(Json(installed_info()))
+}
+
 async fn status(axum::extract::State(state): axum::extract::State<AppState>, caller: Caller)
     -> Result<Json<app_sync::Status>, ApiError> {
     owner(&caller)?;
@@ -77,5 +99,18 @@ async fn install(caller: Caller) -> Result<Json<serde_json::Value>, ApiError> {
     {
         let _ = installer;
         Err(ApiError::new(StatusCode::CONFLICT, "app_sync.unsupported"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn about_info_uses_the_compiled_executable_version() {
+        let value = serde_json::to_value(installed_info()).unwrap();
+        assert_eq!(value["version"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(value["os"], std::env::consts::OS);
+        assert_eq!(value["arch"], std::env::consts::ARCH);
     }
 }
