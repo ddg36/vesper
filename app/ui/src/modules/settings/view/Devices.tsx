@@ -12,13 +12,13 @@ import { errorText, t } from '../../../i18n';
 import { useDevices } from '../scripts/devices';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
 
-const CLIENTS = ['extension', 'vscode', 'mcp', 'mobile'];
+const CLIENTS = ['vscode', 'mcp', 'mobile'];
 const MOBILE_CAPABILITIES = ['chat.read', 'chat.create', 'chat.stream', 'chat.send',
   'comfyui.status', 'comfyui.results', 'events.read'];
 
 export function Devices() {
   const { devices, capabilities, code, error, newCode, revoke, setCapability } = useDevices();
-  const [client, setClient] = useState('extension');
+  const [client, setClient] = useState('mcp');
   return (
     <Stack as="section" gap={3}>
       <TypographyMuted>{t('devices.intro')}</TypographyMuted>

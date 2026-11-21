@@ -5,7 +5,6 @@
   const status = document.getElementById('status');
   const open = document.getElementById('open');
   const reload = document.getElementById('reload');
-  const vesperLink = document.getElementById('vesper-link');
   const workspaceToggle = document.getElementById('mcp-workspace-toggle');
   const workspaceForm = document.getElementById('mcp-workspace');
   const workspaceFields = document.getElementById('mcp-workspace-fields');
@@ -133,17 +132,6 @@
     } catch (error) {
       setStatus(error?.message || 'No se pudo abrir Aurora');
     }
-  });
-
-  vesperLink.addEventListener('click', async () => {
-    try {
-      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (active?.id && /^https?:\/\//.test(active.url || '')) {
-        await chrome.storage.session.set({ vesperConnectTargetTabId: active.id });
-      }
-      await chrome.tabs.create({ url: chrome.runtime.getURL('vesper-pair.html'), active: true });
-      window.close();
-    } catch (error) { setStatus(error?.message || 'No se pudo abrir Vesper'); }
   });
 
   reload.addEventListener('click', async () => {

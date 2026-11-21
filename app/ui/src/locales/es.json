@@ -1081,7 +1081,7 @@
   "error.pc.redirect_forbidden": "El PC intentó una redirección insegura.",
   "error.device.capability_forbidden": "Esta capacidad no está disponible para dispositivos móviles.",
   "error.pc.login_failed": "El PC no aceptó ese nombre y contraseña.",
-  "devices.intro": "Clientes conectados como vos: la extensión del navegador, VS Code, MCP. Para conectar uno, generá un código acá y escribilo en ese cliente; sirve una vez, durante 10 minutos.",
+  "devices.intro": "Administra aquí los clientes conectados. Vincula el navegador desde Ajustes → Extensiones. Los demás clientes usan un código válido una sola vez durante 10 minutos.",
   "devices.client": "Cliente",
   "devices.client_extension": "Extensión del navegador",
   "devices.client_vscode": "VS Code",

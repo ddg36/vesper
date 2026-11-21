@@ -1,21 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vesper Unified</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurora Hub · Vesper</title>
 <style>
-*{box-sizing:border-box}body{min-width:300px;margin:0;padding:16px;font:13px system-ui;background:#11151b;color:#e8edf5}
-h1{font-size:16px;margin:0 0 6px}p{color:#aeb9c8;line-height:1.5}
-label{display:block;margin:12px 0 6px}input{width:100%;background:#202733;border:1px solid #394455;color:#fff;border-radius:8px;padding:10px}
-button{padding:9px 12px;background:#263a55;border:1px solid #46638c;border-radius:8px;color:#fff;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-#status{border-radius:8px;padding:9px;background:#1d2530;line-height:1.45}#message{min-height:22px}
-</style></head><body>
-<h1>Vesper Unified</h1>
-<p id="status">Comprobando conexión…</p>
-<form id="pair">
-<label for="code">Código de vinculación de Vesper → Settings → Devices</label>
-<input id="code" type="text" autocomplete="off" placeholder="Código de un solo uso" required>
-<div class="actions"><button type="submit">Vincular extensión</button><button id="site-access" type="button">Permitir lectura de este sitio</button><button id="site-revoke" type="button">Quitar acceso de este sitio</button></div>
-</form>
-<div class="actions"><button id="open" type="button">Abrir Vesper :7785</button><button id="forget" type="button">Desvincular</button></div>
-<p id="message" role="status"></p>
-<script src="vesper-pair.js"></script></body></html>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#11151b;color:#eef2fa;font:13px system-ui;padding:16px}main{max-width:420px;margin:24px auto}button{width:100%;border:1px solid #394455;border-radius:7px;background:#263a55;color:#fff;padding:9px;cursor:pointer;margin-top:6px}button:disabled{opacity:.55;cursor:default}.vesper-connection-panel{border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:10px;background:#151820;margin:12px 0}.vesper-connection-panel p{margin:6px 0;color:#a7a9b7;font-size:12px;line-height:1.4}.vesper-connection-panel input,.vesper-connection-panel select{width:100%;min-width:0;padding:8px;border-radius:7px;border:1px solid #394455;background:#202733;color:#fff;font:12px system-ui}.vesper-connection-panel label{display:block;margin:6px 0;font-size:12px}.vesper-connection-panel .vc-row{display:flex;gap:6px}.vesper-connection-panel button{font-size:12px;white-space:normal}.vesper-connection-panel [hidden]{display:none!important}
+</style></head><body><main id="vesper-connection"></main><script src="vesper-pair.js"></script></body></html>

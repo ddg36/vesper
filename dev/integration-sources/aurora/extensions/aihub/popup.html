@@ -11,6 +11,7 @@
     body { padding: 14px; }
     h1 { margin: 0; font-size: 15px; letter-spacing: .01em; }
     .version { margin: 3px 0 14px; color: #9292a1; font-size: 11px; }
+    .vesper-connection-panel{border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:10px;background:#151820;margin:12px 0}.vesper-connection-panel p{margin:6px 0;color:#a7a9b7;font-size:12px;line-height:1.4}.vesper-connection-panel input,.vesper-connection-panel select{width:100%;min-width:0;padding:8px;border-radius:7px;border:1px solid #394455;background:#202733;color:#fff;font:12px system-ui}.vesper-connection-panel label{display:block;margin:6px 0;font-size:12px}.vesper-connection-panel .vc-row{display:flex;gap:6px}.vesper-connection-panel button{font-size:12px;white-space:normal}.vesper-connection-panel [hidden]{display:none!important}
     button { width: 100%; border: 1px solid rgba(255,255,255,.14); border-radius: 7px; padding: 9px 10px; margin-top: 8px; color: #f5f5f7; background: #17171d; cursor: pointer; text-align: left; }
     button:hover { background: #24242c; }
     button.primary { border-color: rgba(116, 170, 255, .5); background: #183054; }
@@ -37,9 +38,9 @@
 <body>
   <h1>Aurora Hub</h1>
   <div id="version" class="version">Extensión activa</div>
+  <div id="vesper-connection"></div>
   <button id="open" class="primary" type="button">Abrir Aurora</button>
   <button id="reload" type="button">Recargar extensión</button>
-  <button id="vesper-link" type="button">Vincular Vesper Desktop · :7785</button>
   <button id="mcp-workspace-toggle" type="button" aria-controls="mcp-workspace" aria-expanded="false" data-workspace-message="mcp_workspace_title"></button>
   <form id="mcp-workspace" class="input-form" hidden>
     <fieldset id="mcp-workspace-fields" disabled>
@@ -68,6 +69,7 @@
   </div>
   <button id="download-manager" type="button">Gestor de descargas · Progreso y cola</button>
   <div id="status" class="status" role="status" aria-live="polite"></div>
+  <script src="vesper-pair.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

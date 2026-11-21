@@ -560,12 +560,13 @@ async fn read_resource(state: &AppState, caller: &Caller, params: &Value) -> Res
 }
 
 fn pi_tool_name(name: &str) -> Option<&str> {
-    if name == "tgrep" { return Some("grep"); }
+    if name == "tgrep" { return Some("tgrep"); }
     super::tools::PI_TOOLS.contains(&name).then_some(name)
 }
 
 pub(super) fn catalog() -> Vec<Value> {
-    let mut native: Vec<Value> = tools::catalog().into_iter().filter(|t| t["name"] != "codex.image_generate")
+    let mut native: Vec<Value> = tools::catalog().into_iter().filter(|t|
+        t["name"] != "codex.image_generate" && t["name"] != "aurora.services.health")
         .map(|tool| {
             let mut descriptor = json!({"name":tool["name"],"description":tool["description"],"inputSchema":tool["input_schema"]});
             if tool["name"] == "aurora.control.status" {
@@ -581,19 +582,50 @@ pub(super) fn catalog() -> Vec<Value> {
             "inputSchema": pi_skill_schema()}),
         json!({"name":WORKSPACE_INSTRUCTIONS,"description":"Read the selected workspace's project instructions before working on it.",
             "inputSchema":{"type":"object","additionalProperties":false},"annotations":{"readOnlyHint":true}}),
-        json!({"name":"aurora_vesper_status","description":"List the Vesper-owned tools available to the bridge.",
-            "inputSchema":{"type":"object","additionalProperties":false,"properties":{"refresh":{"type":"boolean"}}},
-            "annotations":{"readOnlyHint":true}}),
-        json!({"name":"aurora_vesper_call","description":"Use a Vesper-owned tool through the user's approval gate.",
-            "inputSchema":{"type":"object","additionalProperties":false,"required":["tool"],"properties":{
-                "tool":{"type":"string"},"arguments":{"type":"object"}}}}),
     ]);
-    native.extend(SCRATCHPAD_ALIASES.iter().filter_map(|(alias, canonical, _)| {
-        let tool = tools::get(canonical)?;
-        Some(json!({"name":alias,"description":tool.description,"inputSchema":(tool.input_schema)()}))
-    }));
+    // Retain old dispatch contracts for clients that cached them, but advertise
+    // the actual native tools once. Legacy bridge calls remain permission-gated.
     native.extend(super::mcp_agents::catalog());
+    native.sort_by_key(|tool| {
+        let name = tool["name"].as_str().unwrap_or_default();
+        tool_order(name)
+    });
     native
+}
+
+fn tool_order(name: &str) -> (u8, u8, String) {
+    let (category, order) = match name {
+        "aurora.tabs.list" => (0, 0),
+        "aurora.browser.tabs" => (0, 1),
+        "aurora.browser.open" => (0, 2),
+        "aurora.browser.navigate" => (0, 3),
+        "aurora.browser.read" => (0, 4),
+        "aurora.browser.screenshot" => (0, 5),
+        "aurora.browser.click" => (0, 6),
+        name if name.starts_with("aurora.browser.") => (0, 10),
+        name if name.starts_with("aurora.forms.") || name.starts_with("aurora.capture.")
+            || name.starts_with("aurora.youtube.") || name.starts_with("aurora.meeting.")
+            || name == "aurora.tabs.archive" => (1, 0),
+        name if name.starts_with("web.") || name.starts_with("aurora.web.") => (2, 0),
+        "read" => (3, 0), "ls" => (3, 1), "find" => (3, 2), "tgrep" => (3, 3),
+        "grep" => (3, 4), "edit" => (3, 5), "write" => (3, 6),
+        "bash" => (4, 0),
+        name if name.starts_with("terminal.") || name.starts_with("aurora.process.")
+            || name.starts_with("aurora.bg_") => (4, 1),
+        name if name.starts_with("notes.") => (5, 0),
+        name if name.starts_with("tasks.") || name.starts_with("capture.")
+            || name.starts_with("captures.") || name.starts_with("clips.")
+            || name.starts_with("aurora.price.") || name.starts_with("aurora.research.")
+            || name.starts_with("aurora.tasks.") || name.starts_with("aurora.clipboard.") => (6, 0),
+        name if name.starts_with("aurora.agent.") || name.starts_with("subagent.")
+            || name.starts_with("aurora.task.") => (7, 0),
+        name if name.starts_with("comfyui.") || name.starts_with("prompts.") => (8, 0),
+        "ui_studio" => (9, 0),
+        name if name.starts_with("toolkit.") => (10, 0),
+        name if name.starts_with("aurora.cdp.") => (11, 0),
+        _ => (12, 0),
+    };
+    (category, order, name.to_owned())
 }
 
 pub(super) fn pi_skill_schema() -> Value {
@@ -661,6 +693,9 @@ fn pi_contract(name: &str) -> Option<Value> {
         "ls" => ("List a workspace directory.", vec![], json!({"path":path,"limit":limit})),
         _ => return None,
     };
+    let description = if name == "tgrep" {
+        "Search file contents with indexed tgrep; falls back to grep only when tgrep is unavailable."
+    } else { description };
     Some(json!({"name":name,"description":description,"inputSchema":{
         "type":"object","additionalProperties":false,"required":required,"properties":properties,
     }}))
@@ -681,7 +716,7 @@ fn pi_arguments(name: &str, mut args: Value) -> Result<Value, String> {
         let before = fields.remove("old_string").ok_or("tool.invalid_arguments")?;
         let after = fields.remove("new_string").ok_or("tool.invalid_arguments")?;
         fields.insert("edits".into(), json!([{"oldText":before,"newText":after}]));
-    } else if name == "grep" {
+    } else if matches!(name, "grep" | "tgrep") {
         if let Some(maximum) = fields.remove("max_results") { fields.entry("limit").or_insert(maximum); }
     }
     Ok(args)

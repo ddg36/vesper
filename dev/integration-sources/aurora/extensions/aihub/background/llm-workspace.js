@@ -160,8 +160,24 @@
     return abiertas.some(t => t.tabId === Number(tabId));
   }
 
+  // User-authorized tabs must never include an agent's private workspace.
+  // Groups survive extension reloads; session IDs cover ungrouped workspaces.
+  async function personalTabs() {
+    const map = await _leerMapa();
+    const privateIds = new Set(Object.values(map).flatMap(entry =>
+      Array.isArray(entry?.tabIds) ? entry.tabIds : []));
+    const privateGroups = new Set(Object.values(map).map(entry => entry?.groupId).filter(Number.isInteger));
+    if (soportaGrupos()) {
+      const groups = await chrome.tabGroups.query({});
+      for (const group of groups) {
+        if (group.title?.startsWith('🤖 ')) privateGroups.add(group.id);
+      }
+    }
+    return (await chrome.tabs.query({})).filter(tab => !privateIds.has(tab.id) && !privateGroups.has(tab.groupId));
+  }
+
   globalThis.AuroraLlmWorkspace = Object.freeze({
-    abrir, cerrar, pestanasDe, esPropia, normalizar,
+    abrir, cerrar, pestanasDe, esPropia, normalizar, personalTabs,
     MAX_PESTANAS, CLAVE_GRUPOS, soportaGrupos,
   });
 })();

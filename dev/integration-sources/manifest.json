@@ -34,13 +34,13 @@
     },
     {
       "path": "aurora/extensions/aihub/_locales/en/messages.json",
-      "sha256": "36f32ffc8d8a2a0b081c0eecacb75fefe3e7ac0d8f7a252279b85789ade7a3ca",
-      "bytes": 1139
+      "sha256": "64a9d6d9dfc964e88789deeb7eac657cd235f71114e572b4d75229214a173246",
+      "bytes": 2640
     },
     {
       "path": "aurora/extensions/aihub/_locales/es/messages.json",
-      "sha256": "d98d13209187b25cf8bca549df3293c34336023f3959fe9e66c4411938c98460",
-      "bytes": 1320
+      "sha256": "3592a520e1bd1c48056c49be98eccc62b643c40cccdf40a247a7a678b699ca3b",
+      "bytes": 2910
     },
     {
       "path": "aurora/extensions/aihub/_metadata/generated_indexed_rulesets/_ruleset1",
@@ -114,8 +114,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background/llm-workspace.js",
-      "sha256": "2ce1e07cbf3216a517c55aa0251afbae50a0d76bee1e62ef089abf607c59fff1",
-      "bytes": 6821
+      "sha256": "a9280e2df40ed148270ac66e1c0b58050bc29a2719a2d08917b90cc183792232",
+      "bytes": 7636
     },
     {
       "path": "aurora/extensions/aihub/background/navigator.js",
@@ -139,8 +139,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background/vesper-bridge.js",
-      "sha256": "a09cff14f7472a78e7608763880b52e9a234d981e80c30d70acff32ecacf6c5b",
-      "bytes": 11521
+      "sha256": "13ce50d3716fd12ecafb0ffc2293df6101c6a4c078a4f97e6a56acf2aff51397",
+      "bytes": 12610
     },
     {
       "path": "aurora/extensions/aihub/background/vigilia-cdp-guard.js",
@@ -529,7 +529,7 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "57a71cd7b3427ba97ccce168a9803ebf095898016e9df89aa99ae7bfce7f4143",
+      "sha256": "f67026bda2f5ff32aa39bb094eed0bdb2452640202f977cca7fe9b7ff69c70bd",
       "bytes": 14424
     },
     {
@@ -549,13 +549,13 @@
     },
     {
       "path": "aurora/extensions/aihub/popup.html",
-      "sha256": "aabffe053793c17ccd3cb75c5115afc0e579437c1f66b25a30cc695df3d61cb5",
-      "bytes": 5376
+      "sha256": "365e8740d0da300c5d55302d7dee2d4b5db16a2d442a30112fef8b11ec20342b",
+      "bytes": 6032
     },
     {
       "path": "aurora/extensions/aihub/popup.js",
-      "sha256": "0d5c7bb26a7908bd32900d4a4eac586448f05d791fd6f53da1642c9ac609c292",
-      "bytes": 7421
+      "sha256": "6d3275bebdc99e33d39f7281c62266e4335d95483700799c780ec22530ed2b3f",
+      "bytes": 6835
     },
     {
       "path": "aurora/extensions/aihub/readme.md",
@@ -1829,13 +1829,13 @@
     },
     {
       "path": "aurora/extensions/aihub/vesper-pair.html",
-      "sha256": "9582b41b7da3e169f94ff5ca997cd781ceb34c32b6a79f1396fb7f5072932831",
-      "bytes": 1588
+      "sha256": "54c651c3a838687ddf0358c5c7743e92b04d9c52adf7b6a388d0f586646068b3",
+      "bytes": 1267
     },
     {
       "path": "aurora/extensions/aihub/vesper-pair.js",
-      "sha256": "95ee361cda02b8e82972fd05c139330d582e91b551a2a7bc591e62cbaf26948b",
-      "bytes": 4113
+      "sha256": "06d36c8664402ee4e1b6e6549b0c6d09492fdde019b0eb34cdb262f5f1cbc07e",
+      "bytes": 6714
     },
     {
       "path": "aurora/extensions/pi/aurora-auth.ts",

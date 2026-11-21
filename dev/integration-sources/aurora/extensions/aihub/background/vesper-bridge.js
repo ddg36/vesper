@@ -107,7 +107,7 @@ async function execute(cmd, params) {
     return cdp(cmd, params);
   }
   if (cmd === 'tabs_list_allowed') {
-    const tabs = await chrome.tabs.query({});
+    const tabs = await AuroraLlmWorkspace.personalTabs();
     const allowed = [];
     for (const tab of tabs) {
       if (await siteAllowed(tab)) allowed.push({ id: tab.id, title: tab.title, url: tab.url, windowId: tab.windowId });
@@ -183,7 +183,7 @@ async function deliverAgentTask(params) {
   if (url.origin !== 'https://chatgpt.com' || !/\/c\/[a-f0-9-]{36}$/.test(url.pathname)) {
     throw new Error('Choose a registered ChatGPT conversation.');
   }
-  const candidates = (await chrome.tabs.query({ url: 'https://chatgpt.com/*' })).filter(tab => {
+  const candidates = (await AuroraLlmWorkspace.personalTabs()).filter(tab => {
     const candidate = new URL(tab.url || 'https://chatgpt.com/');
     return candidate.origin === url.origin && candidate.pathname.replace(/\/$/, '') === url.pathname;
   });
@@ -206,16 +206,20 @@ async function deliverAgentTask(params) {
 async function siteAllowed(tab) {
   if (!tab?.id || !/^https?:\/\//.test(tab.url || '')) return false;
   const origin = new URL(tab.url).origin;
-  const stored = await chrome.storage.local.get('vesperUnifiedAllowedOrigins');
-  return Array.isArray(stored.vesperUnifiedAllowedOrigins) &&
-    stored.vesperUnifiedAllowedOrigins.includes(origin) &&
+  const stored = await chrome.storage.local.get(['vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs']);
+  return (stored.vesperUnifiedAllWebTabs === true ||
+    (Array.isArray(stored.vesperUnifiedAllowedOrigins) &&
+      stored.vesperUnifiedAllowedOrigins.includes(origin))) &&
     await chrome.permissions.contains({ origins: [origin + '/*'] });
 }
 async function consentedTab(tabId) {
   const tab = Number.isInteger(tabId)
     ? await chrome.tabs.get(tabId)
     : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
-  if (!await siteAllowed(tab)) throw new Error('Allow this site in Aurora Hub before using Vesper tools on it.');
+  const personal = await AuroraLlmWorkspace.personalTabs();
+  if (!personal.some(candidate => candidate.id === tab?.id) || !await siteAllowed(tab)) {
+    throw new Error('Allow this personal site in Aurora Hub before using Vesper tools on it.');
+  }
   return tab;
 }
 chrome.runtime.onInstalled.addListener(() => {
@@ -234,12 +238,25 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     void mcpWorkspace(msg.path).then(respond, () => respond({ ok: false }));
     return true;
   }
+  if (['vesper-status', 'vesper-reconnect', 'vesper-disconnect'].includes(msg?.type) &&
+      (sender.id !== chrome.runtime.id ||
+        !['popup.html', 'vesper-pair.html'].some(page => sender.url === chrome.runtime.getURL(page)))) {
+    return false;
+  }
   if (msg?.type === 'vesper-status') {
-    void token().then(secret => respond({ paired: !!secret,
-      connected: acknowledged && socket?.readyState === WebSocket.OPEN }));
+    void (async () => {
+      const secret = await token();
+      const tabs = secret ? (await AuroraLlmWorkspace.personalTabs()).filter(tab => /^https?:\/\//.test(tab.url || '')) : [];
+      const allowed = await Promise.all(tabs.map(siteAllowed));
+      respond({ paired: !!secret, connected: acknowledged && socket?.readyState === WebSocket.OPEN,
+        sites: [...new Set(tabs.map(tab => new URL(tab.url).origin))],
+        activeSite: tabs.find(tab => tab.active)?.url,
+        webTabs: tabs.length, authorizedTabs: allowed.filter(Boolean).length });
+    })().catch(() => respond({ error: 'extension.status_failed' }));
     return true;
   }
   if (msg?.type === 'vesper-reconnect') {
+    acknowledged = false;
     if (socket) { socket.close(); socket = null; }
     void connect().then(() => respond({ ok: true }));
     return true;
@@ -247,7 +264,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (msg?.type === 'vesper-disconnect') {
     clearTimeout(reconnect);
     if (socket) { socket.close(); socket = null; }
-    void chrome.storage.local.remove(KEY).then(() => respond({ ok: true }));
+    acknowledged = false;
+    void chrome.storage.local.remove([KEY, 'vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs']).then(() => respond({ ok: true }));
     return true;
   }
   return false;

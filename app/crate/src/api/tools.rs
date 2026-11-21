@@ -21,6 +21,8 @@ use crate::pi::{control, LaneError};
 use crate::state::AppState;
 use crate::tools::{self, ToolError};
 
+mod tgrep;
+
 // Large Pi write/edit arguments are JSON request bodies, not read output.
 // Preserve a bounded transport limit while allowing generated source files.
 const TOOL_REQUEST_MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -145,6 +147,9 @@ pub(super) async fn run_pi_tool_for_agent(
     if !args.is_object() {
         return Err(ToolError::Invalid("arguments must be an object".into()).into());
     }
+    // Both implementations use the existing grep permission and workspace boundary.
+    let prefer_tgrep = name == "tgrep";
+    let name = if prefer_tgrep { "grep" } else { name };
     let workspace = state.pi.relay_workspace(who.user_id).await.map_err(relay_workspace_error)?;
     let (risk, resource) = permissions::pi_tool_risk(name, &args, &workspace);
     let gate = tools::Gate {
@@ -162,6 +167,11 @@ pub(super) async fn run_pi_tool_for_agent(
         request_id.map(str::to_owned),
     );
     let run = move |args: Value| async move {
+        if prefer_tgrep {
+            if let Some(result) = tgrep::search(&workspace, &args).await? {
+                return Ok(result);
+            }
+        }
         let lane = pi.relay_lane(user_id, workspace).await.map_err(|e| e.to_string())?;
         let command = json!({ "tool": tool, "args": args, "callId": call_id });
         control::run(&lane, "run-tool", command, PI_TOOL_TIMEOUT)

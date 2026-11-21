@@ -1060,7 +1060,7 @@
   "error.pc.redirect_forbidden": "The PC attempted an unsafe redirect.",
   "error.device.capability_forbidden": "This capability is not available to mobile devices.",
   "error.pc.login_failed": "The PC did not accept that name and password.",
-  "devices.intro": "Clients connected as you: the browser extension, VS Code, MCP. To connect one, make a code here and type it in that client; it works once, for 10 minutes.",
+  "devices.intro": "Manage connected clients here. To pair a browser extension, use Settings → Extensions. Other clients use a one-time code valid for 10 minutes.",
   "devices.client": "Client",
   "devices.client_extension": "Browser extension",
   "devices.client_vscode": "VS Code",

@@ -1,74 +1,121 @@
-// Aurora Hub owns the Vesper Desktop pairing and capture bridge.
-// Pair only through Vesper's one-time device code. No account credential is embedded.
-const API = 'http://127.0.0.1:7785';
-const KEY = 'vesperUnifiedSessionToken';
-const status = document.getElementById('status');
-const message = document.getElementById('message');
-async function showStatus() {
-  try {
-    const result = await chrome.runtime.sendMessage({ type: 'vesper-status' });
-    status.textContent = result?.connected ? 'Conectado a Vesper :7785'
-      : result?.paired ? 'Vinculado, buscando Vesper :7785'
-      : 'Sin vincular. Crea un código en Settings → Devices.';
-  } catch { status.textContent = 'Servicio de extensión no disponible.'; }
-}
-document.getElementById('pair').addEventListener('submit', async event => {
-  event.preventDefault();
-  message.textContent = '';
-  const code = document.getElementById('code').value.trim();
-  if (!code) return;
-  try {
-    const response = await fetch(API + '/api/pair/redeem', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, label: 'Aurora Hub' })
-    });
-    if (!response.ok) throw new Error('Código inválido o caducado (HTTP ' + response.status + ')');
-    const paired = await response.json();
-    if (paired.client !== 'extension' || !paired.token) throw new Error('Vesper no devolvió una sesión de extensión.');
-    await chrome.storage.local.set({ [KEY]: paired.token });
-    document.getElementById('code').value = '';
-    await chrome.runtime.sendMessage({ type: 'vesper-reconnect' });
-    message.textContent = 'Extensión vinculada. Se conectará automáticamente.';
-    await showStatus();
-  } catch (error) { message.textContent = error?.message || String(error); }
-});
-async function selectedSite() {
-  const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  let tab = active;
-  if (!/^https?:\/\//.test(tab?.url || '') && tab?.url?.startsWith(chrome.runtime.getURL(''))) {
-    const saved = await chrome.storage.session.get('vesperConnectTargetTabId');
-    if (Number.isInteger(saved.vesperConnectTargetTabId)) tab = await chrome.tabs.get(saved.vesperConnectTargetTabId).catch(() => null);
+// Shared connection panel for the toolbar popup and the legacy pairing page.
+(() => {
+  'use strict';
+  const root = document.getElementById('vesper-connection');
+  if (!root) return;
+  const API = 'http://127.0.0.1:7785';
+  const KEY = 'vesperUnifiedSessionToken';
+  const ORIGINS = 'vesperUnifiedAllowedOrigins';
+  const ALL = 'vesperUnifiedAllWebTabs';
+  const msg = (key, substitutions) => chrome.i18n.getMessage('vesper_connection_' + key, substitutions);
+  root.innerHTML = '<section class="vesper-connection-panel"><strong>Vesper Desktop</strong><p id="vc-status" role="status"></p><form id="vc-pair"><label for="vc-code"></label><input id="vc-code" type="text" autocomplete="off" spellcheck="false" required><button type="submit" class="primary" id="vc-connect"></button></form><div id="vc-access" hidden><p id="vc-count"></p><select id="vc-origin" aria-label=""></select><div class="vc-row"><button id="vc-allow"></button><button id="vc-revoke"></button></div><button id="vc-all"></button><button id="vc-clear"></button></div><div class="vc-row"><button id="vc-reconnect" hidden></button><button id="vc-forget" hidden></button></div><p id="vc-message" role="status"></p></section>';
+  const el = id => document.getElementById('vc-' + id);
+  for (const [id, key] of Object.entries({ connect:'connect', allow:'allow', revoke:'revoke', all:'all', clear:'clear', reconnect:'reconnect', forget:'forget' })) el(id).textContent = msg(key);
+  root.querySelector('label').textContent = msg('code');
+  el('code').placeholder = msg('placeholder');
+  el('origin').setAttribute('aria-label', msg('origin'));
+  let busy = false;
+  let paired = false;
+  let allMode = false;
+  const setMessage = (key, substitution) => { el('message').textContent = msg(key, substitution); };
+  async function refresh() {
+    try {
+      const [state, storage] = await Promise.all([
+        chrome.runtime.sendMessage({ type: 'vesper-status' }),
+        chrome.storage.local.get([ORIGINS, ALL])
+      ]);
+      if (!state || state.error) throw new Error('extension.status_failed');
+      paired = Boolean(state?.paired);
+      allMode = storage[ALL] === true;
+      el('status').textContent = msg(state?.connected ? 'connected' : paired ? 'offline' : 'unpaired');
+      el('pair').hidden = paired;
+      el('access').hidden = !paired;
+      el('reconnect').hidden = !paired;
+      el('forget').hidden = !paired;
+      const granted = new Set(Array.isArray(storage[ORIGINS]) ? storage[ORIGINS] : []);
+      const origins = [...new Set([...(state.sites || []), ...granted])].sort();
+      const selected = el('origin').value;
+      const active = state.activeSite ? new URL(state.activeSite).origin : null;
+      el('origin').replaceChildren(...origins.map(origin => {
+        const option = document.createElement('option');
+        option.value = origin;
+        option.textContent = origin + (granted.has(origin) ? ' ✓' : '');
+        return option;
+      }));
+      if (origins.includes(selected)) el('origin').value = selected;
+      else if (origins.includes(active)) el('origin').value = active;
+      el('count').textContent = msg('count', [String(state.authorizedTabs ?? 0), String(state.webTabs ?? 0)]);
+      el('allow').disabled = !origins.length || allMode;
+      el('revoke').disabled = !origins.length || allMode;
+      el('origin').disabled = allMode;
+      el('all').hidden = allMode;
+      el('clear').hidden = !allMode && !granted.size;
+    } catch { el('status').textContent = msg('unavailable'); }
   }
-  if (!/^https?:\/\//.test(tab?.url || '')) throw new Error('Abre primero un sitio HTTP(S).');
-  return new URL(tab.url);
-}
-document.getElementById('site-access').addEventListener('click', async () => {
-  try {
-    const site = await selectedSite();
-    const granted = await chrome.permissions.request({ origins: [site.origin + '/*'] });
-    if (granted) {
-      const key = 'vesperUnifiedAllowedOrigins';
-      const stored = await chrome.storage.local.get(key);
-      const origins = Array.isArray(stored[key]) ? stored[key] : [];
-      await chrome.storage.local.set({ [key]: [...new Set([...origins, site.origin])].slice(-64) });
-    }
-    message.textContent = granted ? 'Lectura de este sitio concedida. Revocable desde Vesper → Quitar acceso.' : 'Acceso a este sitio no concedido.';
-  } catch (error) { message.textContent = String(error?.message || error); }
-});
-document.getElementById('site-revoke').addEventListener('click', async () => {
-  try {
-    const site = await selectedSite();
-    const key = 'vesperUnifiedAllowedOrigins';
-    const stored = await chrome.storage.local.get(key);
-    const origins = Array.isArray(stored[key]) ? stored[key] : [];
-    await chrome.storage.local.set({ [key]: origins.filter(origin => origin !== site.origin) });
-    message.textContent = 'Lectura revocada para ' + site.host;
-  } catch (error) { message.textContent = String(error?.message || error); }
-});
-document.getElementById('open').addEventListener('click', () => chrome.tabs.create({ url: API + '/' }));
-document.getElementById('forget').addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'vesper-disconnect' });
-  message.textContent = 'Sesión local desvinculada. Revoca el dispositivo en Settings → Devices.';
-  await showStatus();
-});
-void showStatus();
+  el('pair').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    const code = el('code').value.trim();
+    if (!code) return;
+    busy = true;
+    el('connect').disabled = true;
+    try {
+      const response = await fetch(API + '/api/pair/redeem', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit', cache: 'no-store', redirect: 'error',
+        signal: AbortSignal.timeout(10000), body: JSON.stringify({ code, label: 'Aurora Hub' })
+      });
+      if (!response.ok) { setMessage('invalid', String(response.status)); return; }
+      const result = await response.json();
+      if (result.client !== 'extension' || !result.token) throw new Error('invalid pairing response');
+      // A new identity never inherits the prior identity's browser grants.
+      await chrome.storage.local.set({ [KEY]: result.token, [ORIGINS]: [], [ALL]: false });
+      el('code').value = '';
+      await chrome.runtime.sendMessage({ type: 'vesper-reconnect' });
+      setMessage('paired');
+      await refresh();
+      setTimeout(refresh, 1200);
+    } catch { setMessage('failed'); }
+    finally { busy = false; el('connect').disabled = false; }
+  });
+  el('allow').addEventListener('click', async () => {
+    const origin = el('origin').value;
+    if (!paired || allMode || !/^https?:\/\//.test(origin)) return;
+    try {
+      if (!await chrome.permissions.request({ origins: [origin + '/*'] })) { setMessage('denied'); return; }
+      const storage = await chrome.storage.local.get(ORIGINS);
+      const origins = Array.isArray(storage[ORIGINS]) ? storage[ORIGINS] : [];
+      await chrome.storage.local.set({ [ORIGINS]: [...new Set([...origins, origin])].slice(-64) });
+      setMessage('saved'); await refresh();
+    } catch { setMessage('failed'); }
+  });
+  el('revoke').addEventListener('click', async () => {
+    const origin = el('origin').value;
+    const storage = await chrome.storage.local.get(ORIGINS);
+    await chrome.storage.local.set({ [ORIGINS]: (Array.isArray(storage[ORIGINS]) ? storage[ORIGINS] : []).filter(value => value !== origin) });
+    await refresh();
+  });
+  el('all').addEventListener('click', async () => {
+    if (!paired || busy) return;
+    try {
+      // An explicit user gesture grants all web tabs, including future tabs.
+      // Browser host restrictions and Vesper's MCP permissions still apply.
+      if (!await chrome.permissions.request({ origins: ['http://*/*', 'https://*/*'] })) { setMessage('denied'); return; }
+      await chrome.storage.local.set({ [ALL]: true });
+      setMessage('saved'); await refresh();
+    } catch { setMessage('failed'); }
+  });
+  el('clear').addEventListener('click', async () => {
+    await chrome.storage.local.set({ [ALL]: false, [ORIGINS]: [] });
+    await refresh();
+  });
+  el('reconnect').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'vesper-reconnect' });
+    await refresh(); setTimeout(refresh, 1200);
+  });
+  el('forget').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'vesper-disconnect' });
+    setMessage('forgotten'); await refresh();
+  });
+  void refresh();
+})();
