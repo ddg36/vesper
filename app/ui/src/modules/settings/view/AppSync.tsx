@@ -55,6 +55,32 @@ export function AppSync() {
     }, e => { if (alive) setError(errorText(e)); });
     return () => { alive = false; };
   }, []);
+  // If Settings stays open while the app is in the background, refresh when
+  // it becomes visible again. Throttle to avoid needless private GitHub calls.
+  useEffect(() => {
+    if (!status?.connected || !status.feed.owner || !status.feed.repo) return;
+    let active = true;
+    let checking = false;
+    let lastCheck = Date.now();
+    const onResume = async () => {
+      if (document.visibilityState !== 'visible' || checking || Date.now() - lastCheck < 30 * 60_000) return;
+      lastCheck = Date.now();
+      checking = true;
+      try {
+        const release = await api<Check>('/app-sync/check', {}, 'POST');
+        if (active) setFound(release);
+      } catch (error) {
+        if (active) setError(errorText(error));
+      } finally { checking = false; }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+    };
+  }, [status?.connected, status?.feed.owner, status?.feed.repo]);
   useEffect(() => {
     if (!device) return;
     let alive = true;

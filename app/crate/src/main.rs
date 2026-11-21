@@ -207,19 +207,19 @@ pub(crate) async fn backend(
         }
     });
     let app = Router::new().merge(api::router(state.clone(), addr.ip().is_loopback()));
-    // Private GitHub release checks run only for the active backend. No
-    // installation or background download occurs without an explicit click.
+    // Check for private GitHub releases on every fresh backend start, then
+    // every 30 minutes while running. Only metadata is checked automatically;
+    // downloading and installing require an explicit click.
     let updater_db = state.db.clone();
     let updater_hub = state.hub.clone();
     tokio::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_secs(45)).await;
         loop {
             if deployment_leader() {
                 if let Err(err) = core::app_sync::notify_updates(&updater_db, &updater_hub).await {
                     tracing::warn!(%err, "release notification check failed");
                 }
             }
-            tokio::time::sleep(std::time::Duration::from_secs(6 * 60 * 60)).await;
+            tokio::time::sleep(std::time::Duration::from_secs(30 * 60)).await;
         }
     });
 
