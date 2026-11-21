@@ -1,0 +1,11 @@
+/* Wiki tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-wiki { height: 100%; }
+.vesper-wiki-main { min-width: 0; min-height: 0; padding: var(--vesper-space-3) var(--vesper-space-4); overflow: hidden; }
+.vesper-wiki-file { min-height: 0; }
+.vesper-wiki-path { font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm); color: var(--vesper-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-wiki-text { min-height: 100%; font-family: var(--vesper-font-mono); resize: none; }
+.vesper-wiki-reader { overflow-y: auto; max-width: 860px; }
+.vesper-wiki-search { padding: 0 var(--vesper-space-2) var(--vesper-space-2); }
+
+/* A narrow icon rail cannot accommodate a full-width search input. */
+.vesper-wiki .vesper-sidebar.is-collapsed .vesper-wiki-search { display: none; }

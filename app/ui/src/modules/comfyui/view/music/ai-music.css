@@ -1,0 +1,502 @@
+.vesper-comfyui-music-panes {
+  padding: var(--vesper-space-2) var(--vesper-space-4);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.vesper-comfyui-music-library {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--vesper-space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.vesper-comfyui-music-library > .vesper-stack { min-width: 0; }
+.vesper-comfyui-music-form {
+  min-width: 320px;
+  max-width: 400px;
+  height: 100%;
+  min-height: 0;
+}
+
+.vesper-comfyui-music-form-scroll {
+  min-height: 0;
+}
+
+.vesper-comfyui-music-presets .vesper-badge {
+  cursor: pointer;
+}
+
+.vesper-comfyui-music-song {
+  border-top: 1px solid var(--vesper-border);
+  padding: var(--vesper-space-2);
+  border-radius: var(--vesper-radius-sm);
+  cursor: pointer;
+}
+
+/* A list that can be walked with a keyboard has to show where it is. */
+.vesper-comfyui-music-song:focus-visible {
+  outline: 2px solid var(--vesper-accent);
+  outline-offset: -2px;
+}
+
+.vesper-comfyui-music-song:hover {
+  background: rgb(from var(--vesper-surface-2) r g b / 0.5);
+}
+
+.vesper-comfyui-music-song.is-picked {
+  background: rgb(from var(--vesper-accent) r g b / 0.12);
+  border-top-color: transparent;
+}
+
+/* What tells six identically named songs apart: when it was made, how long it
+   runs. Tabular figures so the column reads straight down. */
+.vesper-comfyui-music-meta {
+  font-size: 12px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vesper-comfyui-music-meta.is-long {
+  min-width: 40px;
+  text-align: right;
+}
+
+.vesper-comfyui-music-meta.is-when {
+  min-width: 52px;
+  text-align: right;
+}
+
+/* The queue is not part of the catalogue and should not read as its first rows. */
+.vesper-comfyui-music-queue {
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  padding: var(--vesper-space-2);
+  background: rgb(from var(--vesper-surface-2) r g b / 0.4);
+}
+
+.vesper-comfyui-music-song:first-child {
+  border-top: 0;
+}
+
+.vesper-comfyui-music-recipe {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vesper-comfyui-music-drop {
+  border: 1px dashed var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  padding: var(--vesper-space-4);
+  text-align: center;
+}
+
+.vesper-comfyui-music-drop.is-over {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-comfyui-music-results {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* The detail pane holds every action a song has; it was the narrowest of the
+   three while the list sat on nine hundred pixels of whitespace. */
+.vesper-comfyui-music-detail {
+  min-width: 340px;
+  max-width: 420px;
+  border-left: 1px solid var(--vesper-border);
+  padding-left: var(--vesper-space-3);
+}
+
+.vesper-comfyui-music-score {
+  font-family: var(--vesper-font-mono, monospace);
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow-y: auto;
+  opacity: 0.75;
+}
+
+/* One part of a mix: its role, its track and what was read out of it. The
+   left border is the only thing separating four stacked slots, so a filled
+   one reads as a card without a card's weight. */
+.vesper-comfyui-music-slot {
+  border-left: 2px solid var(--vesper-border);
+  padding-left: var(--vesper-space-2);
+}
+
+
+/* The form border and scrollbar share an edge; spacing belongs to its content. */
+.vesper-comfyui-music-form {
+  border-right: 1px solid var(--vesper-border);
+}
+
+/* Helper lines explain a control; they must not weigh the same as its name.
+   One step down in size and a tighter line fit four of them in a column
+   without it reading as prose. */
+.vesper-comfyui-music-form .vesper-typo-muted {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* A parameter dial: its name on the left, its value on the right, the track
+   under both. The Slider only shows a value while it is touched, and a knob
+   whose number is invisible at rest cannot be reasoned about. */
+.vesper-comfyui-music-dial-value {
+  font-family: var(--vesper-font-mono, monospace);
+  font-size: 12px;
+  color: var(--vesper-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.vesper-comfyui-music-dial-value.is-default {
+  color: var(--vesper-fg-muted, inherit);
+  opacity: 0.6;
+}
+
+/* In the list a style is a hint, not the subject: one line, and the title
+   above it keeps the weight. */
+.vesper-comfyui-music-recipe {
+  -webkit-line-clamp: 1;
+}
+
+/* The recipe's style in the detail pane can run to a dozen lines; it scrolls
+   inside its own box instead of pushing the score off the screen. */
+.vesper-comfyui-music-style {
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+/* An empty slot is an offer, a filled one is content: only the filled ones
+   carry the accent line, so four stacked slots read as "two chosen, two free"
+   at a glance instead of as sixteen identical buttons. */
+.vesper-comfyui-music-slot.is-filled {
+  border-left-color: var(--vesper-accent);
+}
+
+.vesper-comfyui-music-part {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Seven peer groups in one column need grouping the eye can do without
+   reading. A hairline and a micro-label give each section a top edge and a
+   name that is clearly a heading, not another sentence. */
+.vesper-comfyui-music-section + .vesper-comfyui-music-section,
+.vesper-comfyui-music-form > form > .vesper-comfyui-music-section:first-child,
+.vesper-comfyui-music-form > .vesper-comfyui-music-section ~ .vesper-comfyui-music-section {
+  border-top: 1px solid var(--vesper-border);
+  padding-top: var(--vesper-space-3);
+}
+
+.vesper-comfyui-music-label {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.vesper-comfyui-music-label[title] {
+  cursor: help;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
+
+.vesper-comfyui-music-actions {
+  flex-shrink: 0;
+  background: var(--vesper-bg);
+  padding: var(--vesper-space-2) 0 var(--vesper-space-1);
+  border-top: 1px solid var(--vesper-border);
+}
+.vesper-comfyui-music-actions-row { width: 100%; min-width: 0; }
+.vesper-comfyui-music-actions-row > .vesper-comfyui-music-generate {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.vesper-comfyui-music-actions-row > .vesper-button-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  min-width: 32px;
+  height: 34px;
+  padding: 0;
+}
+.vesper-comfyui-music-action-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+
+/* With no room for three, the detail stops being a column beside the list and
+   becomes the list's replacement: it keeps no width cap and no left border,
+   because there is nothing on its left to be divided from. */
+.vesper-comfyui-music-detail.is-only {
+  min-width: 0;
+  max-width: none;
+  border-left: 0;
+  padding-left: 0;
+}
+
+.vesper-comfyui-music-ws-classic {
+  padding: var(--vesper-space-1) 0;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-comfyui-music-ws-slider-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: var(--vesper-space-1) 0;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-comfyui-music-ws-slider-track {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.vesper-comfyui-music-ws-slider-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Explorador de Workspaces en AiMusic */
+.vesper-comfyui-music-folder-nav {
+  padding: var(--vesper-space-1) 0;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-comfyui-music-folders-block {
+  margin-bottom: var(--vesper-space-2);
+}
+
+.vesper-comfyui-music-section-title {
+  padding: var(--vesper-space-1) 0;
+  font: var(--vesper-type-caption-mono);
+  color: var(--vesper-text-muted);
+}
+
+
+
+/* Arrangement filters reuse the existing horizontally scrolling ButtonGroup. */
+.vesper-comfyui-music-arrangement-strip {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.vesper-comfyui-music-arrangement-strip::-webkit-scrollbar { display: none; }
+.vesper-comfyui-music-arrangement-results { min-width: 0; }
+.vesper-comfyui-music-arrangement-card {
+  min-width: 0;
+  padding: var(--vesper-space-2);
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+}
+.vesper-comfyui-music-arrangement-card strong { font-size: 13px; font-weight: 600; }
+.vesper-comfyui-music-arrangement-preview {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: var(--vesper-type-caption-mono);
+  color: var(--vesper-text-muted);
+}
+
+
+/* Spacious floating editor; templates stay hidden until requested. */
+.vesper-comfyui-music-lyrics-editor {
+  width: min(900px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.vesper-comfyui-music-lyrics-editor textarea {
+  min-height: 42vh;
+  resize: vertical;
+}
+.vesper-comfyui-music-template-panel {
+  min-width: 0;
+  padding-top: var(--vesper-space-2);
+  border-top: 1px solid var(--vesper-border);
+}
+
+
+/* Los editores de Music se montan inicialmente dentro de pestañas ocultas.
+   autoGrow mide 18px antes de mostrar la pestaña; filas explícitas evitan
+   la pérdida del prompt y permiten leerlo incluso a 1366×768. */
+.vesper-comfyui-music-form .vesper-textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-y: auto;
+  resize: vertical;
+}
+.vesper-comfyui-music-form .vesper-comfyui-music-style-input {
+  min-height: 128px;
+  height: 128px;
+  max-height: 260px;
+}
+.vesper-comfyui-music-form .vesper-comfyui-music-cues-input {
+  min-height: 112px;
+  height: 112px;
+  max-height: 260px;
+}
+.vesper-comfyui-music-form .vesper-comfyui-music-lyrics-input {
+  min-height: 136px;
+  max-height: 340px;
+}
+.vesper-comfyui-music-lyrics-editor .vesper-comfyui-music-lyrics-dialog-input {
+  height: min(42vh, 420px);
+  min-height: 200px;
+  max-height: 65vh;
+  overflow-y: auto;
+  resize: vertical;
+}
+/* Evitar que los controles a la derecha le roben la altura al textarea. */
+.vesper-comfyui-music-form .vesper-prompt-field-editor,
+.vesper-comfyui-music-form .vesper-prompt-field,
+.vesper-comfyui-music-form .vesper-comfyui-music-section {
+  min-width: 0;
+}
+
+/* Music / Audio — panel adaptable a escritorios 1366px y vistas partidas.
+   Las columnas se distribuyen por el ancho disponible del módulo, no por
+   el ancho global de la ventana. */
+.vesper-comfyui-music-panes .vesper-adaptive-body { gap: 0; }
+.vesper-comfyui-music-form-primary {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding-right: var(--vesper-space-2);
+  padding-bottom: var(--vesper-space-2);
+  border-bottom: 1px solid var(--vesper-border);
+  background: var(--vesper-bg);
+}
+.vesper-comfyui-music-form-primary > .vesper-comfyui-music-section {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.vesper-comfyui-music-form-primary > .vesper-comfyui-music-section + .vesper-comfyui-music-section {
+  padding-top: var(--vesper-space-2);
+  border-top: 1px solid var(--vesper-border);
+}
+.vesper-comfyui-music-form-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-width: 0;
+  /* La última opción NO debe quedar pegada ni escondida bajo la acción fija. */
+  box-sizing: border-box;
+  padding-bottom: 64px;
+  scroll-padding-bottom: 64px;
+}
+/* The scroll track touches the column border; inner sections keep a comfortable inset. */
+.vesper-comfyui-music-form-scroll > :not(.vesper-comfyui-music-form-primary) {
+  padding-right: var(--vesper-space-2);
+}
+.vesper-comfyui-music-form-scroll > * {
+  min-width: 0;
+  /* Cada bloque conserva su altura: el panel desplaza, no aplasta inputs. */
+  flex-shrink: 0;
+}
+/* En 768px de alto el flexbox reducía el título de la pista a solo 8px,
+   dejando visibles los botones pero escondiendo el nombre del tema. */
+.vesper-comfyui-music-detail > * { flex-shrink: 0; }
+.vesper-comfyui-music-detail > .vesper-comfyui-music-part {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  max-height: 4.2em;
+  overflow-y: auto;
+  font-weight: 600;
+}
+.vesper-comfyui-music-detail .vesper-comfyui-music-style {
+  overflow-wrap: anywhere;
+}
+.vesper-comfyui-music-mode {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+}
+.vesper-comfyui-music-mode .vesper-toggle-group-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.vesper-comfyui-music-source-row {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.vesper-comfyui-music-source-row > .vesper-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vesper-comfyui-music-source-row > .vesper-button { flex-shrink: 0; }
+.vesper-comfyui-music-library > .vesper-stack:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.vesper-comfyui-music-library-toolbar {
+  min-width: 0;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.vesper-comfyui-music-song-count {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vesper-comfyui-music-library-toolbar .vesper-comfyui-music-library-search {
+  flex: 1 1 140px;
+  min-width: 100px;
+  width: auto;
+  max-width: 100%;
+}
+.vesper-comfyui-music-library-toolbar .vesper-toggle-group {
+  flex: 0 0 auto;
+}
+.vesper-comfyui-music-library .vesper-comfyui-music-song > .vesper-stack {
+  min-width: 0;
+  overflow: hidden;
+}
+.vesper-comfyui-music-detail:not(.is-only) {
+  flex: 0 1 320px;
+  min-width: min(290px, 40%);
+  max-width: 360px;
+}
+@container vesper-adaptive-workspace (min-width: 761px) and (max-width: 1450px) {
+  .vesper-comfyui-music-form {
+    flex: 0 0 clamp(340px, 30%, 404px);
+    width: clamp(340px, 30%, 404px);
+    min-width: 0;
+    max-width: 404px;
+  }
+  .vesper-comfyui-music-detail:not(.is-only) {
+    flex-basis: 300px;
+    max-width: 310px;
+  }
+}

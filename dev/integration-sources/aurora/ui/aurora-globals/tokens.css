@@ -1,0 +1,125 @@
+/* Aurora Visual System vNext — semantic tokens only. */
+:root {
+  color-scheme: dark;
+
+  /* Physical side-panel geometry */
+  --aurora-rail-w: 44px;
+  --aurora-footer-h: 44px;
+  --aurora-control-h: 34px;
+  --aurora-control-h-sm: 28px;
+  --aurora-content-max: 1120px;
+
+  /* Neutral material scale */
+  --aurora-bg: #000000;
+  --aurora-surface: #0d0f12;
+  --aurora-surface-1: #111318;
+  --aurora-surface-2: #16191f;
+  --aurora-surface3: #1d2129;
+  --aurora-surface-hover: rgba(255, 255, 255, .055);
+  --aurora-field: rgba(255, 255, 255, .035);
+  --aurora-overlay: rgba(9, 10, 12, .82);
+
+  /* Text */
+  --aurora-text: #f2f4f7;
+  --aurora-text-muted: #f6f5ff;
+  --aurora-text-dim: #c0bee5;
+  --aurora-text-inverse: #090a0c;
+
+  /* One accent, used only for selection and focus */
+  --aurora-accent: #a78bfa;
+  --aurora-accent-rgb: 167, 139, 250;
+  --aurora-link: #bba7ff;
+  --aurora-surface2: color-mix(in srgb, var(--aurora-accent) 10%, var(--aurora-surface));
+  --aurora-edge: var(--aurora-accent);
+  --aurora-edge-dim: color-mix(in srgb, var(--aurora-accent) 48%, transparent);
+  --aurora-edge-glow: color-mix(in srgb, var(--aurora-accent) 16%, transparent);
+  --aurora-text-bright: var(--aurora-accent);
+  --aurora-accent-dim: color-mix(in srgb, var(--aurora-accent) 55%, var(--aurora-bg));
+  --aurora-accent-glow: var(--aurora-edge-glow);
+  --aurora-glow: var(--aurora-edge-glow);
+
+  /* Semantic state colors */
+  --aurora-info: #8ea8c9;
+  --aurora-success: #78b897;
+  --aurora-warning: #c8a96c;
+  --aurora-error: #d17878;
+
+  /* Borders and elevation */
+  --aurora-border: rgba(255, 255, 255, .085);
+  --aurora-border-quiet: rgba(255, 255, 255, .055);
+  --aurora-border-strong: rgba(255, 255, 255, .15);
+  --aurora-divider: rgba(255, 255, 255, .065);
+  --aurora-glass: rgba(13, 15, 18, .76);
+  --aurora-glass-highlight: rgba(255, 255, 255, .045);
+  --aurora-glass-shadow: rgba(0, 0, 0, .38);
+  --aurora-shadow-sm: 0 1px 2px rgba(0, 0, 0, .24);
+  --aurora-shadow-md: 0 16px 40px rgba(0, 0, 0, .34);
+  --aurora-shadow-lg: 0 28px 72px rgba(0, 0, 0, .48);
+  --aurora-focus-ring: 0 0 0 2px color-mix(in srgb, var(--aurora-accent) 24%, transparent);
+
+  /* Shape */
+  --aurora-radius-xs: 4px;
+  --aurora-radius-sm: 6px;
+  --aurora-radius: 8px;
+  --aurora-radius-md: 10px;
+  --aurora-radius-lg: 14px;
+  --aurora-radius-pill: 999px;
+
+  /* Rhythm */
+  --aurora-space-1: 4px;
+  --aurora-space-2: 8px;
+  --aurora-space-3: 12px;
+  --aurora-space-4: 16px;
+  --aurora-space-5: 20px;
+  --aurora-space-6: 24px;
+
+  /* Type */
+  --aurora-font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --aurora-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --aurora-font-xs: 11.55px;
+  --aurora-font-sm: 12.6px;
+  --aurora-font-md: 13.65px;
+  --aurora-font-lg: 15.75px;
+  --aurora-leading: 1.5;
+
+  /* Type roles — combinan tamaño/interlineado/peso/familia por INTENCIÓN de uso,
+     no por número. El color se compone aparte con --aurora-text-* (ver arriba):
+     un mismo rol puede ser dim, muted o bright según el contexto.
+     Uso: .mi-clase { font: var(--aurora-type-caption); color: var(--aurora-text-dim); } */
+  --aurora-type-caption: 400 10px/1.3 var(--aurora-font-sans);
+  --aurora-type-caption-mono: 400 10px/1 var(--aurora-font-mono);
+  --aurora-type-caption-lg: 400 10.5px/1.3 var(--aurora-font-sans);
+  --aurora-type-label: 620 9px/1.2 var(--aurora-font-sans);
+
+  /* Motion */
+  --aurora-ease: cubic-bezier(.2, .8, .2, 1);
+  --aurora-duration-fast: 120ms;
+  --aurora-duration: 180ms;
+
+  /* Compatibility aliases while legacy modules are consumed */
+  --accent: var(--aurora-accent);
+  --accent-rgb: var(--aurora-accent-rgb);
+  --au-accent: var(--aurora-accent);
+  --bg: var(--aurora-bg);
+  --surface: var(--aurora-surface);
+  --surface2: var(--aurora-surface2);
+  --surface3: var(--aurora-surface3);
+  --text: var(--aurora-text);
+  --text-dim: var(--aurora-text-dim);
+  --text-muted: var(--aurora-text-muted);
+  --text-bright: var(--aurora-text-bright);
+  --error: var(--aurora-error);
+  --font-sans: var(--aurora-font-sans);
+  --font-mono: var(--aurora-font-mono);
+  --border: var(--aurora-border);
+  --radius: var(--aurora-radius);
+}
+
+
+/* Light mode text palette — reusable without JS theme manager */
+html[data-theme-mode="light"] {
+  --aurora-text: #171923;
+  --aurora-text-muted: #4a5365;
+  --aurora-text-dim: #68708a;
+  --aurora-text-inverse: #f7f7fb;
+}

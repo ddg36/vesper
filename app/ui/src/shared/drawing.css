@@ -1,0 +1,3 @@
+/* The drawing board's voice row (talk while you draw). */
+.vesper-shared-voice { position: absolute; right: 12px; top: 92px; z-index: 5; padding: 2px 4px; background: var(--vesper-surface); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); font-size: 12px; }
+.vesper-shared-voice-said { color: var(--vesper-text-muted); }

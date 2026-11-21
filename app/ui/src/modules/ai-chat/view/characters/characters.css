@@ -1,0 +1,474 @@
+/* The characters tab: only the glue the basics leave to the module. */
+.vesper-chars {
+  min-width: 0;
+  padding: var(--vesper-space-3) var(--vesper-space-4) 0;
+}
+
+.vesper-chars .vesper-card-portrait > .vesper-card-header:first-child:not(:last-child) {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  display: flex;
+}
+
+.vesper-char-portrait-button.vesper-button {
+  height: auto;
+  padding: 0;
+  border-radius: var(--vesper-radius-lg);
+  background: none;
+}
+
+.vesper-char-editor {
+  padding-bottom: var(--vesper-space-6);
+}
+
+.vesper-chars-side .vesper-item-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vesper-chars-bulk {
+  padding: var(--vesper-space-2);
+  border: 1px dashed var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-md);
+}
+
+.vesper-lore-entry.is-off {
+  opacity: .6;
+}
+
+.vesper-lore-list {
+  border-right: 1px solid var(--vesper-border);
+  padding-right: var(--vesper-space-3);
+}
+
+.vesper-tag-color.vesper-input {
+  width: 34px;
+  padding: 2px;
+}
+
+.vesper-dialog-content.vesper-discover {
+  width: min(1040px, 94vw);
+  max-width: none;
+}
+
+/* The chat's cast: who is in it, above the conversation. */
+.vesper-cast {
+  padding: var(--vesper-space-1) var(--vesper-space-3);
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-cast-member.is-muted {
+  opacity: .45;
+}
+
+.vesper-cast-member.is-chosen .vesper-avatar {
+  box-shadow: 0 0 0 2px var(--vesper-warning);
+}
+
+.vesper-sprite-thumb, .vesper-sprite-empty { width: 100%; height: 120px; }
+.vesper-sprite-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-sprite-empty { font-size: 1.5rem; color: var(--vesper-text-dim); }
+
+/* Visual novel: the cast stands behind the chat; the transcript scrolls over them. */
+.vesper-vn {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.vesper-vn-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vesper-vn-layer.is-jolt { animation: vesper-vn-jolt 0.5s linear; }
+.vesper-vn-stage {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--vesper-space-4);
+  pointer-events: none;
+}
+.vesper-vn-sprite {
+  height: 92%;
+  min-width: 0;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  transition: filter var(--vesper-duration) var(--vesper-ease), transform var(--vesper-duration) var(--vesper-ease), opacity var(--vesper-duration) var(--vesper-ease);
+}
+.vesper-vn-stage.has-scene { background-size: cover; background-position: center; }
+/* A new face comes in moving as it feels (the Image remounts on every new emotion). */
+.vesper-vn-sprite { position: relative; }
+.vesper-vn-sprite > .vesper-image { transform-origin: 50% 100%; animation: vesper-vn-fade 0.35s var(--vesper-ease); }
+.vesper-vn-sprite.is-jump > .vesper-image { animation: vesper-vn-jump 0.55s var(--vesper-ease); }
+.vesper-vn-sprite.is-shake > .vesper-image { animation: vesper-vn-shake 0.5s linear; }
+.vesper-vn-sprite.is-droop > .vesper-image { animation: vesper-vn-droop 1.2s var(--vesper-ease) both; filter: saturate(0.75); }
+.vesper-vn-sprite.is-tremble > .vesper-image { animation: vesper-vn-tremble 0.12s linear 10; }
+.vesper-vn-sprite.is-bounce > .vesper-image { animation: vesper-vn-bounce 0.6s var(--vesper-ease); }
+.vesper-vn-sprite.is-sway > .vesper-image { animation: vesper-vn-sway 1.6s ease-in-out; }
+.vesper-vn-sprite.is-tilt > .vesper-image { animation: vesper-vn-tilt 0.8s var(--vesper-ease) both; }
+.vesper-vn-sprite[data-emotion='embarrassment'] > .vesper-image { filter: drop-shadow(0 0 18px color-mix(in oklab, #ff6fa8 55%, transparent)); }
+.vesper-vn-sprite[data-emotion='anger'] > .vesper-image { filter: drop-shadow(0 0 14px color-mix(in oklab, var(--vesper-error) 45%, transparent)); }
+@keyframes vesper-vn-fade { from { opacity: 0.3; } }
+@keyframes vesper-vn-jump { 0% { opacity: 0.5; } 35% { transform: translateY(-7%); } 60% { transform: translateY(0); } 78% { transform: translateY(-2%); } }
+@keyframes vesper-vn-shake { 0%, 100% { transform: translateX(0); } 15%, 55% { transform: translateX(-2.5%); } 35%, 75% { transform: translateX(2.5%); } }
+@keyframes vesper-vn-droop { from { transform: translateY(0); } to { transform: translateY(3%); } }
+@keyframes vesper-vn-tremble { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-0.6%, 0.3%); } 75% { transform: translate(0.6%, -0.3%); } }
+@keyframes vesper-vn-bounce { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.05, 0.96); } 70% { transform: scale(0.98, 1.03); } }
+@keyframes vesper-vn-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.8deg); } 70% { transform: rotate(1.8deg); } }
+@keyframes vesper-vn-tilt { to { transform: rotate(3deg); } }
+/* The sign over the head: pops in, floats, fades. */
+.vesper-vn-emote {
+  position: absolute;
+  /* By the head: the sprite stands centred in a box that may be wider than it. */
+  top: 8%;
+  left: 50%;
+  margin-left: 4.5rem;
+  z-index: 2;
+  font-size: 1.6rem;
+  padding: var(--vesper-space-1) var(--vesper-space-2);
+  background: var(--vesper-bg);
+  box-shadow: var(--vesper-shadow-md);
+  animation: vesper-vn-emote 0.45s var(--vesper-ease) both, vesper-vn-bob 2.4s ease-in-out 0.45s infinite;
+}
+@keyframes vesper-vn-emote {
+  0% { opacity: 0; transform: scale(0.3) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes vesper-vn-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .vesper-vn-sprite > .vesper-image, .vesper-vn-emote { animation: none !important; }
+}
+.vesper-vn-stage.is-focus .vesper-vn-sprite:not(.is-speaking) { filter: brightness(0.45) saturate(0.7); }
+.vesper-vn-sprite.is-speaking { transform: scale(1.03); z-index: 1; }
+.vesper-vn-sprite.is-muted { opacity: 0.35; }
+.vesper-vn > .vesper-chat-transcript { position: relative; z-index: 1; }
+.vesper-vn.is-stage .vesper-message {
+  background: color-mix(in oklab, var(--vesper-bg) 80%, transparent);
+  backdrop-filter: blur(6px);
+}
+/* Classic: one line at a time, in a box at the bottom. */
+.vesper-vn.is-classic > .vesper-chat-transcript { justify-content: flex-end; }
+.vesper-vn.is-classic .vesper-message {
+  max-width: none;
+  /* The face stays in sight: a long line scrolls inside its box. */
+  max-height: 40%;
+  overflow-y: auto;
+  background: color-mix(in oklab, var(--vesper-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--vesper-shadow-lg);
+}
+.vesper-vn.is-letterbox::before,
+.vesper-vn.is-letterbox::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7%;
+  background: #000;
+  z-index: 2;
+  pointer-events: none;
+}
+.vesper-vn.is-letterbox::before { top: 0; }
+.vesper-vn.is-letterbox::after { bottom: 0; }
+.vesper-vn.is-letterbox > .vesper-chat-transcript { padding-block: calc(7% + var(--vesper-space-2)); }
+
+/* Talking: the speaker breathes with its words while the reply is written. */
+.vesper-vn-sprite.is-talking > .vesper-image { animation: vesper-vn-talk 0.36s ease-in-out infinite alternate; }
+@keyframes vesper-vn-talk { to { transform: translateY(-0.8%) scale(1.008); } }
+/* The others turn to whoever speaks. */
+.vesper-vn-sprite.look-right > .vesper-image { transform: rotate(1.2deg) translateX(1.5%); transition: transform var(--vesper-duration) var(--vesper-ease); }
+.vesper-vn-sprite.look-left > .vesper-image { transform: rotate(-1.2deg) translateX(-1.5%); transition: transform var(--vesper-duration) var(--vesper-ease); }
+/* The person's persona, at the side, smaller. */
+.vesper-vn-sprite.is-you { height: 70%; order: -1; opacity: 0.85; }
+.vesper-vn-stage.is-focus .vesper-vn-sprite.is-you:not(.is-speaking) { filter: brightness(0.4) saturate(0.6); }
+/* No sprites: the portrait still shows what it feels. */
+.vesper-vn-sprite.fx::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: var(--vesper-radius-lg); }
+.vesper-vn-sprite.fx[data-emotion='embarrassment']::after { background: radial-gradient(ellipse 18% 6% at 38% 42%, #ff6fa880, transparent), radial-gradient(ellipse 18% 6% at 62% 42%, #ff6fa880, transparent); }
+.vesper-vn-sprite.fx[data-emotion='anger']::after, .vesper-vn-sprite.fx[data-emotion='annoyance']::after { background: color-mix(in oklab, var(--vesper-error) 22%, transparent); mix-blend-mode: multiply; }
+.vesper-vn-sprite.fx[data-emotion='sadness']::after, .vesper-vn-sprite.fx[data-emotion='grief']::after { background: linear-gradient(transparent 60%, #3b82f655); }
+.vesper-vn-sprite.fx[data-emotion='fear']::after { background: linear-gradient(#6d28d955, transparent 45%); }
+.vesper-vn-sprite.fx[data-emotion='joy']::after, .vesper-vn-sprite.fx[data-emotion='love']::after { background: radial-gradient(circle at 50% 35%, #fde68a40, transparent 60%); }
+
+/* The thought cloud: the model's thinking while it writes. */
+.vesper-vn-thought {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  margin-left: 3rem;
+  max-width: 260px;
+  white-space: normal;
+  font-style: italic;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--vesper-text-dim);
+  background: var(--vesper-bg);
+  border-radius: 999px 999px 999px 6px;
+  padding: var(--vesper-space-2) var(--vesper-space-3);
+  box-shadow: var(--vesper-shadow-md);
+  z-index: 2;
+  animation: vesper-vn-bob 2.4s ease-in-out infinite;
+}
+
+/* The sky. */
+.vesper-vn-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.vesper-vn-sky span { position: absolute; left: var(--x); top: -10%; animation-delay: calc(var(--d) * -1); animation-iteration-count: infinite; animation-timing-function: linear; }
+.vesper-vn-sky.is-rain span, .vesper-vn-sky.is-storm span { width: 2px; height: 18%; background: linear-gradient(transparent, #dbeafe); opacity: 0.75; animation-name: vesper-sky-fall; animation-duration: calc(0.7s * var(--s)); }
+.vesper-vn-sky.is-snow span { width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.8; animation-name: vesper-sky-drift; animation-duration: calc(7s * var(--s)); }
+.vesper-vn-sky.is-petals span { width: 10px; height: 7px; border-radius: 70% 0; background: #f9a8d4; animation-name: vesper-sky-drift; animation-duration: calc(8s * var(--s)); }
+.vesper-vn-sky.is-sparks span { top: auto; bottom: -5%; width: 4px; height: 4px; border-radius: 50%; background: #fde68a; box-shadow: 0 0 8px #fbbf24; animation-name: vesper-sky-rise; animation-duration: calc(4s * var(--s)); }
+.vesper-vn-sky.is-fog { background: linear-gradient(90deg, transparent, #cbd5e133, transparent); background-size: 200% 100%; animation: vesper-sky-fog 14s linear infinite; }
+.vesper-vn-sky.is-fog span { display: none; }
+.vesper-vn-sky.is-storm::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: vesper-sky-lightning 7s infinite; }
+@keyframes vesper-sky-fall { to { transform: translate(-6vw, 130vh); } }
+@keyframes vesper-sky-drift { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(4vw, 60vh) rotate(180deg); } 100% { transform: translate(-2vw, 125vh) rotate(360deg); } }
+@keyframes vesper-sky-rise { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translate(2vw, -110vh); opacity: 0; } }
+@keyframes vesper-sky-fog { to { background-position: -200% 0; } }
+@keyframes vesper-sky-lightning { 0%, 93%, 97%, 100% { opacity: 0; } 94%, 96% { opacity: 0.55; } }
+
+/* A strong moment: the screen jolts and flashes. */
+.vesper-vn-flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: vesper-vn-flash 0.45s ease-out both; z-index: 3; }
+@keyframes vesper-vn-flash { from { opacity: 0.55; } to { opacity: 0; } }
+@keyframes vesper-vn-jolt { 0%, 100% { transform: translate(0); } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 3px); } }
+
+/* Title cards: a chapter, the cast's entrance. */
+.vesper-vn-card {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  gap: var(--vesper-space-2);
+  background: #000d;
+  color: #fff;
+  text-align: center;
+  animation: vesper-vn-card 3.4s ease both;
+}
+.vesper-vn-card strong { font-size: 2.2rem; letter-spacing: 0.06em; animation: vesper-vn-slide 0.9s var(--vesper-ease) both; }
+.vesper-vn-card-kicker { font-size: 0.85rem; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.75; max-width: 70%; }
+.vesper-vn-card.is-intro { pointer-events: auto; cursor: pointer; background: radial-gradient(circle, #0b1020ee, #000f); animation-duration: 3.2s; }
+.vesper-vn-card.is-intro .vesper-avatar { animation: vesper-vn-slide 0.8s var(--vesper-ease) both; }
+@keyframes vesper-vn-card { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vesper-vn-slide { from { opacity: 0; transform: translateX(-40px); letter-spacing: 0.4em; } }
+
+/* The bond: five hearts filled as far as it goes. */
+.vesper-vn-bond { position: relative; display: inline-block; font-size: 0.85rem; letter-spacing: 1px; line-height: 1; }
+.vesper-vn-bond-empty { color: var(--vesper-text-dim); opacity: 0.4; }
+.vesper-vn-bond-full { position: absolute; inset: 0; color: #f472b6; overflow: hidden; width: var(--fill); white-space: nowrap; transition: width 0.8s var(--vesper-ease); }
+/* The chat's heartbeat. */
+.vesper-vn-heartbeat polyline { fill: none; stroke: var(--vesper-text-dim); stroke-width: 1.2; opacity: 0.6; }
+.vesper-vn-heartbeat circle { cursor: pointer; stroke: var(--vesper-bg); stroke-width: 1; }
+.vesper-vn-heartbeat circle:hover { r: 5; }
+/* Memories. */
+.vesper-vn-memory .vesper-image { width: 100%; height: 200px; }
+.vesper-vn-memory-line { font-style: italic; font-size: 0.85rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Choices. */
+.vesper-vn-choices { padding: var(--vesper-space-2) var(--vesper-space-4) 0; }
+.vesper-vn-choice { white-space: normal; text-align: left; height: auto; max-width: 32%; }
+/* Separate minds: the member whose own Pi is writing pulses; its words so far above the box. */
+.vesper-cast-member.is-writing .vesper-avatar { box-shadow: 0 0 0 2px var(--vesper-accent); animation: vesper-mind-pulse 1.2s ease-in-out infinite; }
+@keyframes vesper-mind-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--vesper-accent) 30%, transparent); } }
+.vesper-mind-live { padding: var(--vesper-space-2) var(--vesper-space-4) 0; }
+.vesper-mind-live-text { font-size: 0.85rem; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vesper-mind-live-thinking { font-size: 0.8rem; font-style: italic; color: var(--vesper-text-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* The minds on their own: the episode's bar, the narrator's stage directions. */
+.vesper-spectate { padding: var(--vesper-space-2) var(--vesper-space-4) 0; }
+.vesper-spectate-mark { font-size: 1.3rem; animation: vesper-vn-bob 2.4s ease-in-out infinite; }
+.vesper-spectate-track { display: block; height: 4px; border-radius: 999px; background: var(--vesper-surface-2); overflow: hidden; }
+.vesper-spectate-track > span { display: block; height: 100%; background: var(--vesper-accent); transition: width 0.6s var(--vesper-ease); }
+.vesper-narrator { align-self: center; max-width: 80%; text-align: center; font-style: italic; color: var(--vesper-text-dim); padding: var(--vesper-space-2) var(--vesper-space-4); border-top: 1px solid var(--vesper-border); border-bottom: 1px solid var(--vesper-border); }
+/* Message tools: a reply's swipes, a message hidden from the prompt, inserted lines. */
+.vesper-swipes { gap: 0; }
+.vesper-message.is-hidden { opacity: 0.45; border-style: dashed; }
+.vesper-inserted { align-self: stretch; padding: var(--vesper-space-2) var(--vesper-space-3); border-radius: var(--vesper-radius-md); font-size: 0.85rem; }
+.vesper-inserted.is-system { background: color-mix(in oklab, var(--vesper-accent) 10%, transparent); border-left: 3px solid var(--vesper-accent); }
+.vesper-inserted.is-comment { background: var(--vesper-surface-1); border-left: 3px dashed var(--vesper-text-dim); color: var(--vesper-text-dim); font-style: italic; }
+.vesper-inserted-tag { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; white-space: nowrap; }
+.vesper-inserted-text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; }
+/* Pictures in the chat. */
+.vesper-picture { align-self: flex-start; max-width: min(520px, 100%); padding: var(--vesper-space-2); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-lg); background: var(--vesper-surface-1); }
+.vesper-picture .vesper-image { width: 100%; height: auto; max-height: 560px; }
+.vesper-picture .vesper-image-src { width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.vesper-picture-caption { font-style: italic; }
+.vesper-picture-prompt { font-size: 0.75rem; color: var(--vesper-text-dim); }
+.vesper-picture-prompt summary { cursor: pointer; }
+.vesper-pics-settings { max-height: 65vh; padding-right: var(--vesper-space-2); }
+/* The chat list's dot. */
+.vesper-mood-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; box-shadow: 0 0 6px currentColor; }
+@media (prefers-reduced-motion: reduce) {
+  .vesper-vn-layer, .vesper-vn-sky span, .vesper-vn-sprite.is-talking > .vesper-image, .vesper-vn-thought, .vesper-vn-card strong { animation: none !important; }
+}
+
+@media (max-width: 760px) {
+  .vesper-chars {
+    padding: var(--vesper-space-2);
+  }
+  .vesper-chars-side,
+  .vesper-lore-list {
+    display: none;
+  }
+  .vesper-vn-sprite { height: 60%; }
+}
+
+/* A character's album (Album.tsx): days of pictures; one open. */
+.vesper-album { max-width: min(960px, 96vw); }
+.vesper-album-days { max-height: 65vh; padding-right: var(--vesper-space-2); }
+.vesper-film { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--vesper-radius-md); background: #000; }
+.vesper-album-card { position: relative; padding: 0; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; background: var(--vesper-bg); cursor: pointer; aspect-ratio: 3 / 4; transition: transform var(--vesper-duration) var(--vesper-ease), border-color var(--vesper-duration) var(--vesper-ease); }
+.vesper-album-card:hover, .vesper-album-card:focus-visible { transform: translateY(-2px); border-color: var(--vesper-accent); }
+.vesper-album-card > * { width: 100%; height: 100%; }
+.vesper-album-tag { position: absolute; left: 0; right: 0; bottom: 0; height: auto !important; padding: 2px 6px; font-size: 0.72rem; text-align: left; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.7)); }
+.vesper-album-big { max-height: 55vh; width: 100%; }
+@media (prefers-reduced-motion: reduce) { .vesper-album-card { transition: none; } .vesper-album-card:hover { transform: none; } }
+
+/* The local models (Pictures settings): a dot per model, lit when its server answers. */
+.vesper-local-model { font-size: 0.85rem; }
+.vesper-local-model > * { min-width: 0; overflow-wrap: anywhere; }
+.vesper-local-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vesper-error); flex: none; }
+.vesper-local-dot.is-up { background: var(--vesper-success); }
+
+/* The prompt inspector (MessageTools.tsx): every message the model got, by role. */
+.vesper-inspector { max-width: min(1000px, 96vw); }
+.vesper-inspector-body { max-height: 65vh; padding-right: var(--vesper-space-2); }
+.vesper-inspector-message { padding: var(--vesper-space-2); border-radius: var(--vesper-radius-md); border-left: 3px solid var(--vesper-border); background: color-mix(in oklab, var(--vesper-text-dim) 6%, transparent); }
+.vesper-inspector-message.is-system { border-left-color: var(--vesper-accent); }
+.vesper-inspector-message.is-hidden { opacity: 0.45; border-left-style: dashed; }
+.vesper-inspector-message.is-assistant { border-left-color: var(--vesper-success); }
+.vesper-inspector-message pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--vesper-font-mono); font-size: 0.78rem; }
+.vesper-inspector-message summary { cursor: pointer; font-family: var(--vesper-font-mono); font-size: 0.78rem; white-space: pre-wrap; }
+
+.vesper-char-studio { max-width: min(1100px, 96vw); }
+.vesper-char-studio-body { max-height: 70vh; padding-right: var(--vesper-space-2); }
+.vesper-workflows { max-width: min(640px, 96vw); }
+.vesper-workflows-row { align-items: center; min-height: 34px; }
+.vesper-menu-switch { justify-content: space-between; gap: var(--vesper-space-3); }
+.vesper-menu-switch .vesper-switch { pointer-events: none; flex: 0 0 auto; }
+.vesper-outfit { max-width: min(960px, 96vw); }
+.vesper-outfit-pair > * { flex: 1 1 0; min-width: 0; }
+.vesper-outfit-picture { width: 100%; height: 46vh; object-fit: contain; border-radius: var(--vesper-radius-md); background: var(--vesper-surface-2); }
+.vesper-outfit-picture.is-working { opacity: 0.45; }
+.vesper-routine-text { min-width: 0; overflow-wrap: anywhere; }
+.vesper-routines { max-width: min(640px, 96vw); }
+.vesper-pi-dialog-face { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.vesper-activity { font-size: 0.85rem; }
+.vesper-activity-at { flex: 0 0 auto; }
+.vesper-activity-what { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.vesper-activity.is-failed .vesper-activity-what { color: var(--vesper-danger, #e5484d); }
+.vesper-char-studio-body textarea { field-sizing: content; min-height: 3lh; max-height: 12lh; }
+.vesper-album-masonry { columns: 140px; column-gap: var(--vesper-space-2); }
+.vesper-album-masonry .vesper-album-card { display: block; width: 100%; margin: 0 0 var(--vesper-space-2); break-inside: avoid; }
+.vesper-album-masonry .vesper-album-card > img { display: block; width: 100%; height: auto; }
+.vesper-album-masonry .vesper-album-card > .vesper-album-tag { width: auto; }
+/* Where a picture's words came from (crate images.rs sources): one line each. */
+.vesper-picture-sources { margin: 6px 0 0; padding-left: 16px; font-size: var(--vesper-font-sm); color: var(--vesper-text-dim); }
+.vesper-picture-sources b { color: var(--vesper-text); font-weight: 600; }
+/* Picture settings: this chat's own, the checkpoint with its sample, the last graph sent. */
+.vesper-pics-chat { padding: 10px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); background: var(--vesper-surface-1); }
+.vesper-pics-model { min-width: 0; }
+.vesper-pics-sample { width: 72px; height: 96px; object-fit: cover; border-radius: var(--vesper-radius-sm); border: 1px solid var(--vesper-border); flex: none; }
+.vesper-pics-graph { max-height: 260px; overflow: auto; margin: 0; padding: 8px; font-size: 11px; background: var(--vesper-surface-2); border-radius: var(--vesper-radius-sm); white-space: pre; }
+.vesper-looks-ambiguous { color: var(--vesper-warning); }
+/* Sprites: the one being drawn glows; three candidates to pick from under a cell. */
+.vesper-sprite-cell { border-radius: var(--vesper-radius-sm); }
+.vesper-button-group.vesper-sprite-actions {
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
+}
+.vesper-button-group.vesper-sprite-actions > .vesper-button { flex: none; }
+.vesper-sprite-cell.is-drawing { outline: 2px solid var(--vesper-accent); animation: vesper-sprite-drawing 1.4s ease-in-out infinite; }
+.vesper-sprite-cell.is-matting { outline: 2px dashed var(--vesper-accent); }
+@keyframes vesper-sprite-drawing { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .vesper-sprite-cell.is-drawing { animation: none; } }
+.vesper-sprite-candidate { padding: 0; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); background: none; cursor: pointer; }
+.vesper-sprite-candidate:hover, .vesper-sprite-candidate:focus-visible { border-color: var(--vesper-accent); }
+.vesper-sprite-candidate img { display: block; width: 48px; height: 64px; object-fit: cover; border-radius: inherit; }
+.vesper-sprite-preview { padding: 8px; border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-sm); }
+/* The pictures menu's anchor: tells Alt+P which chat is in front. */
+.vesper-pics-anchor { display: inline-block; width: 0; height: 0; }
+/* Change… with the brush: the picture, the painted part over it (seen translucent; sent white on black). */
+.vesper-brush-stage { position: relative; display: inline-block; max-width: 100%; align-self: center; }
+.vesper-brush-stage img { display: block; max-width: 100%; max-height: 60vh; border-radius: var(--vesper-radius-sm); }
+.vesper-brush-mask { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; cursor: crosshair; touch-action: none; mix-blend-mode: screen; }
+/* Picture settings: model profiles; a picture's line beside its prompt; the life diary. */
+.vesper-picture-line { margin-top: 6px; font-size: var(--vesper-font-sm); }
+.vesper-diary-days { max-height: 60vh; }
+.vesper-diary-sprite { width: 40px; height: 54px; flex: none; object-fit: cover; border-radius: var(--vesper-radius-sm); background: var(--vesper-surface-2); }
+.vesper-diary-line { font-size: var(--vesper-font-sm); color: var(--vesper-text-dim); }
+.vesper-sprite-base { flex: none; }
+.vesper-discover-signins { padding: 8px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); }
+.vesper-discover-signin-site { min-width: 120px; }
+
+/* Sprite Studio: audit, candidates and comparison. */
+.vesper-sprite-audit { padding: 8px; border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-sm); }
+.vesper-sprite-candidate-cell { min-width: 58px; }
+.vesper-sprite-candidate-cell .vesper-sprite-candidate img { width: 58px; height: 76px; }
+.vesper-sprite-favorites { margin-top: 2px; }
+.vesper-sprite-compare { align-items: flex-start; }
+
+.vesper-sprite-vn-stage { position: relative; width: 100%; height: 280px; overflow: hidden; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background-size: cover; background-position: center; background-color: var(--vesper-surface-2); }
+.vesper-sprite-vn-sprite { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); height: 92%; object-fit: contain; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.35)); }
+.vesper-sprite-vn-text { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 8px 10px; border-radius: var(--vesper-radius-sm); background: #000d; color: #fff; font-size: 0.9rem; line-height: 1.25; }
+
+.vesper-sprite-reference-img { display: block; width: 100%; max-height: 52vh; object-fit: contain; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-surface-2); }
+.vesper-sprite-variation-strip { padding: 2px; }
+.vesper-sprite-variation-strip .vesper-sprite-candidate { width: 58px; height: 76px; display: grid; place-items: center; overflow: hidden; }
+.vesper-sprite-variation-strip .vesper-sprite-candidate img { width: 100%; height: 100%; object-fit: contain; }
+.vesper-sprite-variation-strip .vesper-sprite-candidate span { font-size: 0.65rem; text-align: center; padding: 2px; }
+.vesper-sprite-variation-strip .vesper-sprite-candidate.is-active { outline: 2px solid var(--vesper-accent); outline-offset: 1px; }
+
+.vesper-sprite-profile-strip { padding: 2px; }
+.vesper-sprite-profile-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 190px; padding: 4px 8px 4px 4px; border: 1px solid var(--vesper-border); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.vesper-sprite-profile-chip:hover { border-color: currentColor; }
+.vesper-sprite-profile-chip.is-active { border-color: currentColor; box-shadow: 0 0 0 1px currentColor inset; }
+.vesper-sprite-profile-chip img { width: 28px; height: 36px; object-fit: contain; border-radius: 4px; background: var(--vesper-surface-2); }
+.vesper-sprite-profile-placeholder { width: 28px; height: 36px; display: grid; place-items: center; border-radius: 4px; background: var(--vesper-surface-2); }
+.vesper-sprite-profile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+.vesper-sprite-profile-count { flex: 0 0 auto; opacity: 0.65; font-size: 0.7rem; }
+
+.vesper-sprite-thumb-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+}
+
+.vesper-sprite-thumb-button:hover .vesper-image {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-picture-image-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  max-width: 100%;
+}
+
+.vesper-picture-image-button:hover .vesper-image {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-sprite-compare-row {
+  width: 100%;
+}
+
+.vesper-sprite-compare-pane {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.vesper-sprite-compare-image {
+  width: 100%;
+}

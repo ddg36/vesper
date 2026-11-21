@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const js=fs.readFileSync('ui/lab-components/deml/style-builder/view/live-code.js','utf8');
+const css=fs.readFileSync('ui/lab-components/deml/style-builder/style-builder.css','utf8');
+assert.match(js,/lc-toolbar-v2/);
+assert.match(js,/lc-toolbar-mark/);
+assert.match(js,/icon="code" active=\$\{kind === 'component'/);
+assert.match(js,/icon="split" active=\$\{view === 'split'/);
+assert.match(js,/icon="repeat" active=\$\{view === 'toggle'/);
+assert.match(css,/\.lc-toolbar-v2/);
+assert.match(css,/\.lc-toolbar-group/);
+assert.match(css,/\[aria-pressed="true"\]/);
+console.log('AURORA_LIVE_CODE_TOOLBAR_V2_OK');

@@ -1,0 +1,219 @@
+/* Vesper Visual System — semantic tokens only. */
+/* Night by default; `data-theme-mode` on any element scopes a mode to that
+   part (a preview area), as `data-skin` does. */
+/* The accent is the person's (painted on <html> by the appearance), not the
+   mode's: an area with its own `data-theme-mode` changes day / night, never
+   the color — everything mixed from it below follows the inherited accent. */
+:root {
+  --vesper-accent: #c2182a;
+  --vesper-accent-rgb: 194, 24, 42;
+}
+
+/* Layers, bottom to top: the one z-index scale for everything that floats
+   (never a bare number). Panels carried to the page's end (menus, popovers,
+   a select's list) sit above modals, so one opened inside a dialog shows
+   over it; toasts and tooltips stay on top. A box's own stacking (a badge
+   over a card) keeps small local numbers. */
+:root {
+  --vesper-layer-sticky: 10;   /* bars and headers that stay put */
+  --vesper-layer-panel: 40;    /* sheet, drawer, floating sidebar */
+  --vesper-layer-modal: 60;    /* dialog */
+  --vesper-layer-alert: 65;    /* alert dialog: over a dialog */
+  --vesper-layer-lightbox: 70; /* a picture shown big */
+  --vesper-layer-popup: 80;    /* dropdown, popover, select, hover card, context menu, flyout, navigation menu */
+  --vesper-layer-toast: 90;
+  --vesper-layer-tooltip: 100;
+}
+
+/* Size, typography, motion and legacy aliases are mode-independent.
+   Previously these were only declared in dark mode: light mode lost the
+   font/control metrics and fell back to browser defaults. */
+:root {
+  /* Physical side-panel geometry */
+  --vesper-rail-w: 44px;
+  --vesper-footer-h: 44px;
+  --vesper-control-h: 34px;
+  --vesper-control-h-sm: 28px;
+  --vesper-content-max: 1120px;
+
+  /* Shape */
+  --vesper-radius-xs: 4px;
+  --vesper-radius-sm: 6px;
+  --vesper-radius: 8px;
+  --vesper-radius-md: 10px;
+  --vesper-radius-lg: 14px;
+  --vesper-radius-pill: 999px;
+
+  /* Rhythm */
+  --vesper-space-1: 4px;
+  --vesper-space-2: 8px;
+  --vesper-space-3: 12px;
+  --vesper-space-4: 16px;
+  --vesper-space-5: 20px;
+  --vesper-space-6: 24px;
+
+  /* Type */
+  --vesper-font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vesper-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --vesper-font-xs: 11.55px;
+  --vesper-font-sm: 12.6px;
+  --vesper-font-md: 13.65px;
+  --vesper-font-lg: 15.75px;
+  --vesper-leading: 1.5;
+
+  /* Type roles — combinan tamaño/interlineado/peso/familia por INTENCIÓN de uso,
+     no por número. El color se compone aparte con --vesper-text-* (ver arriba):
+     un mismo rol puede ser dim, muted o bright según el contexto.
+     Uso: .mi-clase { font: var(--vesper-type-caption); color: var(--vesper-text-dim); } */
+  --vesper-type-caption: 400 10px/1.3 var(--vesper-font-sans);
+  --vesper-type-caption-mono: 400 10px/1 var(--vesper-font-mono);
+  --vesper-type-caption-lg: 400 10.5px/1.3 var(--vesper-font-sans);
+  --vesper-type-label: 620 9px/1.2 var(--vesper-font-sans);
+
+  /* Motion */
+  --vesper-ease: cubic-bezier(.2, .8, .2, 1);
+  --vesper-duration-fast: 120ms;
+  --vesper-duration: 180ms;
+
+  /* Theme accents decorate selection, not the base material. */
+  --vesper-edge: var(--vesper-accent);
+  --vesper-edge-dim: color-mix(in srgb, var(--vesper-accent) 48%, transparent);
+  --vesper-edge-glow: color-mix(in srgb, var(--vesper-accent) 16%, transparent);
+  --vesper-accent-glow: var(--vesper-edge-glow);
+  --vesper-glow: var(--vesper-edge-glow);
+  --vesper-focus-ring: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 24%, transparent);
+
+
+}
+
+[data-theme-mode="dark"] {
+  color-scheme: dark;
+
+  /* Separate void (background), chrome (translucent) and reading surfaces
+     (opaque). The selected accent remains independent of all three. */
+  /* Pure black is the stage, not the material of every input and card. */
+  --vesper-bg: #000000;
+  --vesper-shell: rgba(0, 0, 0, .32);
+  --vesper-shell-raised: rgba(3, 2, 6, .62);
+  --vesper-reading-surface: color-mix(in srgb, var(--vesper-accent) 4%, #151a22);
+  --vesper-surface: #09080e;
+  --vesper-surface-1: #100e15;
+  --vesper-surface-2: color-mix(in srgb, var(--vesper-accent) 9%, #15121b);
+  --vesper-surface3: color-mix(in srgb, var(--vesper-accent) 14%, #1c1822);
+  --vesper-surface-hover: rgba(229, 221, 242, .065);
+  --vesper-field: var(--vesper-reading-surface);
+  --vesper-overlay: rgba(0, 0, 0, .84);
+
+  /* Text */
+  --vesper-text: #eef0f5;
+  --vesper-text-muted: #b8bfcc;
+  --vesper-text-dim: #909ba9;
+  --vesper-text-inverse: #10131a;
+
+  /* One accent (declared on :root, above), used only for selection and focus */
+  --vesper-accent-ink: color-mix(in srgb, var(--vesper-accent) 48%, #f4f5fa);
+  --vesper-link: var(--vesper-accent-ink);
+  --vesper-surface2: color-mix(in srgb, var(--vesper-accent) 3%, var(--vesper-surface-2));
+  --vesper-text-bright: var(--vesper-accent-ink);
+  --vesper-accent-dim: color-mix(in srgb, var(--vesper-accent) 55%, var(--vesper-bg));
+
+  /* Semantic state colors */
+  --vesper-info: #9ab9e6;
+  --vesper-success: #72cfa0;
+  --vesper-warning: #edc375;
+  --vesper-error: #f07887;
+
+  /* Borders and elevation */
+  --vesper-border: rgba(199, 211, 230, .12);
+  --vesper-border-quiet: rgba(199, 211, 230, .075);
+  --vesper-border-strong: rgba(199, 211, 230, .21);
+  --vesper-divider: rgba(199, 211, 230, .09);
+  --vesper-glass: rgba(8, 7, 13, .86);
+  --vesper-glass-highlight: rgba(223, 229, 241, .07);
+  --vesper-glass-shadow: rgba(0, 0, 0, .38);
+  --vesper-shadow-sm: 0 1px 2px rgba(0, 0, 0, .24);
+  --vesper-shadow-md: 0 16px 40px rgba(0, 0, 0, .34);
+  --vesper-shadow-lg: 0 28px 72px rgba(0, 0, 0, .48);
+
+
+  /* Compatibility aliases while legacy modules are consumed */
+  --accent: var(--vesper-accent);
+  --accent-rgb: var(--vesper-accent-rgb);
+  --bg: var(--vesper-bg);
+  --surface: var(--vesper-surface);
+  --surface2: var(--vesper-surface2);
+  --surface3: var(--vesper-surface3);
+  --text: var(--vesper-text);
+  --text-dim: var(--vesper-text-dim);
+  --text-muted: var(--vesper-text-muted);
+  --text-bright: var(--vesper-text-bright);
+  --error: var(--vesper-error);
+  --font-sans: var(--vesper-font-sans);
+  --font-mono: var(--vesper-font-mono);
+  --border: var(--vesper-border);
+  --radius: var(--vesper-radius);
+}
+
+
+/* Day mode: the whole material scale flips, the accent stays. Borders and
+   shadows are ink on paper instead of light on black. Tokens derived from
+   these (accent-dim, surface2, focus ring...) follow by themselves.
+   Uses :root for maximum specificity so it always overrides dark mode. */
+:root:not([data-theme-mode="dark"]), [data-theme-mode="light"] {
+  color-scheme: light;
+
+  --vesper-bg: #f3f5f8;
+  --vesper-shell: rgba(250, 251, 255, .66);
+  --vesper-shell-raised: rgba(250, 251, 255, .86);
+  --vesper-reading-surface: color-mix(in srgb, var(--vesper-accent) 3%, #ffffff);
+  --vesper-surface: #ffffff;
+  --vesper-surface-1: #fafbfd;
+  --vesper-surface-2: color-mix(in srgb, var(--vesper-accent) 3%, #eceff4);
+  --vesper-surface3: color-mix(in srgb, var(--vesper-accent) 4%, #e3e8ef);
+  --vesper-surface-hover: rgba(29, 41, 60, .055);
+  --vesper-field: var(--vesper-reading-surface);
+  --vesper-overlay: rgba(243, 245, 248, .84);
+
+  --vesper-text: #222936;
+  --vesper-text-muted: #576274;
+  --vesper-text-dim: #707c8e;
+  --vesper-text-inverse: #f8fafc;
+
+  --vesper-accent-ink: color-mix(in srgb, var(--vesper-accent) 44%, #111827);
+  --vesper-link: var(--vesper-accent-ink);
+  --vesper-info: #3f6a9a;
+  --vesper-success: #2f7a4f;
+  --vesper-warning: #9a7414;
+  --vesper-error: #b93249;
+  --vesper-text-bright: var(--vesper-accent-ink);
+  --vesper-surface2: color-mix(in srgb, var(--vesper-accent) 3%, var(--vesper-surface-2));
+  --vesper-accent-dim: color-mix(in srgb, var(--vesper-accent) 45%, var(--vesper-bg));
+
+  --vesper-border: rgba(38, 49, 69, .14);
+  --vesper-border-quiet: rgba(38, 49, 69, .09);
+  --vesper-border-strong: rgba(38, 49, 69, .25);
+  --vesper-divider: rgba(38, 49, 69, .11);
+  --vesper-glass: rgba(255, 255, 255, .76);
+  --vesper-glass-highlight: rgba(255, 255, 255, .6);
+  --vesper-glass-shadow: rgba(38, 49, 69, .12);
+  --vesper-shadow-sm: 0 1px 2px rgba(38, 49, 69, .08);
+  --vesper-shadow-md: 0 16px 40px rgba(38, 49, 69, .12);
+  --vesper-shadow-lg: 0 28px 72px rgba(38, 49, 69, .16);
+
+  /* Compatibility aliases while legacy modules are consumed */
+  --accent: var(--vesper-accent);
+  --accent-rgb: var(--vesper-accent-rgb);
+  --bg: var(--vesper-bg);
+  --surface: var(--vesper-surface);
+  --surface2: var(--vesper-surface2);
+  --surface3: var(--vesper-surface3);
+  --text: var(--vesper-text);
+  --text-dim: var(--vesper-text-dim);
+  --text-muted: var(--vesper-text-muted);
+  --text-bright: var(--vesper-text-bright);
+  --error: var(--vesper-error);
+  --font-sans: var(--vesper-font-sans);
+  --font-mono: var(--vesper-font-mono);
+  --border: var(--vesper-border);
+  --radius: var(--vesper-radius);
+}

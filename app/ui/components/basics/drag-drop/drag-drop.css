@@ -1,0 +1,123 @@
+.vesper-dropzone.is-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vesper-space-2);
+  padding: var(--vesper-space-5) var(--vesper-space-4);
+  border: 1.5px dashed var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-surface-1);
+  color: var(--vesper-text-muted);
+  text-align: center;
+  transition: border-color var(--vesper-duration-fast) var(--vesper-ease), background var(--vesper-duration-fast) var(--vesper-ease), color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-dropzone.is-area.is-over {
+  border-color: var(--vesper-accent);
+  background: color-mix(in srgb, var(--vesper-accent) 10%, var(--vesper-surface-1));
+  color: var(--vesper-text);
+}
+
+.vesper-dropzone.is-disabled {
+  opacity: .5;
+}
+
+.vesper-dropzone-label {
+  font-size: var(--vesper-font-md);
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-dropzone-hint {
+  font-size: var(--vesper-font-xs);
+}
+
+.vesper-dropzone.is-overlay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.vesper-dropzone-veil {
+  position: absolute;
+  inset: var(--vesper-space-2);
+  z-index: var(--vesper-layer-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--vesper-space-2);
+  border: 2px dashed var(--vesper-accent);
+  border-radius: var(--vesper-radius-lg);
+  background: color-mix(in srgb, var(--vesper-bg) 82%, var(--vesper-accent));
+  color: var(--vesper-text);
+  pointer-events: none;
+  animation: vesper-dropzone-in var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+@keyframes vesper-dropzone-in {
+  from { opacity: 0; transform: scale(.98); }
+}
+
+.vesper-sortable {
+  display: contents;
+}
+
+.vesper-sortable.is-sorting {
+  user-select: none;
+}
+
+.vesper-sortable-item {
+  position: relative;
+  min-width: 0;
+  transition: box-shadow var(--vesper-duration-fast) var(--vesper-ease), outline-color var(--vesper-duration-fast) var(--vesper-ease);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  border-radius: var(--vesper-radius-md);
+}
+
+.vesper-sortable-item.is-grab {
+  cursor: grab;
+  touch-action: none;
+}
+
+.vesper-sortable-item.is-dragging {
+  z-index: var(--vesper-layer-sticky);
+  cursor: grabbing;
+  box-shadow: var(--vesper-shadow-lg);
+  opacity: .92;
+}
+
+.vesper-sortable-item.is-target {
+  outline-color: var(--vesper-accent);
+}
+
+.vesper-sortable-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  cursor: grab;
+  touch-action: none;
+}
+
+.vesper-sortable-handle:hover {
+  background: var(--vesper-surface-hover);
+  color: var(--vesper-text);
+}
+
+.vesper-sortable-handle:focus-visible {
+  outline: none;
+  box-shadow: var(--vesper-focus-ring);
+}

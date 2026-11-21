@@ -1,0 +1,50 @@
+/* Restrained SVG glitch: preset bands and fragments, no generated noise or
+   per-frame canvas work. */
+.glitch-field {
+  --glitch-sky-top: var(--aurora-scene-ground);
+  --glitch-sky-bottom: color-mix(in srgb, var(--aurora-bg) 88%, var(--aurora-scene-ink-soft));
+  --glitch-ink: var(--aurora-scene-ink);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.glitch-field-stop-top { stop-color: var(--glitch-sky-top); }
+.glitch-field-stop-bottom { stop-color: var(--glitch-sky-bottom); }
+.glitch-field-scanline { stroke: var(--glitch-ink); stroke-width: 1; opacity: .08; }
+.glitch-field-scanlines { opacity: .62; }
+.glitch-field-bands { fill: var(--glitch-ink); animation: glitch-field-bands 5.2s steps(1, end) infinite; }
+.glitch-field-bands rect { opacity: var(--glitch-opacity, .16); }
+.glitch-field-fragments { fill: none; stroke: var(--glitch-ink); stroke-width: 1; opacity: .18; animation: glitch-field-fragments 7.1s steps(1, end) -2.3s infinite; }
+.glitch-field-fragments .is-filled { fill: var(--glitch-ink); opacity: .12; }
+.glitch-field-sweep { fill: var(--glitch-ink); opacity: .12; animation: glitch-field-sweep 9s linear infinite; }
+
+html[data-theme-mode="light"] .glitch-field,
+.glitch-field.is-light { opacity: .76; }
+
+@keyframes glitch-field-bands {
+  0%, 88%, 100% { transform: translate3d(0, 0, 0); opacity: .7; }
+  89% { transform: translate3d(-22px, 0, 0); opacity: 1; }
+  91% { transform: translate3d(14px, 0, 0); opacity: .45; }
+  93% { transform: translate3d(-7px, 0, 0); opacity: .9; }
+  95% { transform: translate3d(0, 0, 0); opacity: .7; }
+}
+@keyframes glitch-field-fragments {
+  0%, 82%, 100% { transform: translate3d(0, 0, 0); }
+  84% { transform: translate3d(18px, -3px, 0); }
+  87% { transform: translate3d(-11px, 2px, 0); }
+  90% { transform: translate3d(0, 0, 0); }
+}
+@keyframes glitch-field-sweep {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 900px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glitch-field-bands,
+  .glitch-field-fragments,
+  .glitch-field-sweep { animation: none; }
+}

@@ -1,0 +1,5 @@
+# Dependencias para el motor de audio de Aurora
+fluidsynth>=1.3.0
+sounddevice>=0.4.6
+numpy>=1.24.0
+websockets>=10.0

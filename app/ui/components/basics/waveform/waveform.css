@@ -1,0 +1,33 @@
+.vesper-waveform {
+  width: 100%;
+  height: 60px;
+  display: block;
+  background: rgb(from var(--vesper-surface-2) r g b / 0.5);
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  touch-action: none;
+  cursor: text;
+}
+
+.vesper-waveform-peak {
+  fill: var(--vesper-accent);
+  opacity: 0.55;
+}
+
+.vesper-waveform-region {
+  fill: var(--vesper-accent);
+  opacity: 0.22;
+}
+
+.vesper-waveform-mark {
+  stroke: var(--vesper-text, #fff);
+  stroke-width: 1;
+  opacity: 0.35;
+  stroke-dasharray: 2 3;
+}
+
+.vesper-waveform-mark-tag {
+  fill: var(--vesper-text, #fff);
+  font-size: 9px;
+  opacity: 0.55;
+}

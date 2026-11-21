@@ -1,0 +1,402 @@
+
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:21:  // Flag en el DOM compartido (no un global de MAIN) para que el indicador
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:22:  // visual, que corre en ISOLATED world, pueda saber si Vigilia está
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:23:  // trabajando ahora mismo sin poder leer __vigiliaCiclo directamente.
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:24:  function marcarActividad(activo) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:25:    try {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:26:      if (typeof document !== 'undefined' && document.documentElement) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:27:        document.documentElement.dataset.auroraVigiliaActive = activo ? '1' : '0';
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:28:      }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:29:    } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:30:  }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:31:
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:89:        else marcarActividad(true);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:90:        log('cdp_watch', {
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:91:          ciclo: ciclo.id || null, owned: result?.owned === true,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:92:          offline: result?.offline === true,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:93:          error: result?.error || null,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:94:        });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:95:      }).catch(error => {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:96:        cdpWatch.settled = true;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:97:        cdpWatch.result = { ok: false, owned: false, error: error?.message || String(error) };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:98:        marcarActividad(true);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:99:      });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:118:      log('cancelado', {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:119:        estado: info.estado || 'USER_CANCELLED',
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:120:        ciclo: ciclo.id || null,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:121:        motivo: info.motivo || 'stop manual del usuario',
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:122:        descartado: descartado ? descartado.texto.length : null,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:123:        multiparte: multiparte ? `${multiparte.parte}/${multiparte.total}` : null,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:124:      });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:125:      bitacora?.guardar();
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:126:    }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:127:
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:128:    async function alTerminar(_driver, ciclo = {}) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:131:      if (entregas >= tope) { log('ignorado', { motivo: 'tope alcanzado', tope }); return; }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:132:
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:133:      const actual = cicloActual?.id === ciclo.id
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:134:        ? cicloActual
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:135:        : { ...ciclo, marcaLector: lector.iniciarCiclo?.(ciclo) || null };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:136:      cicloActual = null;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:137:      ocupado = true;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:138:      marcarActividad(true);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:139:      try {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:140:        let cdp = actual.cdpWatch?.result || null;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:141:        if (!cdp && actual.cdpWatch?.promise) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:176:
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:177:      let leido = ciclo?.turnoRescate
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:178:        ? { turno: ciclo.turnoRescate, motivo: 'rescate dirigido', ...lector.extraerTexto(ciclo.turnoRescate) }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:179:        : lector.leer(ultimoTurnoProcesado, ciclo?.marcaLector);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:180:      if (!leido.turno && ciclo?.marcaLector && lector.esperarTurno) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:181:        log('esperando_turno', { ciclo: ciclo?.id || null, motivo: leido.motivo });
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:182:        const espera = lector.esperarTurno(ciclo.marcaLector);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:183:        cancelarEsperaTurno = espera.cancelar;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:184:        const elegido = await espera.promesa;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:185:        cancelarEsperaTurno = null;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:186:        if (elegido.turno) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:187:          leido = { ...elegido, ...lector.extraerTexto(elegido.turno) };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:188:        } else {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:189:          leido = { ...elegido, texto: '', zona: null };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:190:        }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:318:      const turnoId = driver.idTurno(leido.turno) || '';
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:319:      const anclaTurno = ciclo?.replayNonce
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:320:        ? (turnoId || 'sin-turno') + '::replay::' + ciclo.replayNonce
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:321:        : turnoId;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:322:      const id = cliente.idPara(hallazgo, {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:323:        conversacion: conv, ciclo: ciclo?.id,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:324:        turno: anclaTurno,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:325:      });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:326:      vtrace('id_calculado', { id, conv, cicloId: ciclo?.id || null });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:327:      if (!memoria.sePuedeEjecutar(id)) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:328:        log('ya_ejecutada', { id, estado: memoria.estado(id) });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:514:    };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:515:    const esRestauracionFria = typeof location !== 'undefined'
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:516:      && String(location.hash || '').includes('__vigilia_cold');
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:517:    const conversacionAlAbrirRescate = conversacion();
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:518:    const reanudarMultipartQuieto = async () => {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:519:      if (ocupado || !escritor.multipartePendiente?.()) return false;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:520:      try { if (driver.estaGenerando?.()) return false; } catch (_) { return false; }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:521:      let leido;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:522:      try { leido = lector.leer(null); } catch (_) { return false; }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:523:      if (!leido?.turno) return false;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:524:      ocupado = true;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:604:  }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:605:
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:606:  globalThis.__vigiliaCiclo = { crear: crearCiclo };
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:607:})();
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:7:  // (Vigilia escribe insertando texto en el composer real, no clickea x/y),
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:8:  // así que en su lugar se resalta el elemento real donde está escribiendo.
+> extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:9:  // Corre en ISOLATED world: lee el flag que ciclo.js (MAIN) deja en el DOM
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:10:  // compartido (document.documentElement.dataset.auroraVigiliaActive) — los
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:11:  // globals de MAIN no son legibles desde acá, pero el DOM sí.
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:12:  const BUILD = '2026-08-19.2-vigilia-indicator-perf';
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:13:  const previous = globalThis.__auroraVigiliaIndicator;
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:14:  if (previous?.build === BUILD) return;
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:15:  try { previous?.dispose?.(); } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:16:
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:17:  const HOST_ID = 'aurora-vigilia-indicator-host';
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:238:    function onAck(event) {
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:239:      const data = event?.data;
+> extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:240:      if (event.source !== window || data?.type !== 'AURORA_VIGILIA_STOP_ACK' || data.nonce !== nonce) return;
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:241:      finish(data);
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:242:    }
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:243:    window.addEventListener('message', onAck);
+> extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:244:    window.postMessage({ type: 'AURORA_VIGILIA_STOP_REQUEST', nonce }, '*');
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:245:  }
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:246:
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:247:  function applyTokens(tokens) {
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:248:    if (!tokens) return;
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:249:    if (tokens.accent) accent = String(tokens.accent);
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:250:    animated = !!tokens.animated;
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:251:    applyTone();
+  extensions\aihub\content-scripts\vigilia\indicador\actuando-isolated.js:252:  }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:51:      try {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:52:        const r = await puente.pedir({
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:53:          type: 'VIGILIA_EJECUTAR',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:54:          id: requestId,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:55:          tool: hallazgo.tool,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:56:          args: hallazgo.args || {},
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:57:          bruto: hallazgo.bruto,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:58:          origen: origenActual({ conversacion, ciclo }),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:59:        }, EJECUTAR_MS);
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:60:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:61:        if (!r) return { ok: false, kind: 'sin_respuesta', id: requestId, error: 'el ejecutor no contestó' };
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:71:    async function confirmarEntrega(id) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:72:      try {
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:73:        return await puente.pedir({ type: 'VIGILIA_ENTREGADO', id }, ENTREGAR_MS);
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:74:      } catch (_) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:75:        return { ok: false };
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:76:      }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:77:    }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:78:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:79:    async function vigilar(ciclo = {}) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:80:      try {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:81:        return await puente.pedir({
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:82:          type: 'VIGILIA_CDP_WATCH',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:83:          activation: 'generation_start',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:84:          persistent: true,
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:85:          ciclo: String(ciclo.id || ''),
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:86:          iniciadoEn: Number(ciclo.iniciadoEn) || Date.now(),
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:87:          baselineTurnId: String(ciclo.baselineTurnId || ''),
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:88:          baselineTurnIds: Array.isArray(ciclo.baselineTurnIds)
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:89:            ? ciclo.baselineTurnIds.map(value => String(value || '')).filter(Boolean).slice(-200)
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:90:            : [],
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:91:          baselineFingerprint: String(ciclo.baselineFingerprint || ''),
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:92:          origen: origenActual({ conversacion: String(ciclo.conversacion || '') }),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:93:        }, ENTREGAR_MS);
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:94:      } catch (error) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:95:        return { ok: false, owned: false, error: error?.message || String(error) };
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:96:      }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:97:    }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:98:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:99:    async function progreso(id, phase, detail = {}) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:100:      try {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:101:        return await puente.pedir({
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:102:          type: 'VIGILIA_PROGRESS',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:103:          id, phase, detail,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:104:          origen: origenActual(),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:105:        }, ENTREGAR_MS);
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:106:      } catch (_) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:107:        return { ok: false };
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:108:      }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:109:    }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:110:
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:111:    // Sin await ni reintento: es una anotación, no parte del ciclo. Si falla,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:112:    // el ciclo no se entera y sigue igual.
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:113:    function incidencia(datos = {}) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:114:      try {
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:115:        puente.pedir({ type: 'VIGILIA_INCIDENCIA', datos, origen: origenActual() }, 5000)
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:116:          ?.catch?.(() => {});
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:117:      } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:118:    }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:119:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:120:    return { ejecutar, confirmarEntrega, progreso, incidencia, vigilar, idPara, instancia, huella };
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:121:  }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:122:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:123:  globalThis.__vigiliaCliente = { crear: crearCliente, huella, EJECUTAR_MS, ENTREGAR_MS };
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:177:    // en una pestaña normal esta copia es inocua porque no hay parent Aurora.
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:178:    try {
+> extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:179:      window.postMessage({ type: 'AURORA_VIGILIA_PROGRESS_EVENT', payload: message }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:180:    } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:181:    try { sendResponse({ ok }); } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:182:    return false;
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:183:  }
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:184:
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:185:  function dispose() {
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:186:    disposed = true;
+  extensions\aihub\content-scripts\vigilia\puente\progreso-isolated.js:187:    window.removeEventListener('resize', reposition);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:11:        const alResponder = evento => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:12:          const dato = evento.data;
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:13:          if (!dato || dato.tipo !== 'VIGILIA_RESPUESTA' || dato.id !== id) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:14:          window.removeEventListener('message', alResponder);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:15:          clearTimeout(reloj);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:16:          resolve(dato.respuesta);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:17:        };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:18:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:19:        const reloj = setTimeout(() => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:20:          window.removeEventListener('message', alResponder);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:21:          reject(new Error(`sin respuesta del puente tras ${espera} ms`));
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:23:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:24:        window.addEventListener('message', alResponder);
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:25:        window.postMessage({ tipo: 'VIGILIA_PEDIDO', id, mensaje, esperaMs: espera }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:26:      });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:27:    }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:28:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:29:    async function vivo() {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:30:      try {
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:31:        const r = await pedir({ type: 'VIGILIA_PING' }, 5000);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:32:        return r?.ok === true;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:33:      } catch (_) { return false; }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:34:    }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:35:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:36:    return { pedir, vivo };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:37:  }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:38:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:39:  function instalarPuenteIsolated() {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:56:      try {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:57:        window.postMessage({
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:58:          type: 'AURORA_VIGILIA_PROGRESS_EVENT',
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:59:          payload: {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:60:            type: 'AURORA_AGENTIC_PROGRESS', requestId, phase,
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:61:            toolName: mensaje?.tool || detail.tool || 'tool',
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:62:            args: mensaje?.args && typeof mensaje.args === 'object' ? mensaje.args : {},
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:63:            origin, update: detail.update || '', detail, ts: Date.now(),
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:64:          },
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:65:        }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:66:      } catch (_) {}
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:69:    const alPedido = evento => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:70:      const dato = evento.data;
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:71:      if (!dato || dato.tipo !== 'VIGILIA_PEDIDO') return;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:72:      const { id, mensaje, esperaMs } = dato;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:73:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:74:      if (!chrome.runtime?.id) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:75:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:76:      let resuelto = false;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:77:      const responder = respuesta => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:78:        if (resuelto) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:79:        resuelto = true;
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:80:        window.postMessage({ tipo: 'VIGILIA_RESPUESTA', id, respuesta }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:81:      };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:82:
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:83:      if (mensaje?.type === 'VIGILIA_PING' || mensaje?.tipo === 'VIGILIA_PING') { responder({ ok: true }); return; }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:84:
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:85:      if (mensaje?.type === 'VIGILIA_EJECUTAR') reflejarProgreso(mensaje, 'captured');
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:86:      else if (mensaje?.type === 'VIGILIA_PROGRESS') {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:87:        reflejarProgreso(mensaje, mensaje.phase || 'executing', mensaje.detail || {});
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:88:      }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:89:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:90:      const reloj = setTimeout(
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:91:        () => responder({ ok: false, error: `sin respuesta del ejecutor tras ${esperaMs} ms` }),
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:92:        Number(esperaMs) || 60000);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:93:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:94:      try {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:96:          clearTimeout(reloj);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:97:          if (chrome.runtime.lastError) {
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:98:            if (mensaje?.type === 'VIGILIA_EJECUTAR') {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:99:              reflejarProgreso(mensaje, 'error', { update: chrome.runtime.lastError.message });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:100:            }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:101:            responder({ ok: false, error: chrome.runtime.lastError.message });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:102:          } else {
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:103:            if (mensaje?.type === 'VIGILIA_EJECUTAR') {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:104:              const fallo = respuesta?.ok === false || respuesta?.kind === 'tool_error';
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:105:              reflejarProgreso(mensaje, fallo ? 'error' : 'completed', {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:106:                update: String(respuesta?.error || respuesta?.output || respuesta?.feedback || '').slice(0, 1800),
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:107:              });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:108:            }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:109:            responder(respuesta);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:110:          }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:111:        });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:112:      } catch (error) {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:113:        clearTimeout(reloj);
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:114:        if (mensaje?.type === 'VIGILIA_EJECUTAR') {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:115:          reflejarProgreso(mensaje, 'error', { update: error?.message || String(error) });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:116:        }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:117:        responder({ ok: false, error: error?.message || String(error) });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:118:      }
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:119:    };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:120:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:121:    const alRuntime = (mensaje, _sender, sendResponse) => {
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:122:      if (mensaje?.type !== 'VIGILIA_STEERING_MODE') return false;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:123:      const nonce = `steering-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:124:      const alAck = evento => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:125:        const data = evento?.data;
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:126:        if (data?.type !== 'AURORA_VIGILIA_STEERING_ACK' || data.nonce !== nonce) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:127:        window.removeEventListener('message', alAck);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:128:        sendResponse({ ok: data.ok === true, mode: data.mode });
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:129:      };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:130:      window.addEventListener('message', alAck);
+> extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:131:      window.postMessage({ type: 'AURORA_VIGILIA_STEERING', nonce, mode: mensaje.mode }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:132:      return true;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:133:    };
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:134:
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:135:    window.addEventListener('message', alPedido);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:136:    chrome.runtime.onMessage.addListener(alRuntime);
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:137:    globalThis.__vigiliaPuenteIsolated = true;
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:138:    globalThis.__vigiliaPuenteDispose = () => {
+  extensions\aihub\content-scripts\vigilia\puente\puente-isolated.js:139:      window.removeEventListener('message', alPedido);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:11:        const alResponder = evento => {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:12:          const dato = evento.data;
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:13:          if (!dato || dato.tipo !== 'VIGILIA_RESPUESTA' || dato.id !== id) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:14:          window.removeEventListener('message', alResponder);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:15:          clearTimeout(reloj);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:16:          resolve(dato.respuesta);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:17:        };
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:18:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:19:        const reloj = setTimeout(() => {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:20:          window.removeEventListener('message', alResponder);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:21:          reject(new Error(`sin respuesta del puente tras ${espera} ms`));
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:23:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:24:        window.addEventListener('message', alResponder);
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:25:        window.postMessage({ tipo: 'VIGILIA_PEDIDO', id, mensaje, esperaMs: espera }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:26:      });
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:27:    }
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:28:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:29:    async function vivo() {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:30:      try {
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:31:        const r = await pedir({ type: 'VIGILIA_PING' }, 5000);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:32:        return r?.ok === true;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:33:      } catch (_) { return false; }
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:34:    }
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:35:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:36:    return { pedir, vivo };
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:37:  }
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:38:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:39:  function instalarPuenteIsolated() {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:48:    const alPedido = evento => {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:49:      const dato = evento.data;
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:50:      if (!dato || dato.tipo !== 'VIGILIA_PEDIDO') return;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:51:      const { id, mensaje, esperaMs } = dato;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:52:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:53:      if (!chrome.runtime?.id) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:54:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:55:      let resuelto = false;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:56:      const responder = respuesta => {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:57:        if (resuelto) return;
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:58:        resuelto = true;
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:59:        window.postMessage({ tipo: 'VIGILIA_RESPUESTA', id, respuesta }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:60:      };
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:61:
+> extensions\aihub\content-scripts\vigilia\puente\puente.js:62:      if (mensaje?.type === 'VIGILIA_PING' || mensaje?.tipo === 'VIGILIA_PING') { responder({ ok: true }); return; }
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:63:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:64:      const reloj = setTimeout(
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:65:        () => responder({ ok: false, error: `sin respuesta del ejecutor tras ${esperaMs} ms` }),
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:66:        Number(esperaMs) || 60000);
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:67:
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:68:      try {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:69:        chrome.runtime.sendMessage(mensaje, respuesta => {
+  extensions\aihub\content-scripts\vigilia\puente\puente.js:70:          clearTimeout(reloj);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:357:    function onAck(event) {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:358:      const data = event?.data;
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:359:      if (data?.type !== 'AURORA_VIGILIA_STEERING_ACK' || data.nonce !== payload.nonce) return;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:360:      finish(data);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:361:    }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:362:    window.addEventListener('message', onAck);
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:363:    window.postMessage({ type: 'AURORA_VIGILIA_STEERING', nonce: payload.nonce, action: payload.action, text: payload.text }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:364:  }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:365:
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:366:  function expandPromptTokens(text) {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:367:    return String(text || '').replace(/\/([a-zA-Z0-9_]+)(?::([a-zA-Z0-9_]+))?/g, (full, first, second) => {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:368:      const id = second ? `${first}:${second}` : first;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:369:      const cmd = commands.find(c => c.id === id);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:370:      return cmd && cmd.kind === 'prompt' ? (cmd.prompt || '') : full;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:371:    });
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:391:        window.addEventListener('message', function handler(event) {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:392:          const data = event?.data;
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:393:          if (data?.type === 'AURORA_VIGILIA_STEERING_ACK' && data.nonce === nonce) {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:394:            window.removeEventListener('message', handler);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:395:            resolve();
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:396:          }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:397:        });
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:398:        postWithAck({ action: cmd.action, nonce });
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:399:      });
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:400:    }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:401:  }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:433:    function onAck(event) {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:434:      const data = event?.data;
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:435:      if (data?.type !== 'AURORA_VIGILIA_STEERING_ACK' || data.nonce !== nonce) return;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:436:      window.removeEventListener('message', onAck);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:437:      clearTimeout(timeout);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:438:      callback(data);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:439:    }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:440:    window.addEventListener('message', onAck);
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:441:    window.postMessage({ type: 'AURORA_VIGILIA_STEERING', nonce, action: 'get_steering' }, '*');
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:442:  }
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:443:
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:444:  function ensure() {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:445:    if (disposed || host?.isConnected) return Boolean(host?.isConnected);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:446:    if (!document.documentElement) return false;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:447:    document.getElementById(HOST_ID)?.remove();
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:448:    loadHistory(); loadCustomCommands();
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:449:    host = document.createElement('div');
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:681:  document.addEventListener('pointerdown', onPointerDown, true);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:682:  const onLocalProgress = event => {
+> extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:683:    if (event.source !== window || event.data?.type !== 'AURORA_VIGILIA_PROGRESS_EVENT') return;
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:684:    onProgress(event.data.payload);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:685:  };
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:686:  window.addEventListener('message', onLocalProgress);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:687:  chrome.runtime.onMessage.addListener(onProgress);
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:688:  globalThis.__auroraSteeringControl = {
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:689:    build: BUILD, dispose, position,
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:690:    snapshot: () => ({ queued, queuedChars, queuedCompact, waiting, activeTab, openPanel: anyPanelOpen(), text: readDraft(), editMode, history: [...history], commands }),
+  extensions\aihub\content-scripts\vigilia\puente\steering-isolated.js:691:  };
+

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const bg = fs.readFileSync(new URL('../background.js', import.meta.url), 'utf8');
+assert.match(bg, /const _AURORA_HTTP_ORIGINS = Object\.freeze\(\['http:\/\/localhost:7779', 'http:\/\/127\.0\.0\.1:7779'\]\)/);
+assert.match(bg, /async function _auroraFetchLocal\(path, init = \{\}\)/);
+assert.match(bg, /if \(init\?\.signal\?\.aborted\) throw error/);
+assert.match(bg, /_auroraFetchLocal\('\/vigilia\/ejecutar'/);
+assert.match(bg, /Aurora backend unreachable/);
+assert.match(bg, /La tool NO se ejecutó/);
+console.log('VIGILIA_LOCAL_BACKEND_FALLBACK_OK');

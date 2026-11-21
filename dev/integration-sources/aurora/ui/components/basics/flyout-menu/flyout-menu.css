@@ -1,0 +1,90 @@
+.au-flyout-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.au-flyout-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* Mismo patrón visual que .au-dropdown-menu-content y .flyout-floating-panel
+   (ui/modules/music/music.css): fondo negro puro + borde grueso de acento --
+   el borde es lo que aporta contraste contra --aurora-bg, no el fondo. */
+.au-flyout-content {
+  /* Sin esto queda en la capa "auto" -- pierde el hit-test contra cualquier
+     ancestro con z-index explícito (ej: #root del guest iframe suele tener
+     z-index:10), aunque sea position:fixed y se vea bien pintado arriba: se
+     ve pero no recibe eventos de mouse. Mismo nivel que
+     .au-dropdown-menu-content (dropdown-menu.css). */
+  z-index: 50;
+  min-width: 220px;
+  padding: 4px;
+  border: 2px solid color-mix(in srgb, var(--aurora-accent) 92%, var(--aurora-border));
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aurora-accent) 28%, transparent), var(--aurora-shadow-lg);
+  animation: au-flyout-in 0.12s var(--aurora-ease);
+}
+
+@keyframes au-flyout-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.au-flyout-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.au-flyout-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--aurora-radius-sm);
+  font-size: 13px;
+  color: var(--aurora-text);
+  cursor: pointer;
+}
+
+.au-flyout-row:hover,
+.au-flyout-folder.is-open {
+  background: var(--aurora-surface-hover);
+}
+
+.au-flyout-row-icon {
+  flex: none;
+  color: var(--aurora-text-dim);
+}
+
+.au-flyout-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-flyout-row-meta {
+  flex: none;
+  font-size: 11px;
+  color: var(--aurora-text-muted);
+}
+
+.au-flyout-row-arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--aurora-text-dim);
+}
+
+.au-flyout-folder.is-open .au-flyout-row-arrow {
+  color: var(--aurora-accent);
+}
+
+.au-flyout-empty {
+  padding: 10px;
+  font-size: 12px;
+  color: var(--aurora-text-muted);
+  text-align: center;
+}

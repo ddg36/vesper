@@ -1,0 +1,39 @@
+.vesper-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-reading-surface);
+  color: var(--vesper-text);
+  font-size: 13px;
+  font-family: inherit;
+  transition: border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-input::placeholder {
+  color: var(--vesper-text-muted);
+}
+
+.vesper-input:focus {
+  outline: none;
+  border-color: var(--vesper-accent);
+}
+
+.vesper-input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vesper-input[aria-invalid="true"] {
+  border-color: var(--vesper-error);
+}
+
+.vesper-input.is-sm { height: var(--vesper-control-h-sm); padding: 0 6px; font-size: 12px; }
+
+/* ghost: no box until focused (a cell, a column's name). */
+.vesper-input.is-ghost { height: auto; padding: 2px 4px; border-color: transparent; background: none; }
+.vesper-input.is-ghost:focus { border-color: transparent; background: var(--vesper-surface-hover); }
+
+/* title: a page's own title, big and bare. */
+.vesper-input.is-title { height: auto; padding: 0; border: 0; background: none; font-size: clamp(24px, 4vw, 36px); font-weight: 750; }

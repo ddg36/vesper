@@ -1,0 +1,41 @@
+.vesper-presence {
+  --vesper-presence-light: color-mix(in srgb, var(--vesper-accent) 55%, var(--vesper-text));
+  --vesper-presence-deep: color-mix(in srgb, var(--vesper-accent) 70%, var(--vesper-bg));
+  position: relative; display: inline-grid; place-items: center; flex: none; padding: 0; border: 0; background: none;
+  border-radius: 50%; color: var(--vesper-text);
+}
+.vesper-presence.is-button { cursor: pointer; }
+.vesper-presence.is-button:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: 2px; }
+.vesper-presence-face, .vesper-presence-image { width: 100%; height: 100%; border-radius: 50%; }
+.vesper-presence-image { object-fit: cover; transition: filter .3s, transform .3s; }
+.vesper-presence-head { fill: var(--vesper-presence-deep); transition: fill .3s; }
+.vesper-presence-light { fill: var(--vesper-presence-light); opacity: .35; }
+.vesper-presence-ring { fill: none; stroke: var(--vesper-accent); stroke-width: 2; opacity: 0; stroke-dasharray: 12 8; transform-origin: 50px 50px; }
+.vesper-presence-eye { fill: var(--vesper-bg); transform-box: fill-box; transform-origin: center; animation: vesper-presence-blink 4.2s infinite; }
+.vesper-presence-brow, .vesper-presence-mouth { fill: none; stroke: var(--vesper-bg); stroke-width: 3.2; stroke-linecap: round; }
+.vesper-presence.mood-surprised .vesper-presence-mouth { fill: var(--vesper-bg); }
+.vesper-presence-orbit { opacity: 0; transform-origin: 50px 50px; }
+.vesper-presence-orbit circle { fill: var(--vesper-accent); }
+.vesper-presence-eyes { transition: transform .3s; }
+
+/* States. */
+.vesper-presence.is-thinking .vesper-presence-eyes { transform: translateY(-4px); }
+.vesper-presence.is-thinking .vesper-presence-orbit { opacity: 1; animation: vesper-presence-spin 1.6s linear infinite; }
+.vesper-presence.is-speaking .vesper-presence-mouth { transform-box: fill-box; transform-origin: center; animation: vesper-presence-talk .28s ease-in-out infinite alternate; }
+.vesper-presence.is-working .vesper-presence-eye { ry: 3.5; }
+.vesper-presence.is-working .vesper-presence-ring { opacity: .9; animation: vesper-presence-spin 3s linear infinite; }
+.vesper-presence.is-listening { animation: vesper-presence-pulse 1.4s ease-out infinite; }
+.vesper-presence.is-sleeping .vesper-presence-eye { ry: .9; animation: none; }
+.vesper-presence.is-sleeping { opacity: .6; }
+.vesper-presence.is-error { --vesper-presence-deep: color-mix(in srgb, var(--vesper-error) 70%, var(--vesper-bg)); }
+.vesper-presence.is-error .vesper-presence-image { filter: saturate(.4) sepia(.4) hue-rotate(-30deg); }
+.vesper-presence.is-speaking .vesper-presence-image { animation: vesper-presence-bob .5s ease-in-out infinite alternate; }
+.vesper-presence.is-thinking .vesper-presence-image, .vesper-presence.is-working .vesper-presence-image { filter: drop-shadow(0 0 6px var(--vesper-accent)); }
+.vesper-presence.is-sleeping .vesper-presence-image { filter: grayscale(.8); }
+
+@keyframes vesper-presence-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes vesper-presence-spin { to { transform: rotate(360deg); } }
+@keyframes vesper-presence-talk { from { transform: scaleY(.6); } to { transform: scaleY(1.5); } }
+@keyframes vesper-presence-bob { from { transform: translateY(0); } to { transform: translateY(-2px) scale(1.02); } }
+@keyframes vesper-presence-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vesper-accent) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .vesper-presence *, .vesper-presence { animation: none !important; } }

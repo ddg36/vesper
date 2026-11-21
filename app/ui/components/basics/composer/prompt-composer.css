@@ -1,0 +1,26 @@
+/* The AI chat composer structure, shared with generator prompt editors. */
+.vesper-prompt-composer { position:relative; display:flex; flex-direction:column; min-width:0; width:100%; background:var(--vesper-reading-surface); border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-lg); transition:border-color var(--vesper-duration-fast) var(--vesper-ease); overflow:hidden; }
+.vesper-prompt-composer:focus-within { border-color:var(--vesper-accent); }
+.vesper-prompt-composer-main { display:flex; flex-wrap:nowrap; align-items:flex-end; min-width:0; width:100%; gap:4px; }
+.vesper-prompt-composer-editor { flex:1 1 0; min-width:0; align-self:stretch; }
+.vesper-prompt-composer-editor .vesper-textarea { min-width:0; width:100%; min-height:42px; border:0; border-radius:0; background:transparent; box-shadow:none; padding:10px 11px; resize:vertical; }
+.vesper-prompt-composer-primary { display:flex; flex:none; align-items:center; padding:0 6px 5px 0; }
+.vesper-prompt-composer-primary > .vesper-button { width:39px; height:39px; min-width:39px; padding:0; justify-content:center; }
+.vesper-prompt-composer-primary .vesper-prompt-speech-controls { margin-right:2px; }
+.vesper-prompt-composer-tools { display:flex; flex:none; width:100%; min-width:0; min-height:36px; max-height:42px; padding:3px 7px; border-top:1px solid var(--vesper-border); align-items:center; overflow-x:auto; overflow-y:hidden; }
+.vesper-prompt-composer-tools > * { flex-shrink:0; }
+.vesper-prompt-composer-tools .vesper-button { min-width:30px; width:32px; height:30px; padding:0; justify-content:center; }
+/* Dictation overlays the full prompt composer even when its primary actions
+   sit beside Send; never hide an ancestor of the recording overlay. */
+.vesper-prompt-composer:has(.vesper-prompt-recording-overlay) .vesper-prompt-composer-tools { visibility:hidden; }
+.vesper-prompt-composer .vesper-prompt-recording-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; min-width:0; background:var(--vesper-reading-surface); }
+.vesper-prompt-composer .vesper-prompt-recording-overlay .vesper-voice-recorder { width:100%; }
+/* Prompt fields (Music and Prompt Builder) use this basic shell rather than
+   each having its own custom placement for speech controls. */
+.vesper-prompt-field { display:flex; align-items:flex-end; gap:4px; min-width:0; width:100%; }
+.vesper-prompt-field-editor { flex:1 1 0; min-width:0; }
+.vesper-prompt-field-editor .vesper-textarea { width:100%; min-width:0; }
+.vesper-prompt-field-actions { display:flex; flex:none; align-items:flex-end; padding-bottom:4px; }
+.vesper-prompt-field:has(.vesper-prompt-recording-overlay) { position:relative; }
+.vesper-prompt-field .vesper-prompt-recording-overlay { position:absolute; inset:0; z-index:3; display:flex; align-items:center; background:var(--vesper-reading-surface); }
+.vesper-prompt-field .vesper-prompt-recording-overlay .vesper-voice-recorder { width:100%; }

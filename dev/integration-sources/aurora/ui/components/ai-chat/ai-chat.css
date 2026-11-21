@@ -1,0 +1,15 @@
+/* LOCAL — indice de estilos de la view Local.
+   Las piezas viven separadas para reducir blast radius al editar. */
+
+@import './ai-chat.messages.css?v=v4-reload-checkpoint';
+@import './ai-chat.tools.css?v=v6-tool-approval';
+@import './pi-runtime-overview.css?v=v1-pi-runtime';
+@import './pi-prompt-metrics.css?v=v1-pi-footer';
+@import './ai-chat.composer-cloud.css?v=v6-light-composer';
+@import './ai-chat.panels.css';
+@import './ai-chat.responsive.css';
+@import './ai-chat.canvas.css';
+@import './ai-chat.surface.css?v=v6-duo-empty-actions';
+@import './aurora-duo.css?v=v1-session-coordinator';
+@import './aurora-grid-sessions.css?v=v6-literal-tab-mirror';
+@import './avatar-presence.css?v=v6-user-bubble';

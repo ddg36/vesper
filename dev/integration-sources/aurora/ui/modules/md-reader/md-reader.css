@@ -1,0 +1,268 @@
+/* md-reader.css — Tailwind-equivalent vanilla CSS */
+/* Responsive breakpoints at bottom */
+
+/* Mismo esquema que .sp-page de Scratchpad: la columna del sidebar es */
+   "auto" — se ajusta sola al ancho real de .mdr-sidebar (fijo, ver abajo) {
+  height: 100%; min-height: 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  background: color-mix(in srgb, var(--aurora-bg) 95%, transparent);
+}
+.mdr-sidebar.is-collapsed { width: 44px; padding: 14px 6px; }
+.mdr-sidebar.is-collapsed .mdr-brand,
+.mdr-sidebar.is-collapsed .mdr-sidebar-tools,
+.mdr-sidebar.is-collapsed .mdr-file-list { display: none; }
+
+/* Botón toggle standalone (☰ para abrir, reusado tal cual para que el panel
+   flotante se vea idéntico entre las dos vistas. */
+.mdr-sidebar .sp-nav-toggle {
+  width: 28px;
+  height: 28px;
+  margin: 0 0 10px auto;
+  border: 1px solid var(--aurora-border);
+  border-radius: 6px;
+  background: var(--aurora-bg);
+  color: var(--aurora-text-muted);
+  cursor: pointer;
+}
+.mdr-sidebar.is-collapsed .sp-nav-toggle { margin: 0 auto; }
+
+
+   el texto <em> se esconde {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mdr-sidebar.is-collapsed .sp-nav-links em { display: none; }
+.mdr-sidebar.is-collapsed .sp-nav-links button { justify-content: center; padding: 4px; }
+
+/* Expandido: overlay flotante (useFloatingMenu, sólo aparece encima. Mismo criterio y mismos
+   valores que .sp-workspace-nav-floating en Scratchpad. */
+.mdr-sidebar-floating {
+  width: 280px;
+  height: auto;
+  overflow-y: auto;
+  
+  border-radius: 0 10px 10px 0;
+  border: 1px solid var(--aurora-border);
+  background: var(--aurora-surface);
+}
+
+ .mdr-drawer-head, .mdr-list-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+
+ .mdr-list-head strong,
+.mdr-drawer-head strong {
+  display: block; color: var(--aurora-text); font-size: 14px; line-height: 1.2;
+}
+ .mdr-list-head small,
+.mdr-drawer-head small {
+  display: block; color: var(--aurora-text-muted); font-size: 11px; line-height: 1.35;
+}
+ .mdr-section-label {
+  display: block; color: var(--aurora-text-muted); font-size: 10px;
+  font-weight: 700; line-height: 1.2; text-transform: uppercase; letter-spacing: 0;
+}
+
+ .mdr-sidebar-actions,
+.mdr-wrap {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+
+.mdr-tree-row {
+  width: 100%; min-width: 0; min-height: 42px;
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px;
+  margin-bottom: 3px; padding: 6px 8px;
+  padding-left: calc(8px + (var(--mdr-level, 0) * 14px));
+  border: 1px solid transparent; border-left: 2px solid transparent;
+  border-radius: 8px; background: transparent; color: var(--aurora-text-muted);
+  text-align: left; cursor: pointer;
+  transition: color 150ms, background-color 150ms, border-color 150ms;
+}
+.mdr-tree-row:hover, .mdr-tree-row.is-active {
+  color: var(--aurora-text);
+  background: color-mix(in srgb, var(--aurora-accent) 9%, var(--aurora-surface));
+  border-color: color-mix(in srgb, var(--aurora-accent) 28%, transparent);
+  border-left-color: var(--aurora-accent);
+}
+ .mdr-result-row > span:last-child { min-width: 0; display: grid; gap: 1px; }
+
+ .mdr-result-row strong {
+  overflow: hidden; color: inherit; font-size: 13px; font-weight: 650;
+  line-height: 1.25; text-overflow: ellipsis; white-space: nowrap;
+}
+ .mdr-result-row small {
+  overflow: hidden; color: var(--aurora-text-muted); font-size: 11px;
+  line-height: 1.25; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.mdr-overlay { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.12); }
+
+.mdr-drawer {
+  position: absolute; top: 12px; right: 12px; z-index: 50;
+  width: min(430px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
+  border: 1px solid var(--aurora-border); border-radius: 8px;
+  background: color-mix(in srgb, var(--aurora-bg) 94%, rgba(10,12,20,.94));
+}
+.mdr-drawer-head {
+  position: sticky; top: 0; z-index: 2; padding: 12px;
+  border-bottom: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-bg) 96%, rgba(10,12,20,.96));
+}
+.mdr-drawer-body { display: grid; gap: 18px; padding: 12px; }
+
+.mdr-panel-section { display: grid; gap: 8px; }
+.mdr-section-body { display: grid; gap: 9px; }
+ .mdr-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mdr-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.mdr-stat {
+  min-width: 0; display: grid; gap: 2px; padding: 8px;
+  border: 1px solid var(--aurora-border); border-radius: 8px;
+  background: color-mix(in srgb, var(--aurora-surface-2) 70%, transparent);
+}
+.mdr-stat span { color: var(--aurora-text); font-size: 16px; font-weight: 750; line-height: 1.1; }
+.mdr-stat small {
+  overflow: hidden; color: var(--aurora-text-muted); font-size: 10px;
+  line-height: 1.2; text-overflow: ellipsis; text-transform: uppercase;
+  white-space: nowrap; letter-spacing: 0;
+}
+
+.mdr-reader-layout { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); position: relative; }
+.mdr-reader-layout.is-panel-collapsed { grid-template-columns: minmax(0, 1fr); }
+.mdr-reader-scroll, .mdr-graph-canvas, .mdr-list-view { min-height: 0; overflow: auto; }
+.mdr-reader-scroll { flex: 1; padding: 28px; }
+
+.mdr-pill {
+  display: inline-flex; align-items: baseline; gap: 5px; min-height: 28px;
+  padding: 4px 8px; border: 1px solid var(--aurora-border); border-radius: 8px;
+  color: var(--aurora-text-muted);
+  background: color-mix(in srgb, var(--aurora-surface-2) 60%, transparent); font-size: 11px;
+}
+.mdr-pill strong { color: var(--aurora-text); font-size: 13px; }
+.mdr-pill.is-green { border-color: color-mix(in srgb, #22c55e 34%, var(--aurora-border)); }
+
+.mdr-editor {
+  min-height: 360px; margin-bottom: 18px; font-family: var(--aurora-font-mono);
+  font-size: 12px; line-height: 1.6; resize: vertical;
+}
+
+.mdr-reader-page .markdown-body { max-width: none; font-size: 15px; }
+.mdr-reader-page .markdown-body h1 { font-size: 33px; }
+.mdr-reader-page .markdown-body h2 { font-size: 25px; }
+.mdr-reader-page .markdown-body h3 { font-size: 20px; }
+
+.mdr-outline {
+  min-width: 0; align-self: start; position: sticky; top: 0;
+  max-height: 80vh; overflow: auto; padding: 14px;
+  border-left: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-surface) 48%, rgba(0,0,0,.18));
+}
+.mdr-outline.is-hidden { display: none; }
+.mdr-outline-item {
+  width: 100%; min-height: 31px; display: block;
+  padding: 6px 8px 6px calc(8px + (var(--mdr-level, 1) * 8px));
+  border: 1px solid transparent; border-radius: 8px; background: transparent;
+  color: var(--aurora-text-muted); cursor: pointer; font-size: 12px;
+  line-height: 1.25; text-align: left;
+  transition: color 150ms, background-color 150ms, border-color 150ms;
+}
+.mdr-outline-item:hover, .mdr-outline-item.is-active {
+  color: var(--aurora-text);
+  border-color: color-mix(in srgb, var(--aurora-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--aurora-accent) 9%, transparent);
+}
+
+.mdr-graph-layout { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); position: relative; }
+.mdr-graph-layout.is-panel-collapsed { grid-template-columns: minmax(0, 1fr); }
+.mdr-graph-canvas { padding: 18px; }
+.mdr-graph-detail {
+  min-width: 0; align-self: start; position: sticky; top: 0;
+  max-height: 80vh; overflow: auto; border-left: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-surface) 44%, rgba(0,0,0,.16));
+}
+.mdr-graph-detail.is-hidden { display: none; }
+.mdr-graph-detail-head {
+  position: sticky; top: 0; z-index: 1; padding: 8px 8px 8px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid var(--aurora-border);
+  background: color-mix(in srgb, var(--aurora-surface) 84%, rgba(0,0,0,.18));
+}
+
+.mdr-list-view { flex: 1; display: flex; flex-direction: column; gap: 9px; padding: 18px; }
+.mdr-list-head { width: min(920px, 100%); margin: 0 auto 4px; padding: 0 2px; }
+
+.mdr-result-row {
+  width: min(920px, 100%); min-height: 54px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px;
+  margin: 0 auto; padding: 10px 12px;
+  border: 1px solid var(--aurora-border); border-radius: 8px;
+  background: color-mix(in srgb, var(--aurora-surface-2) 62%, transparent);
+  color: var(--aurora-text); text-align: left; cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+.mdr-result-row:hover {
+  border-color: color-mix(in srgb, var(--aurora-accent) 32%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 8%, var(--aurora-surface-2));
+}
+.mdr-result-row.is-done strong { color: var(--aurora-text-muted); text-decoration: line-through; }
+
+.mdr-task-box {
+  width: 22px; height: 22px; display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, #22c55e 34%, var(--aurora-border));
+  border-radius: 6px; color: #22c55e;
+}
+
+.mdr-type-chip {
+  justify-self: start; padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--aurora-accent) 26%, var(--aurora-border));
+  border-radius: 8px; color: var(--aurora-accent);
+  background: color-mix(in srgb, var(--aurora-accent) 8%, transparent);
+  font-size: 11px; white-space: nowrap;
+}
+
+.mdr-empty-stage {
+  min-height: 0; flex: 1; display: grid; place-items: center;
+  align-content: center; gap: 12px; padding: 24px;
+}
+
+/* Responsive */
+/* El colapso de outline/graph-detail ya es manual (sidePanelOpen, botón
+   ‹/›, ver .is-panel-collapsed/.is-hidden más arriba) — ya no hay @media
+   acá que los oculte por ancho de pantalla, mismo criterio que el sidebar. */
+
+@media (max-width: 840px) {
+   botón ‹/›, ver .mdr-shell.is-sidebar-collapsed más
+     arriba). Forzarlo aparte por ancho de pantalla pisaba esa elección del
+     usuario y era el mismo antipatrón "modo móvil separado" ya prohibido
+     en el resto de la app (ver memoria feedback-diseno-unico-responsive). */
+  .mdr-topbar { align-items: stretch; flex-direction: column; }
+  .mdr-reader-scroll { padding: 12px; }
+}
+
+@media (max-width: 620px) {
+  .mdr-primary-actions .inline-flex { min-width: 0; padding-left: 7px; padding-right: 7px; font-size: 12px; }
+  .mdr-command-actions .inline-flex { width: 100%; }
+  .mdr-reader-scroll { padding: 0; }
+  .mdr-reader-layout { grid-template-columns: minmax(0, 1fr) minmax(150px, 184px); }
+  .mdr-reader-page .markdown-body { max-width: none; font-size: 14px; line-height: 1.62; }
+  .mdr-reader-page .markdown-body h1 { font-size: 26px; line-height: 1.16; margin-top: 0.65em; }
+  .mdr-reader-page .markdown-body h2 { font-size: 21px; }
+  .mdr-reader-page .markdown-body h3 { font-size: 18px; }
+  .mdr-reader-page .markdown-body p { margin: 0.78em 0; }
+  .mdr-reader-page .markdown-body .markdown-code-wrap { border-radius: 8px; }
+  .mdr-reader-page .markdown-body .markdown-inline-code { font-size: 0.86em; }
+  .mdr-list-view { padding: 12px; }
+  .mdr-result-row { min-height: 50px; padding: 9px 10px; }
+  /* .mdr-summary ya no se toca acá — su tamaño/posición ahora los da
+     useFloatingMenu (anchor:'center') en cualquier ancho de pantalla. */
+}
+
+@media (max-width: 460px) {
+  .mdr-reader-layout { grid-template-columns:minmax(0,1fr); }
+  .mdr-outline { display:none; }
+}
+
+@media (max-width: 430px) {
+  .mdr-reader-page .markdown-body h1 { font-size: 24px; }
+}

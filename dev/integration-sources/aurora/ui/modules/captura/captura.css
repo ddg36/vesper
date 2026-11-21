@@ -1,0 +1,7 @@
+
+.capture-context-bar .au-status { max-width:100%; }
+.capture-manual-zone.is-locked { border-color:color-mix(in srgb,var(--aurora-success) 30%,var(--aurora-border)); background:color-mix(in srgb,var(--aurora-success) 3%,var(--aurora-surface-1)); }
+.capture-result-source.source-fast .capture-result-source-mode { color:var(--aurora-accent); }
+.capture-result-source.source-manual .capture-result-source-mode { color:var(--aurora-success); }
+.capture-idle-stage .au-empty { padding:24px; }
+@media(max-width:480px){.capture-fast-bar>.au-button{grid-column:1/-1;width:100%;justify-content:center}.capture-action-bar>.au-button{justify-self:end}}

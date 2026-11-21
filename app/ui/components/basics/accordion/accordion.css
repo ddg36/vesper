@@ -1,0 +1,68 @@
+.vesper-accordion {
+  display: flex;
+  flex-direction: column;
+  border: 3px solid var(--vesper-edge-dim);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+}
+.vesper-accordion-item {
+  border-bottom: 1px solid var(--vesper-divider);
+}
+.vesper-accordion-item:last-child {
+  border-bottom: 0;
+}
+.vesper-accordion-item.is-disabled {
+  opacity: .5;
+}
+.vesper-accordion-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 0;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text);
+  font: var(--vesper-type-body-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.vesper-accordion-trigger:hover:not(:disabled) {
+  background: var(--vesper-surface-hover);
+}
+/* Twind injects its own "button:focus{outline:...}" at runtime -- override
+   it here directly (without relying on .vesper-shell, this component also
+   runs standalone in the preview). :focus-visible-only so we don't lose
+   real keyboard focus, only the ugly click-with-mouse ring. */
+.vesper-accordion-trigger:focus {
+  outline: none;
+}
+.vesper-accordion-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--vesper-accent);
+}
+.vesper-accordion-trigger:disabled {
+  cursor: not-allowed;
+}
+.vesper-accordion-trigger-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.vesper-accordion-chevron {
+  color: var(--vesper-text-dim);
+  transition: transform var(--vesper-duration) var(--vesper-ease);
+}
+.vesper-accordion-chevron.is-open {
+  transform: rotate(180deg);
+}
+.vesper-accordion-content {
+  padding: 0 10px 14px;
+  color: var(--vesper-text-dim);
+  font: var(--vesper-type-caption);
+}

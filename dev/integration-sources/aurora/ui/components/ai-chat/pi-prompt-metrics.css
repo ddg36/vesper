@@ -1,0 +1,11 @@
+@import '../tokens.css';
+
+.pi-prompt-metrics {
+  min-width: 0;
+  padding: 4px 2px 1px;
+  color: var(--aurora-text-muted);
+  font: 10px/1.35 var(--aurora-font-mono);
+}
+
+@media (max-width: 520px) {
+}

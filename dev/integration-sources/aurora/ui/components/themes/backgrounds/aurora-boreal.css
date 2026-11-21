@@ -1,0 +1,94 @@
+/* Aurora boreal vectorial: gradient-filled SVG curtains only. No canvas,
+   blur, filters, shadows, or per-frame JavaScript. */
+.aurora-boreal {
+  /* The scene owns no palette: all tint is derived from the selected theme. */
+  --boreal-night: var(--aurora-scene-ground);
+  --boreal-sky: color-mix(in srgb, var(--aurora-bg) 68%, var(--aurora-scene-ink));
+  --boreal-sky-mid: color-mix(in srgb, var(--aurora-bg) 51%, var(--aurora-scene-ink));
+  --boreal-light: var(--aurora-scene-ink);
+  --boreal-ribbon-a: color-mix(in srgb, var(--aurora-scene-ink) 80%, var(--aurora-bg));
+  --boreal-ribbon-b: color-mix(in srgb, var(--aurora-scene-ink) 66%, var(--aurora-bg));
+  --boreal-ribbon-c: color-mix(in srgb, var(--aurora-scene-ink) 46%, var(--aurora-bg));
+  --boreal-ridge: color-mix(in srgb, var(--aurora-scene-ink) 26%, var(--aurora-bg));
+  --boreal-ridge-deep: color-mix(in srgb, var(--aurora-bg) 87%, var(--aurora-scene-ground));
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora-boreal-stop-sky-top { stop-color: var(--boreal-night); }
+.aurora-boreal-stop-sky-mid { stop-color: var(--boreal-sky); }
+.aurora-boreal-stop-sky-bottom { stop-color: var(--boreal-ridge-deep); }
+.aurora-boreal-stop-halo { stop-color: var(--boreal-light); }
+.aurora-boreal-stop-horizon-top { stop-color: var(--boreal-ridge); }
+.aurora-boreal-stop-horizon-bottom { stop-color: var(--boreal-ridge-deep); }
+
+.aurora-boreal #aurora-boreal-teal { color: var(--boreal-ribbon-a); }
+.aurora-boreal #aurora-boreal-cyan { color: var(--boreal-ribbon-b); }
+.aurora-boreal #aurora-boreal-violet { color: var(--boreal-ribbon-c); }
+.aurora-boreal-stars { fill: var(--boreal-light); opacity: .62; }
+.aurora-boreal-stars path { fill: none; stroke: var(--boreal-light); stroke-width: 1; opacity: .66; }
+
+.aurora-boreal-curtains { transform-origin: center; }
+.aurora-boreal-ribbon {
+  transform-box: fill-box;
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+
+.ribbon-violet { animation: aurora-boreal-drift-a 19s ease-in-out infinite alternate; }
+.ribbon-teal-a { animation: aurora-boreal-drift-b 16s ease-in-out -5s infinite alternate; }
+.ribbon-cyan { animation: aurora-boreal-drift-c 22s ease-in-out -11s infinite alternate; }
+.ribbon-teal-b { animation: aurora-boreal-drift-d 18s ease-in-out -8s infinite alternate; }
+.ribbon-violet-soft { animation: aurora-boreal-drift-e 25s ease-in-out -13s infinite alternate; }
+
+.aurora-boreal-veils {
+  stroke: var(--boreal-light);
+  stroke-width: 2;
+  opacity: .25;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aurora-boreal-veil 20s ease-in-out infinite alternate;
+}
+
+.aurora-boreal-ridge { stroke: color-mix(in srgb, var(--aurora-scene-ink) 35%, var(--aurora-border)); stroke-width: 1; }
+.aurora-boreal-ridge-back { fill: url(#aurora-boreal-horizon); opacity: .9; }
+.aurora-boreal-ridge-front { fill: var(--boreal-ridge-deep); }
+
+html[data-theme-mode="light"] .aurora-boreal,
+.aurora-boreal.is-light {
+  opacity: .62;
+}
+
+@keyframes aurora-boreal-drift-a {
+  0% { transform: translate3d(-2%, -1%, 0) skewX(-1deg); opacity: .72; }
+  100% { transform: translate3d(2.5%, 2%, 0) skewX(1.4deg); opacity: .93; }
+}
+@keyframes aurora-boreal-drift-b {
+  0% { transform: translate3d(2%, 0, 0) skewX(1.2deg); opacity: .82; }
+  100% { transform: translate3d(-2.5%, 2.4%, 0) skewX(-1.6deg); opacity: .58; }
+}
+@keyframes aurora-boreal-drift-c {
+  0% { transform: translate3d(-1%, 1%, 0) skewX(-.8deg); opacity: .65; }
+  100% { transform: translate3d(1.4%, -1.5%, 0) skewX(1deg); opacity: .9; }
+}
+@keyframes aurora-boreal-drift-d {
+  0% { transform: translate3d(1.2%, 1.8%, 0) skewX(.8deg); opacity: .48; }
+  100% { transform: translate3d(-2%, -.8%, 0) skewX(-1.2deg); opacity: .78; }
+}
+@keyframes aurora-boreal-drift-e {
+  0% { transform: translate3d(-1.4%, 0, 0) skewX(-.5deg); opacity: .52; }
+  100% { transform: translate3d(2%, 1.2%, 0) skewX(.8deg); opacity: .72; }
+}
+@keyframes aurora-boreal-veil {
+  0% { transform: translate3d(-1.5%, 0, 0); opacity: .17; }
+  100% { transform: translate3d(1.5%, 1%, 0); opacity: .31; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-boreal-ribbon,
+  .aurora-boreal-veils { animation: none; }
+}

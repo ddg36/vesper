@@ -1,0 +1,92 @@
+/* CATEGORY SKINS — cada familia cambia materiales y ornamento, no sólo el acento. */
+html[data-theme-category] .nav-rail,
+html[data-theme-category] footer,
+html[data-theme-category] .aurora-view-scope > section,
+html[data-theme-category] .aurora-view-scope .bg-white\/5 {
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+/* Cósmico */
+html[data-theme-category="cosmic"] .nav-rail,
+html[data-theme-category="cosmic"] footer {
+  background:
+    color-mix(in srgb,var(--aurora-surface) 91%,transparent) !important;
+}
+html[data-theme-category="cosmic"] .aurora-view-scope > section,
+html[data-theme-category="cosmic"] .aurora-view-scope .bg-white\/5 {
+  
+}
+
+/* Cyberpunk */
+html[data-theme-category="cyberpunk"] .nav-rail,
+html[data-theme-category="cyberpunk"] footer {
+  background:
+    var(--aurora-surface) !important;
+  border-color: color-mix(in srgb,var(--aurora-accent) 25%,var(--aurora-border)) !important;
+}
+html[data-theme-category="cyberpunk"] button { border-radius: 4px; }
+html[data-theme-category="cyberpunk"] .aurora-view-scope > section,
+html[data-theme-category="cyberpunk"] .aurora-view-scope .bg-white\/5 {
+  
+  
+}
+
+/* Abismal */
+html[data-theme-category="abysmal"] .nav-rail,
+html[data-theme-category="abysmal"] footer {
+  background:
+    color-mix(in srgb,var(--aurora-surface) 94%,transparent) !important;
+}
+html[data-theme-category="abysmal"] .aurora-view-scope > section,
+html[data-theme-category="abysmal"] .aurora-view-scope .bg-white\/5 {
+  border-color: color-mix(in srgb,var(--aurora-accent) 16%,var(--aurora-border)) !important;
+  
+}
+
+/* Infernal */
+html[data-theme-category="infernal"] .nav-rail,
+html[data-theme-category="infernal"] footer {
+  
+  border-color: color-mix(in srgb,var(--aurora-accent) 28%,var(--aurora-border)) !important;
+}
+html[data-theme-category="infernal"] .aurora-view-scope > section,
+html[data-theme-category="infernal"] .aurora-view-scope .bg-white\/5 {
+  
+  
+}
+
+/* Sakura */
+html[data-theme-category="sakura"] .nav-rail,
+html[data-theme-category="sakura"] footer {
+  background:
+    color-mix(in srgb,var(--aurora-surface) 92%,transparent) !important;
+}
+html[data-theme-category="sakura"] button { border-radius: 12px; }
+html[data-theme-category="sakura"] .aurora-view-scope > section,
+html[data-theme-category="sakura"] .aurora-view-scope .bg-white\/5 {
+  border-radius: 14px !important;
+  
+}
+
+/* Ártico */
+html[data-theme-category="arctic"] .nav-rail,
+html[data-theme-category="arctic"] footer {
+  
+}
+html[data-theme-category="arctic"] .aurora-view-scope > section,
+html[data-theme-category="arctic"] .aurora-view-scope .bg-white\/5 {
+  
+  border-color: color-mix(in srgb,var(--aurora-accent) 14%,var(--aurora-border)) !important;
+}
+
+/* El gótico claro antes no tenía piel: conserva la filigrana sin usar negro. */
+html[data-theme-category="gothic"][data-theme-mode="light"] .nav-rail,
+html[data-theme-category="gothic"][data-theme-mode="light"] footer {
+  
+  border-color: color-mix(in srgb,var(--aurora-accent) 18%,var(--aurora-border)) !important;
+}
+html[data-theme-category="gothic"][data-theme-mode="light"] .aurora-view-scope > section,
+html[data-theme-category="gothic"][data-theme-mode="light"] .aurora-view-scope .bg-white\/5 {
+  
+  border-color: color-mix(in srgb,var(--aurora-accent) 13%,var(--aurora-border)) !important;
+}

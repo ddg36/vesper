@@ -1,0 +1,220 @@
+/* ══════════════════════════════════════════════════════
+   MENSAJES DE HERRAMIENTAS (todos los HUDs)
+   ══════════════════════════════════════════════════════ */
+
+@import '../tokens.css';
+
+.message.tool-call {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 5px;
+  min-height: 24px;
+  margin: 1px 0;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--aurora-surface-2) 72%, transparent);
+  border: 1px solid var(--aurora-border-quiet);
+  border-left: 2px solid color-mix(in srgb, var(--aurora-accent) 45%, transparent);
+  border-radius: 6px;
+  font-size: 10px;
+  font-family: var(--aurora-font-mono);
+  opacity: 0.72;
+}
+.tool-call-icon { flex-shrink: 0; color: var(--accent); font-size: 10px; }
+.tool-call-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+
+.message.tool-result {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 5px;
+  min-height: 22px;
+  margin: 1px 0;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--aurora-field) 78%, transparent);
+  border: 1px solid var(--aurora-border-quiet);
+  border-left: 2px solid var(--aurora-border-strong);
+  border-radius: 6px;
+  font-size: 10px;
+  font-family: var(--aurora-font-mono);
+  opacity: 0.58;
+}
+.tool-result-icon    { flex-shrink: 0; color: var(--text-dim); }
+.tool-result-name    { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+.tool-result-content { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ══════════════════════════════════════════════════════
+   ACTIVITY BAR — Tool calls en vuelo
+   ══════════════════════════════════════════════════════ */
+
+.act-entry.act-ok      { border-color: rgba(34,197,94,.62); }
+.act-entry.act-error   { border-color: rgba(239,68,68,.72); }
+.act-entry.act-running { border-color: rgba(96,165,250,.62); animation: pulse 1s infinite; }
+.act-entry.act-thinking { border-color: rgba(168,85,247,.62); }
+.act-entry.act-result  { border-color: rgba(251,191,36,.45); }
+
+/* ══════════════════════════════════════════════════════ */
+   PI TOOL EXECUTION — line-first,
+.message.tool-execution {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  margin:2px 0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--aurora-text);
+  font:10.5px/1.45 var(--aurora-font-mono);
+}
+.pi-tool-line__head {
+  display:grid;
+  grid-template-columns:12px 14px minmax(44px,max-content) minmax(0,1fr);
+  align-items:center;
+  gap:6px;
+  width:100%;
+  min-height:25px;
+  padding:2px 4px;
+  border:0;
+  border-left:1px solid var(--aurora-border-quiet);
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.pi-tool-line__head:hover { background:color-mix(in srgb,var(--aurora-text) 3%,transparent); }
+.pi-tool-line__head:focus-visible { outline:1px solid var(--aurora-accent); outline-offset:2px; }
+.pi-tool-line--running .pi-tool-line__status,
+.tool-running .tool-execution-icon { color:var(--aurora-warning); animation:pi-tool-pulse 1s ease-in-out infinite; }
+.pi-tool-line--success .pi-tool-line__status,
+.tool-success .tool-execution-icon { color:var(--aurora-success); }
+.pi-tool-line--error .pi-tool-line__status,
+.tool-error .tool-execution-icon { color:var(--aurora-error); }
+/* Estado visible de un vistazo: la barra izquierda de la card se tiñe. */
+.pi-tool-line--running .pi-tool-line__head { border-left-color:var(--aurora-warning); }
+.pi-tool-line--success .pi-tool-line__head { border-left-color:var(--aurora-success); }
+.pi-tool-line--error .pi-tool-line__head { border-left-color:var(--aurora-error); }
+.pi-tool-line--error .pi-tool-line__head { background:color-mix(in srgb,var(--aurora-error) 8%,transparent); }
+.pi-tool-line--error .pi-tool-line__name { color:var(--aurora-error); }
+.pi-tool-line--error .pi-tool-line__detail { border-left-color:var(--aurora-error); }
+@keyframes pi-tool-pulse { 50% { opacity:.35; } }
+
+/* ── Banner de confirmación de tools MEDIUM/HIGH ───── */
+.tool-confirm-banner {
+  margin: 4px 8px 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid;
+  animation: tool-confirm-in 0.15s ease;
+}
+@keyframes tool-confirm-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.tool-confirm-banner.risk-medium {
+  background: rgba(245,158,11,0.1);
+  border-color: rgba(245,158,11,0.4);
+}
+.tool-confirm-banner.risk-high {
+  background: rgba(239,68,68,0.1);
+  border-color: rgba(239,68,68,0.5);
+}
+.risk-medium .tool-confirm-risk { background: rgba(245,158,11,0.2); color: #f59e0b; }
+.risk-high   .tool-confirm-risk { background: rgba(239,68,68,0.2);  color: #ef4444; }
+
+/* Diálogos select/input/editor de extensiones Pi. Son asíncronos y no usan */
+   prompt() {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.58);
+}
+.pi-turn-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 6px 0;
+  padding: 7px 9px;
+  border-left: 2px solid var(--aurora-warning);
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--aurora-warning) 8%, transparent);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pi-turn-notice--error { border-color: var(--aurora-error); background: color-mix(in srgb, var(--aurora-error) 9%, transparent); }
+.pi-turn-notice--success { border-color: var(--aurora-success); background: color-mix(in srgb, var(--aurora-success) 8%, transparent); }
+
+@keyframes typewriter-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* ── Overlay de comandos "/" — modal centrado  */ {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+.comando-overlay-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.llama-view[data-pi-thinking-hidden="true"] .message-thinking {
+  display: none;
+}
+.pi-model-scope-row > .comando-overlay-item {
+  min-width: 0;
+}
+@container pi-model-scope (max-width: 240px) {
+  .pi-model-scope-row > .comando-overlay-item {
+    grid-column: 1 / -1;
+  }
+}
+.comando-overlay-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88em;
+}
+button.comando-overlay-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+button.comando-overlay-item:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.comando-overlay-item:hover { background: var(--surface3); }
+.comando-overlay-item--actual {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  cursor: default;
+}
+.comando-overlay-item--fijo { cursor: default; }
+.comando-overlay-item--fijo:hover { background: none; }
+.comando-overlay-rol--user { color: var(--accent); }
+.comando-overlay-rol--assistant { color: #4ade80; }

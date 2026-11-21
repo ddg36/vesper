@@ -1,0 +1,280 @@
+/* HUD V5 — modifica la interfaz real; nunca pinta un escenario de fondo. */
+.aurora-interface-hud-marker { display: none; }
+
+.aurora-ui-shell {
+  --hud-accent: var(--aurora-accent);
+  --hud-glow: var(--aurora-edge-glow);
+  --hud-line: color-mix(in srgb, var(--aurora-accent) 42%, var(--aurora-border));
+}
+
+/* Superficies a las que puede aplicarse un HUD. Se limita a bloques reales de
+   UI y evita convertir cada div de layout en una tarjeta. */
+.aurora-hud-layer[data-hud]:not([data-hud="none"]) ~ .aurora-ui-shell :is(
+  .nav-rail,
+  .message,
+  .chat-input-area,
+  .cloud-panel,
+  .llama-history-panel,
+  .llama-toolbar-panel,
+  section > .bg-white\/5
+) {
+  position: relative;
+  isolation: isolate;
+  transition: border-color .22s ease, box-shadow .22s ease, background-color .22s ease, filter .22s ease;
+}
+
+/* El Cloud expandido es un overlay de AIChat. Un HUD puede decorarlo, pero no
+   cambiar su geometría: la regla genérica anterior tiene más especificidad
+   que `.cloud-panel.expanded` y antes lo convertía accidentalmente en un
+   bloque normal. */
+.aurora-hud-layer[data-hud]:not([data-hud="none"]) ~ .aurora-ui-shell
+  .llama-view.cloud-expanded .cloud-panel.expanded {
+  position: absolute;
+}
+
+.aurora-hud-layer[data-hud]:not([data-hud="none"]) ~ .aurora-ui-shell :is(button,input,textarea,select) {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+/* Halo de foco — estado, no decoración flotante. */
+.aurora-hud-layer[data-hud="pulse-rings"] ~ .aurora-ui-shell :is(button,input,textarea,select):focus-visible,
+.aurora-hud-layer[data-hud="pulse-rings"] ~ .aurora-ui-shell button[aria-pressed="true"],
+.aurora-hud-layer[data-hud="pulse-rings"] ~ .aurora-ui-shell .message.streaming {
+  outline: none;
+}
+
+/* CRT: textura dentro de superficies, no en toda la pantalla. */
+.aurora-hud-layer[data-hud="scanlines"] ~ .aurora-ui-shell :is(
+  .nav-rail,.message,.chat-input-area,.cloud-panel,.llama-history-panel,.llama-toolbar-panel,section > .bg-white\/5
+) {
+  
+  background-blend-mode: overlay;
+}
+.aurora-hud-layer[data-hud="scanlines"] ~ .aurora-ui-shell .message.streaming {
+  
+}
+
+/* Circuitos: líneas y nodos asociados a paneles/controles. */
+.aurora-hud-layer[data-hud="circuit"] ~ .aurora-ui-shell :is(.nav-rail,.chat-input-area,.cloud-panel,section > .bg-white\/5) {
+  border-color: color-mix(in srgb, var(--hud-accent) 34%, var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="circuit"] ~ .aurora-ui-shell :is(.nav-rail,.chat-input-area,.cloud-panel,section > .bg-white\/5)::after {
+  content: '';
+  position: absolute;
+  width: 5px;height: 5px;border-radius: 50%;right: 10px;top: 8px;
+  background: var(--hud-accent);
+  
+  opacity: .75;
+  animation: hud-node-pulse 2.8s steps(2,end) infinite;
+  pointer-events: none;
+}
+.aurora-hud-layer[data-hud="circuit"] ~ .aurora-ui-shell button:hover {
+  
+}
+
+/* Brackets: esquinas técnicas sobre tarjetas reales. */
+.aurora-hud-layer[data-hud="corners"] ~ .aurora-ui-shell :is(.message,.cloud-panel,.llama-history-panel,.llama-toolbar-panel,section > .bg-white\/5) {
+  
+  background-size: 13px 1px,1px 13px,13px 1px,1px 13px,13px 1px,1px 13px,13px 1px,1px 13px;
+  background-position: left 6px top 6px,left 6px top 6px,right 6px top 6px,right 6px top 6px,left 6px bottom 6px,left 6px bottom 6px,right 6px bottom 6px,right 6px bottom 6px;
+  background-repeat: no-repeat;
+}
+.aurora-hud-layer[data-hud="corners"] ~ .aurora-ui-shell button:focus-visible {
+  outline: 1px solid var(--hud-accent); outline-offset: 3px;
+}
+
+/* Gótico cálido: filigrana y luz en marcos, no velas flotantes. */
+.aurora-hud-layer[data-hud="candles"] ~ .aurora-ui-shell :is(.nav-rail,.message,.chat-input-area,.cloud-panel,section > .bg-white\/5) {
+  border-color: color-mix(in srgb,var(--hud-accent) 26%,var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="candles"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::before {
+  content: ''; color: color-mix(in srgb,var(--hud-accent) 76%,#f6c889); margin-right: .45em; opacity: .7; 
+}
+.aurora-hud-layer[data-hud="candles"] ~ .aurora-ui-shell button[aria-pressed="true"] {
+  
+}
+
+/* Runas: semántica en títulos, activo y cabeceras. */
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::before { content:''; margin-right:.45em; color:var(--hud-accent); opacity:.72;  }
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::after { content:''; margin-left:.45em; color:var(--hud-accent); opacity:.42; }
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell .nav-rail button[aria-current="page"]::after,
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell .nav-rail button[aria-pressed="true"]::after {
+  content:''; position:absolute; right:2px; top:2px; font-size:7px; color:var(--hud-accent); opacity:.75;
+}
+
+/* Carmesí: remates en la propia geometría de paneles. */
+.aurora-hud-layer[data-hud="drip"] ~ .aurora-ui-shell :is(.message,.chat-input-area,.cloud-panel,section > .bg-white\/5) {
+  border-top-color: color-mix(in srgb,var(--hud-accent) 60%,var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="drip"] ~ .aurora-ui-shell .message.is-error,
+.aurora-hud-layer[data-hud="drip"] ~ .aurora-ui-shell .tool-error {
+  
+}
+
+/* Sonar: sólo señala foco y procesos vivos. */
+.aurora-hud-layer[data-hud="sonar"] ~ .aurora-ui-shell :is(button,input,textarea,select):focus-visible,
+.aurora-hud-layer[data-hud="sonar"] ~ .aurora-ui-shell :is(.message.streaming,.tool-running) {
+  outline:none;
+}
+.aurora-hud-layer[data-hud="sonar"] ~ .aurora-ui-shell .nav-rail button:hover {  }
+
+/* Brasa: calor en activos, estados y líneas de énfasis. */
+.aurora-hud-layer[data-hud="ember"] ~ .aurora-ui-shell :is(.nav-rail,.chat-input-area,.message,.cloud-panel,section > .bg-white\/5) {
+  border-color: color-mix(in srgb,var(--hud-accent) 28%,var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="ember"] ~ .aurora-ui-shell :is(button[aria-pressed="true"],.message.streaming,.tool-running) {
+  border-color: color-mix(in srgb,var(--hud-accent) 40%,var(--aurora-border)) !important;
+}
+
+/* Torii: vigas/umbrales en cabeceras y navegación. */
+.aurora-hud-layer[data-hud="torii"] ~ .aurora-ui-shell :is(h1,h2,.message-header) {
+  border-top:2px solid color-mix(in srgb,var(--hud-accent) 62%,transparent);
+  padding-top:.35rem;
+}
+.aurora-hud-layer[data-hud="torii"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::after {
+  content:''; display:inline-block; width:24px; height:4px; margin-left:.55em; border-left:2px solid var(--hud-accent); border-right:2px solid var(--hud-accent); border-top:1px solid var(--hud-accent); opacity:.58;
+}
+.aurora-hud-layer[data-hud="torii"] ~ .aurora-ui-shell .nav-rail button[aria-pressed="true"] { border-top:2px solid var(--hud-accent); border-bottom:1px solid color-mix(in srgb,var(--hud-accent) 50%,transparent); }
+
+/* Compass: guía de navegación, no una brújula flotando sobre el fondo. */
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell .nav-rail::before {
+  content:''; position:sticky; top:0; display:block; text-align:center; padding:3px 0; font:700 7px/1 monospace; color:var(--hud-accent); background:var(--aurora-surface-1); z-index:3; opacity:.7;
+}
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell .nav-rail button[aria-pressed="true"],
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell .nav-rail button:focus-visible {
+  
+}
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell main::before {
+  content:''; position:sticky; top:0; align-self:center; z-index:20; font:600 7px/1 monospace; letter-spacing:.35em; color:color-mix(in srgb,var(--hud-accent) 58%,var(--aurora-text-muted)); opacity:.45; pointer-events:none; padding:4px 8px;
+}
+
+@keyframes hud-node-pulse { 0%,45%{opacity:.35} 50%,100%{opacity:.85} }
+
+html[data-theme-mode="light"] .aurora-hud-layer[data-hud]:not([data-hud="none"]) ~ .aurora-ui-shell {
+  --hud-line: color-mix(in srgb,var(--aurora-accent) 36%,rgba(15,23,42,.18));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-hud-layer[data-hud] ~ .aurora-ui-shell * { animation-duration: 6s !important; }
+}
+
+/* HUD V5 — integración con el sistema semántico vNext. Los estilos de arriba
+   conservan compatibilidad con módulos históricos; esta capa es la autoridad
+   para Panel, Button, Chip, campos, chat, footer y navegación actuales. */
+.aurora-hud-layer[data-hud]:not([data-hud="none"]) ~ .aurora-ui-shell :is(
+  .au-panel,.au-chat-message,.au-dropdown,.au-toolbar,.au-field,.au-button,.au-chip,.aurora-footer,.nav-rail
+) { --hud-local-line:color-mix(in srgb,var(--hud-accent) 32%,var(--aurora-border)); }
+
+.aurora-hud-layer[data-hud="pulse-rings"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button,.footer-action)[aria-pressed="true"],
+.aurora-hud-layer[data-hud="pulse-rings"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button,.footer-action).fx-active,
+.atmosphere-hud-preview[data-preview-hud="pulse-rings"] :is(.atmosphere-hud-panel,.is-active) {
+  
+}
+
+.aurora-hud-layer[data-hud="scanlines"] ~ .aurora-ui-shell :is(.au-panel,.au-chat-message,.au-dropdown,.au-toolbar,.aurora-footer,.nav-rail),
+.atmosphere-hud-preview[data-preview-hud="scanlines"] :is(.atmosphere-hud-panel,.atmosphere-hud-rail) {
+  
+}
+
+.aurora-hud-layer[data-hud="circuit"] ~ .aurora-ui-shell :is(.au-panel,.au-toolbar,.aurora-footer,.nav-rail),
+.atmosphere-hud-preview[data-preview-hud="circuit"] :is(.atmosphere-hud-panel,.atmosphere-hud-rail) {
+  position:relative;
+  border-color:color-mix(in srgb,var(--aurora-accent) 36%,var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="circuit"] ~ .aurora-ui-shell :is(.au-panel,.au-toolbar)::after,
+.atmosphere-hud-preview[data-preview-hud="circuit"] .atmosphere-hud-panel::after { content:'';position:absolute;right:7px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--aurora-accent); }
+
+.aurora-hud-layer[data-hud="corners"] ~ .aurora-ui-shell :is(.au-panel,.au-chat-message,.au-dropdown),
+.atmosphere-hud-preview[data-preview-hud="corners"] .atmosphere-hud-panel {
+  
+  background-repeat:no-repeat !important;background-size:12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px !important;background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom !important;
+}
+
+/* Ornamento geométrico: no depende de caracteres decorativos ni emoji. */
+.aurora-hud-layer[data-hud="candles"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::before,
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::before,
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::after {
+  content:'';display:inline-block;width:9px;height:9px;margin-right:.5em;border:1px solid var(--hud-accent);transform:rotate(45deg);opacity:.68;vertical-align:middle;
+}
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell :is(h1,h2,.message-header)::after { width:5px;height:5px;margin:0 0 0 .5em;opacity:.38; }
+.aurora-hud-layer[data-hud="runes"] ~ .aurora-ui-shell .nav-rail button[aria-current="page"]::after { content:'';position:absolute;right:3px;top:3px;width:5px;height:5px;border-top:1px solid var(--hud-accent);border-right:1px solid var(--hud-accent);opacity:.8; }
+.aurora-hud-layer[data-hud="candles"] ~ .aurora-ui-shell :is(.au-panel,.au-chat-message,.aurora-footer,.nav-rail),
+.atmosphere-hud-preview[data-preview-hud="candles"] :is(.atmosphere-hud-panel,.atmosphere-hud-heading) { border-color:color-mix(in srgb,#ffd08a 35%,var(--aurora-border)) !important; }
+.atmosphere-hud-preview[data-preview-hud="runes"] .atmosphere-hud-panel { border-color:color-mix(in srgb,var(--aurora-accent) 42%,var(--aurora-border));clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px); }
+
+.aurora-hud-layer[data-hud="drip"] ~ .aurora-ui-shell :is(.au-panel,.au-chat-message,.au-toolbar),
+.atmosphere-hud-preview[data-preview-hud="drip"] .atmosphere-hud-panel { border-top-color:color-mix(in srgb,var(--aurora-accent) 72%,var(--aurora-border)) !important; }
+
+.aurora-hud-layer[data-hud="sonar"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button).fx-active,
+.aurora-hud-layer[data-hud="sonar"] ~ .aurora-ui-shell :is(.au-chat-message.streaming,.tool-running),
+.atmosphere-hud-preview[data-preview-hud="sonar"] .is-active { }
+
+.aurora-hud-layer[data-hud="ember"] ~ .aurora-ui-shell :is(.au-panel,.au-chat-message,.aurora-footer,.nav-rail),
+.atmosphere-hud-preview[data-preview-hud="ember"] :is(.atmosphere-hud-panel,.atmosphere-hud-rail) { border-color:color-mix(in srgb,var(--aurora-accent) 34%,var(--aurora-border)) !important; }
+.aurora-hud-layer[data-hud="ember"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button).fx-active,
+.atmosphere-hud-preview[data-preview-hud="ember"] .is-active {  }
+
+.aurora-hud-layer[data-hud="torii"] ~ .aurora-ui-shell :is(.au-panel-header,.au-toolbar,h1,h2),
+.atmosphere-hud-preview[data-preview-hud="torii"] .atmosphere-hud-heading { border-top:2px solid color-mix(in srgb,var(--aurora-accent) 68%,transparent);border-bottom:1px solid color-mix(in srgb,var(--aurora-accent) 28%,transparent);padding:4px 8px; }
+.atmosphere-hud-preview[data-preview-hud="torii"] .atmosphere-hud-panel::before { content:'';position:absolute;left:12%;right:12%;top:-5px;height:4px;border-left:2px solid var(--aurora-accent);border-right:2px solid var(--aurora-accent);border-top:1px solid var(--aurora-accent);opacity:.6; }
+
+/* Compass conserva la función de orientación sin insertar letras flotantes. */
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell .nav-rail::before,
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell main::before { content:'';display:block;position:sticky;top:4px;z-index:3;width:12px;height:12px;margin:3px auto;border:1px solid color-mix(in srgb,var(--hud-accent) 60%,transparent);border-radius:50%;opacity:.6;pointer-events:none; }
+.aurora-hud-layer[data-hud="compass"] ~ .aurora-ui-shell main::before { width:34px;height:5px;border-width:1px 0 0;border-radius:0; }
+.atmosphere-hud-preview[data-preview-hud="compass"] .atmosphere-hud-panel::before { content:'';position:absolute;right:12px;top:10px;width:22px;height:22px;border:1px solid color-mix(in srgb,var(--aurora-accent) 48%,transparent);border-radius:50%; }
+
+/* Carmesí: la interfaz se comporta como armadura, no como decoración de sangre.
+   El carmesí señala autoridad y actividad; hierro y filigrana contienen todo lo demás. */
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(
+  .au-panel,.au-chat-message,.au-toolbar,.au-dropdown,.aurora-footer,.nav-rail,
+  .message,.chat-input-area,.ai-chat-session-bar,.llama-history-panel,.llama-toolbar-panel
+),
+.atmosphere-hud-preview[data-preview-hud="crimson"] :is(.atmosphere-hud-panel,.atmosphere-hud-rail) {
+  border-color:color-mix(in srgb,#9b7664 34%,var(--aurora-border)) !important;
+  
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+  background-position:center !important;
+  
+}
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(h1,h2,.au-panel-title,.message-header)::before,
+.atmosphere-hud-preview[data-preview-hud="crimson"] .atmosphere-hud-heading::before {
+  content:'';display:inline-block;width:11px;height:11px;margin-right:.5em;border:1px solid color-mix(in srgb,#b28a76 72%,#d8c6cc);border-radius:50%;vertical-align:middle;
+}
+.atmosphere-hud-preview[data-preview-hud="crimson"] .atmosphere-hud-panel::after {
+  content:'';position:absolute;left:50%;top:12px;width:7px;height:3px;border-radius:90% 18% 90% 18%;background:#ff1838;transform:translateX(-10px) skewX(-16deg);opacity:.9;
+}
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button,.footer-action).fx-active,
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.au-button,.au-chip,.nav-rail-button,.footer-action)[aria-pressed="true"],
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.au-chat-message.streaming,.message.streaming,.tool-running),
+.atmosphere-hud-preview[data-preview-hud="crimson"] :is(.is-active,.atmosphere-hud-panel) {
+  border-color:color-mix(in srgb,var(--aurora-accent) 44%,#8d6b5c) !important;
+  
+}
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(input,textarea,select):focus {
+  border-color:color-mix(in srgb,var(--aurora-accent) 58%,var(--aurora-border)) !important;
+  
+}
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell .ai-chat-empty-stage {
+  border-top-color:color-mix(in srgb,var(--aurora-accent) 38%,#8d6b5c) !important;
+  background-color:color-mix(in srgb,#080306 88%,transparent) !important;
+
+}
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell .ai-chat-starter-grid button { background:color-mix(in srgb,#070306 92%,transparent); }
+.aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell .ai-chat-starter-grid button:hover { background:color-mix(in srgb,var(--aurora-accent) 13%,#070306 70%); }
+html:has(.llama-view[data-assistant-state]) .aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.ai-chat-session-bar,.chat-input-area,.aurora-footer,.nav-rail) { transition:border-color .45s ease,box-shadow .55s ease,background-color .55s ease,filter .55s ease; }
+html:has(.llama-view[data-assistant-state="listening"]) .aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.chat-input-area) { border-color:rgba(255,67,88,.4)!important; }
+html:has(.llama-view[data-assistant-state="thinking"]) .aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.ai-chat-session-bar) { border-color:rgba(227,27,54,.3)!important; }
+html:has(.llama-view[data-assistant-state="working"]) .aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell :is(.ai-chat-session-bar,.chat-input-area,.aurora-footer,.nav-rail) { border-color:rgba(255,53,77,.48)!important; }
+html:has(.ai-chat-starter-grid button:hover) .aurora-hud-layer[data-hud="crimson"] ~ .aurora-ui-shell .ai-chat-empty-stage { border-color:rgba(255,72,92,.52)!important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-hud-layer[data-hud] ~ .aurora-ui-shell *,
+  .atmosphere-hud-preview * { animation:none !important; }
+}

@@ -1,0 +1,91 @@
+/* SelectImageChip - atomic medium chip reusable */
+/* Este es el chip de 14ch que viste: thumb + label (6 chars) + token */
+.vesper-prose-img-chip.is-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 3px;
+  margin: 0 2px;
+  height: 28px;
+  border-radius: 12px;
+  background: var(--vesper-surface-1, #1e1e22);
+  border: 1px solid var(--vesper-border, #2a2a2e);
+  vertical-align: middle;
+  white-space: nowrap;
+  user-select: none;
+  line-height: 1;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease, transform 80ms ease;
+  position: relative;
+  top: -1px;
+}
+.vesper-prose-img-chip.is-select:hover {
+  border-color: var(--vesper-accent, #7c5cff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 16%, transparent);
+}
+.vesper-prose-img-chip.is-select:active { transform: scale(0.97); }
+.vesper-prose-img-chip.is-select.is-selected {
+  background: color-mix(in srgb, var(--vesper-accent) 28%, var(--vesper-surface-1)) !important;
+  border-color: var(--vesper-accent, #7c5cff) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vesper-accent) 55%, transparent);
+}
+.vesper-prose-img-chip.is-select:focus-visible {
+  outline: 2px solid var(--vesper-accent, #7c5cff);
+  outline-offset: 2px;
+}
+.vesper-prose-img-chip.is-select .vesper-image-src.is-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex: none;
+  object-fit: cover;
+  display: block;
+}
+.vesper-prose-img-chip.is-select .vesper-image-label {
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--vesper-text, #e6e6e6);
+  line-height: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vesper-prose-img-chip.is-select .vesper-image-badge.is-token {
+  position: static !important;
+  font-size: 10px;
+  padding: 1px 4px;
+  background: var(--vesper-surface-2, #26262b);
+  border: 1px solid var(--vesper-border, #2a2a2e);
+  border-radius: 9999px;
+  font-family: var(--vesper-font-mono, ui-monospace);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  color: var(--vesper-text-muted, #9a9aaa);
+}
+.vesper-prose-img-chip.is-select .vesper-image-remove {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 0;
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  flex: none;
+}
+.vesper-prose-img-chip.is-select .vesper-image-remove:hover {
+  background: var(--vesper-error, #ff5050);
+  color: white;
+}
+/* variantes de ancho atómico */
+.vesper-prose-img-chip.is-select.is-compact { width: 10ch; min-width: 10ch; max-width: 10ch; }
+.vesper-prose-img-chip.is-select.is-medium { width: 14ch; min-width: 14ch; max-width: 14ch; }
+.vesper-prose-img-chip.is-select.is-large { width: 18ch; min-width: 18ch; max-width: 18ch; }

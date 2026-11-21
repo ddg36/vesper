@@ -1,0 +1,75 @@
+
+  extensions\aihub\background\cdp-deliver.js:1025:      }
+  extensions\aihub\background\cdp-deliver.js:1026:    }
+> extensions\aihub\background\cdp-deliver.js:1027:    const result = await evaluarEnFrame(urlFragment, build(payload), targetUrl, locator);
+  extensions\aihub\background\cdp-deliver.js:1028:    if (!result.ok) return result;
+  extensions\aihub\background\cdp-deliver.js:1029:    try {
+  extensions\aihub\background\cdp-deliver.js:1030:      return { ok: true, ...JSON.parse(result.value) };
+  extensions\aihub\background\cdp-deliver.js:1031:    } catch (_) {
+  extensions\aihub\background\cdp-deliver.js:1032:      return { ok: true, value: result.value };
+  extensions\aihub\background\cdp-deliver.js:1033:    }
+  extensions\aihub\background\cdp-deliver.js:1058:  // el composer, envía por Input/CDP cuando hace falta y verifica que el sitio
+  extensions\aihub\background\cdp-deliver.js:1059:  // consumió el texto. No depende de MutationObserver ni de timers del tab.
+> extensions\aihub\background\cdp-deliver.js:1060:  async function feedbackReceipt(target, requestId, payload, markDelivered = false) {
+  extensions\aihub\background\cdp-deliver.js:1061:    if (!requestId) return { ok: true, alreadyDelivered: false, resumeComposer: false };
+> extensions\aihub\background\cdp-deliver.js:1062:    const expression = `(() => {
+  extensions\aihub\background\cdp-deliver.js:1063:      const p=globalThis.__auroraRelayV2?.findProvider?.(location);
+  extensions\aihub\background\cdp-deliver.js:1064:      if(!p)return JSON.stringify({ok:false,error:'sin proveedor'});
+  extensions\aihub\background\cdp-deliver.js:1065:      const key='aurora:cdp_delivery:'+${JSON.stringify(String(requestId))};
+> extensions\aihub\background\cdp-deliver.js:1066:      const payload=${JSON.stringify(String(payload || ''))};
+  extensions\aihub\background\cdp-deliver.js:1067:      const sig=v=>{const t=String(v||'').replace(/\\s+/g,'');let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return t.length+':'+h.toString(36)};
+> extensions\aihub\background\cdp-deliver.js:1068:      const ps=sig(payload), users=Array.from(p.observe?.getUserTurns?.()||[]);
+  extensions\aihub\background\cdp-deliver.js:1069:      const read=n=>String(p.observe?.readUser?.(n)||n?.innerText||n?.textContent||'');
+  extensions\aihub\background\cdp-deliver.js:1070:      const count=Number(p.observe?.getUserTurnCount?.()||users.length||0);
+  extensions\aihub\background\cdp-deliver.js:1071:      const last=users.length?sig(read(users.at(-1))):'';
+  extensions\aihub\background\cdp-deliver.js:1072:      const inp=p.observe?.getInput?.();
+  extensions\aihub\background\cdp-deliver.js:1073:      const composer=inp?String(p.observe?.readInputText?.(inp)??inp.value??inp.innerText??''):'';
+  extensions\aihub\background\cdp-deliver.js:1074:      let saved=null;try{saved=JSON.parse(sessionStorage.getItem(key)||'null')}catch(_){}
+> extensions\aihub\background\cdp-deliver.js:1075:      if(${markDelivered ? 'true' : 'false'}){try{sessionStorage.setItem(key,JSON.stringify({...saved,payloadSig:ps,state:'delivered',deliveredAt:Date.now()}))}catch(_){};return JSON.stringify({ok:true,alreadyDelivered:true})}
+> extensions\aihub\background\cdp-deliver.js:1076:      if(saved?.state==='delivered'&&saved?.payloadSig===ps)return JSON.stringify({ok:true,alreadyDelivered:true,resumeComposer:false});
+> extensions\aihub\background\cdp-deliver.js:1077:      if(saved?.state==='pending'&&saved?.payloadSig===ps&&count>Number(saved.baselineUsers||0)&&(last===ps||!!p.observe?.isGenerating?.()))return JSON.stringify({ok:true,alreadyDelivered:true,resumeComposer:false});
+> extensions\aihub\background\cdp-deliver.js:1078:      if(!saved||saved.payloadSig!==ps){try{sessionStorage.setItem(key,JSON.stringify({state:'pending',payloadSig:ps,baselineUsers:count,startedAt:Date.now()}))}catch(_){}}
+  extensions\aihub\background\cdp-deliver.js:1079:      return JSON.stringify({ok:true,alreadyDelivered:false,resumeComposer:sig(composer)===ps});
+  extensions\aihub\background\cdp-deliver.js:1080:    })()`;
+  extensions\aihub\background\cdp-deliver.js:1081:    const raw=await evaluarEnFrame(target.urlFragment,expression,target.targetUrl||'',{tabId:target.tabId,targetId:target.targetId,paneId:target.paneId});
+  extensions\aihub\background\cdp-deliver.js:1082:    if(!raw.ok)return raw;
+  extensions\aihub\background\cdp-deliver.js:1083:    try{return JSON.parse(raw.value)}catch(_){return {ok:false,error:'receipt inválido'}}
+  extensions\aihub\background\cdp-deliver.js:1084:  }
+  extensions\aihub\background\cdp-deliver.js:1085:
+  extensions\aihub\background\cdp-deliver.js:1086:  async function deliverFeedback({ text, requestId = null, internal = true, ...target } = {}) {
+> extensions\aihub\background\cdp-deliver.js:1087:    const payload = serializarFeedback(text);
+> extensions\aihub\background\cdp-deliver.js:1088:    if (!payload) return { ok: false, error: 'feedback vacío' };
+  extensions\aihub\background\cdp-deliver.js:1089:
+> extensions\aihub\background\cdp-deliver.js:1090:    const receipt = await feedbackReceipt(target, requestId, payload);
+  extensions\aihub\background\cdp-deliver.js:1091:    if (!receipt?.ok) return receipt;
+  extensions\aihub\background\cdp-deliver.js:1092:    if (receipt.alreadyDelivered) return { ok: true, via: 'cdp_receipt', alreadyDelivered: true };
+  extensions\aihub\background\cdp-deliver.js:1093:    const marcarConfirmada = async () => {
+> extensions\aihub\background\cdp-deliver.js:1094:      await feedbackReceipt(target, requestId, payload, true).catch(() => null);
+  extensions\aihub\background\cdp-deliver.js:1095:    };
+  extensions\aihub\background\cdp-deliver.js:1096:
+  extensions\aihub\background\cdp-deliver.js:1097:    
+  extensions\aihub\background\cdp-deliver.js:1098:
+> extensions\aihub\background\cdp-deliver.js:1099:    const expression = `(() => {
+  extensions\aihub\background\cdp-deliver.js:1100:      const p = globalThis.__auroraRelayV2?.findProvider?.(location);
+  extensions\aihub\background\cdp-deliver.js:1101:      const input = p?.observe?.getInput?.();
+  extensions\aihub\background\cdp-deliver.js:1102:      if (!p || !input) return JSON.stringify({ ok: false, error: 'sin composer' });
+  extensions\aihub\background\cdp-deliver.js:1103:      if (p.observe?.isGenerating?.()) return JSON.stringify({ ok: false, busy: true, error: 'provider_generating' });
+  extensions\aihub\background\cdp-deliver.js:1104:      if (globalThis.__auroraPreserveFocus == null) globalThis.__auroraPreserveFocus = 0;
+  extensions\aihub\background\cdp-deliver.js:1105:      globalThis.__auroraPreserveFocus += 1;
+> extensions\aihub\background\cdp-deliver.js:1106:      const texto = ${JSON.stringify(payload)};
+  extensions\aihub\background\cdp-deliver.js:1107:      try {
+  extensions\aihub\background\cdp-deliver.js:1108:        ${internal ? `globalThis.__auroraRelayInternalDelivery?.register?.(texto, { id: ${JSON.stringify(requestId)}, tool: true, cdp: true });` : ''}
+  extensions\aihub\background\cdp-deliver.js:1109:      } catch (_) {}
+  extensions\aihub\background\cdp-deliver.js:1110:      return Promise.resolve(p.act?.insertText?.(input, texto)).finally(() => {
+  extensions\aihub\background\cdp-deliver.js:1111:        if (Number.isInteger(globalThis.__auroraPreserveFocus)) {
+  extensions\aihub\background\cdp-deliver.js:1112:          globalThis.__auroraPreserveFocus = Math.max(0, globalThis.__auroraPreserveFocus - 1);
+  extensions\aihub\background\cdp-deliver.js:1132:    // sólo mientras ESE mismo feedback siga ahí y no haya empezado generación.
+  extensions\aihub\background\cdp-deliver.js:1133:    const firma = value => String(value || '').replace(/\s+/g, '');
+> extensions\aihub\background\cdp-deliver.js:1134:    const payloadFirma = firma(payload);
+  extensions\aihub\background\cdp-deliver.js:1135:    let ultimoSubmit = null, ultimoComposer = null, ultimoEstado = null;
+  extensions\aihub\background\cdp-deliver.js:1136:
+  extensions\aihub\background\cdp-deliver.js:1137:    for (let intentoSubmit = 0; intentoSubmit < 5; intentoSubmit += 1) {
+  extensions\aihub\background\cdp-deliver.js:1138:      if (intentoSubmit) await pausa(250 + intentoSubmit * 180);
+  extensions\aihub\background\cdp-deliver.js:1139:      const [antes, estadoAntes] = await Promise.all([
+  extensions\aihub\background\cdp-deliver.js:1140:        deliver({ ...target, op: 'composer' }),
+

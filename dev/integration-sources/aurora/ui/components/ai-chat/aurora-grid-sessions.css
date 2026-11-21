@@ -1,0 +1,159 @@
+
+
+.aurora-session-deck.is-overview .aurora-session-deck__viewport {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row;
+  grid-auto-rows: auto;
+  align-content: start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  height: auto;
+  padding: 7px;
+  transform: none;
+  transition: none;
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__slot {
+  position: relative;
+  flex: none;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 30px minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--aurora-accent, var(--accent)) 24%, var(--aurora-border, transparent));
+  border-radius: 10px;
+  background: var(--aurora-surface, var(--surface));
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__pane.is-active {
+  border-color: color-mix(in srgb, var(--aurora-accent, var(--accent)) 68%, transparent);
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__slot:hover > .aurora-session-deck__pane {
+  border-color: var(--aurora-accent, var(--accent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aurora-accent, var(--accent)) 24%, transparent);
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__pane-label {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 24px;
+  padding: 3px 5px;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  text-align: left;
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__pane > :not(.aurora-session-deck__pane-chrome):not(.aurora-session-deck__pane-open-surface) {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+.aurora-session-transcript__message.is-user {
+  align-self: flex-end;
+  border-color: color-mix(in srgb, var(--aurora-accent, var(--accent)) 38%, transparent);
+}
+ pre) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Una tab externa se muestra como espejo semántico; no contiene ni clona el
+   sitio. La banda TAB hace visible la frontera antes de enviar un mensaje. */
+.aurora-provider-pane {
+  box-sizing: border-box;
+  border: 0 solid transparent;
+}
+
+.aurora-provider-pane.aurora-provider-capture-active {
+  border: 4px solid var(--aurora-capture-color, var(--aurora-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--aurora-capture-color, var(--aurora-accent)) 34%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--aurora-capture-color, var(--aurora-accent)) 30%, transparent);
+}
+
+.aurora-tab-mirror.aurora-provider-capture-active {
+  border: 4px solid var(--aurora-capture-color, var(--aurora-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--aurora-capture-color, var(--aurora-accent)) 34%, transparent);
+}
+
+/* La ranura sigue ocupando exactamente la misma celda. El pane real se eleva
+   dentro del mismo track como una ventana, por lo que el grid no se reordena. */
+.aurora-session-deck.is-overview .aurora-session-deck__slot.is-grid-source {
+  position: static;
+  border: 1px dashed color-mix(in srgb, var(--aurora-accent, var(--accent)) 34%, transparent);
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 5%, transparent);
+}
+
+.aurora-session-deck.is-overview .aurora-session-deck__slot.is-grid-source::after {
+  content: attr(data-slot-label) ' · al frente';
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  color: var(--aurora-text-muted, var(--text-dim));
+  text-align: center;
+  font-size: 9px;
+}
+
+.aurora-session-deck.is-overview.has-grid-focus .aurora-session-deck__pane.is-grid-focused {
+  position: absolute;
+  inset: clamp(12px, 6%, 52px) clamp(12px, 8%, 92px);
+  width: auto;
+  height: auto;
+  min-height: 0;
+  z-index: 20;
+  border-color: color-mix(in srgb, var(--aurora-accent, var(--accent)) 82%, transparent);
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 3%);
+}
+
+.aurora-session-deck.is-overview.has-grid-focus.is-grid-maximized .aurora-session-deck__pane.is-grid-focused {
+  inset: 4px;
+  border-radius: 10px;
+}
+
+@media (max-width: 720px) {
+  .aurora-session-deck.is-overview .aurora-session-deck__track {
+    gap: 4px;
+    padding: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .aurora-session-deck.is-overview.has-grid-focus .aurora-session-deck__pane.is-grid-focused {
+    inset: 9px;
+  }
+
+  .aurora-session-deck.is-overview.has-grid-focus.is-grid-maximized .aurora-session-deck__pane.is-grid-focused {
+    inset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-session-deck.is-overview .aurora-session-deck__pane { scroll-behavior: auto; }
+}

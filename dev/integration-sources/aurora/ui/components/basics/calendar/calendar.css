@@ -1,0 +1,109 @@
+.au-calendar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--aurora-accent);
+  border-radius: var(--aurora-radius-lg);
+  background: var(--aurora-bg);
+  width: fit-content;
+}
+
+.au-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.au-calendar-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text-dim);
+  cursor: pointer;
+  transition: background var(--aurora-duration-fast) var(--aurora-ease), color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-calendar-nav:hover {
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+
+.au-calendar-weekdays,
+.au-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  gap: 2px;
+}
+
+.au-calendar-weekday {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--aurora-text-muted);
+}
+
+.au-calendar-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.au-calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background var(--aurora-duration-fast) var(--aurora-ease), color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-calendar-day:hover:not(:disabled) {
+  background: var(--aurora-surface-2);
+}
+
+.au-calendar-day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.au-calendar-day-outside {
+  color: var(--aurora-text-muted);
+  opacity: 0.5;
+}
+
+.au-calendar-day-today {
+  color: var(--aurora-accent);
+  font-weight: 700;
+}
+
+.au-calendar-day-selected {
+  background: var(--aurora-accent);
+  color: var(--aurora-bg);
+  font-weight: 700;
+}
+
+.au-calendar-day-selected:hover {
+  background: var(--aurora-accent);
+}

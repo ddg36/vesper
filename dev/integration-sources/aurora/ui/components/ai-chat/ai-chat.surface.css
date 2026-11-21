@@ -1,0 +1,26 @@
+.ai-chat-session-bar{min-height:42px;padding:6px 8px!important;background:color-mix(in srgb,var(--aurora-surface-1) 88%,transparent)}
+.ai-chat-session-bar>select:first-of-type{min-width:160px;flex:1 1 190px;max-width:260px}
+.ai-chat-empty-stage .au-empty{padding:15px 12px 12px}.ai-chat-starter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ai-chat-starter-grid button{min-width:0;min-height:42px;padding:7px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--aurora-border);border-radius:var(--aurora-radius-sm);background:var(--aurora-surface-1);color:var(--aurora-text-muted);font-size:9px;cursor:pointer}.ai-chat-starter-grid button:hover{border-color:var(--aurora-border-strong);background:var(--aurora-surface-2);color:var(--aurora-text)}.ai-chat-starter-grid button .au-icon{color:var(--aurora-accent)}.ai-chat-empty-create .au-icon{color:var(--aurora-accent)}.ai-chat-empty-stage--cloud{border-color:color-mix(in srgb,var(--aurora-accent) 30%,var(--aurora-border))}
+@media(max-width:480px){.ai-chat-starter-grid{grid-template-columns:1fr}.ai-chat-starter-grid button{justify-content:flex-start}}
+
+/* PRESENCIA CARMESÍ — presencia semántica */
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .assistant-status-dot{display:none}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .assistant-presence{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:30px;height:20px;flex:0 0 auto}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell :is(.assistant-presence){display:block;width:7px;height:3px;border-radius:90% 18% 90% 18%;background:#5f1520;transform:skewX(-16deg)}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell :is(.assistant-presence){transform:scaleX(-1) skewX(-16deg)}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .assistant-gaze{position:relative;z-index:1;display:flex;justify-content:center;gap:12px;height:14px;margin:5px 0 -5px;pointer-events:none}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .assistant-gaze>i{width:18px;height:5px;background:#8f1225;}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .ai-chat-empty-stage .au-empty-icon{display:none}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .ai-chat-empty-stage{position:relative;overflow:hidden;}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .ai-chat-empty-stage::before{content:'';position:absolute;z-index:0;inset:0;pointer-events:none;}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .ai-chat-empty-stage>*{position:relative;z-index:1}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="offline"] :is(.assistant-presence){background:#4e4649!important;opacity:.38}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="ready"] :is(.assistant-presence){background:#9f1427;}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="listening"] :is(.assistant-presence){background:#ff304c;animation:assistant-gaze-listen 1.45s ease-in-out infinite}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="thinking"] :is(.assistant-presence){background:#f52140;animation:assistant-gaze-think 1.7s ease-in-out infinite}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="thinking"] :is(.assistant-presence){animation-delay:-.85s}
+.aurora-hud-layer[data-hud="crimson"]~.aurora-ui-shell .llama-view[data-assistant-state="working"] :is(.assistant-presence){background:#ff1838;animation:assistant-gaze-work .95s ease-in-out infinite}
+@keyframes assistant-gaze-listen{0%,100%{opacity:.78;filter:brightness(.92)}50%{opacity:1;filter:brightness(1.28)}}
+@keyframes assistant-gaze-think{0%,100%{opacity:.5;filter:brightness(.8)}50%{opacity:1;filter:brightness(1.35)}}
+@keyframes assistant-gaze-work{0%,100%{opacity:.72;filter:brightness(.9)}45%{opacity:1;filter:brightness(1.45)}55%{opacity:.9;filter:brightness(1.15)}}
+@media(prefers-reduced-motion:reduce){}

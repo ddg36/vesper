@@ -1,0 +1,21 @@
+.au-context-menu-trigger {
+  display: block;
+}
+
+.au-context-menu-content {
+  position: fixed;
+  top: 0;
+}
+
+.au-context-menu-demo-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 140px;
+  border: 1px dashed var(--aurora-border);
+  border-radius: var(--aurora-radius-md);
+  color: var(--aurora-text-dim);
+  font-size: 13px;
+  user-select: none;
+}

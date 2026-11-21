@@ -1,0 +1,22 @@
+.au-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--aurora-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.au-label-demo-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+  font-size: 13px;
+}
+
+.au-label-demo-input:focus {
+  outline: none;
+  border-color: var(--aurora-accent);
+}

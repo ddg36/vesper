@@ -1,0 +1,33 @@
+/* The sprint's disc (footer): the accent drains as the time goes. */
+.vesper-sprint-disc { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: conic-gradient(var(--vesper-accent) var(--vesper-sprint-left, 0deg), color-mix(in srgb, var(--vesper-accent) 15%, transparent) 0); }
+
+/* Tunnel: while a sprint runs the navbar steps back; hovering brings it. */
+[data-focus-tunnel] .vesper-navbar { opacity: .35; transition: opacity .3s; }
+[data-focus-tunnel] .vesper-navbar:hover, [data-focus-tunnel] .vesper-navbar:focus-within { opacity: 1; }
+
+/* The companion's notes, above the disc. */
+.vesper-sprint { position: relative; }
+.vesper-sprint-note { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20; white-space: nowrap;
+  padding: 6px 6px 6px 12px; font-size: 12px; background: var(--vesper-surface); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md);
+  box-shadow: var(--vesper-shadow-md); animation: vesper-sprint-note .3s ease-out; }
+@keyframes vesper-sprint-note { from { opacity: 0; transform: translateY(4px); } }
+
+/* The skin breathes while a sprint runs, and cheers softly when it ends. */
+html[data-focus-tunnel]::after, html[data-focus-cheer]::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 115%, color-mix(in srgb, var(--vesper-accent) 22%, transparent), transparent 60%); }
+html[data-focus-tunnel]::after { animation: vesper-breathe 8s ease-in-out infinite; }
+html[data-focus-cheer]::after { background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--vesper-accent) 45%, transparent), transparent 70%); animation: vesper-cheer 2.4s ease-out forwards; }
+@keyframes vesper-breathe { 0%, 100% { opacity: .25; } 50% { opacity: .7; } }
+@keyframes vesper-cheer { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-focus-tunnel]::after { animation: none; opacity: .4; } html[data-focus-cheer]::after { animation: none; opacity: 0; } }
+
+/* Unlockable looks for the disc (Focus → wins). */
+.vesper-sprint-disc.is-ring { -webkit-mask: radial-gradient(circle, transparent 42%, #000 45%); mask: radial-gradient(circle, transparent 42%, #000 45%); }
+.vesper-sprint-disc.is-comet { box-shadow: 0 0 6px color-mix(in srgb, var(--vesper-accent) 70%, transparent); }
+.vesper-sprint-disc.is-aurora { background: conic-gradient(from 0deg, #7c5cff, #28c8f0, #3fb950, #e5a524 var(--vesper-sprint-left, 0deg), color-mix(in srgb, var(--vesper-accent) 12%, transparent) 0);
+  box-shadow: 0 0 8px color-mix(in srgb, #28c8f0 50%, transparent); }
+.vesper-focus-look { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
+.vesper-focus-look.is-on { border-color: var(--vesper-accent); }
+.vesper-focus-look:disabled { cursor: default; opacity: .3; filter: grayscale(1); }
+.vesper-focus-looks { align-items: center; }

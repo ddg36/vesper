@@ -1,0 +1,3 @@
+[build]
+# Keep generated Rust dependencies, binaries and incremental caches outside app/.
+target-dir = "tmp/build/rust"

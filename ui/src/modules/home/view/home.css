@@ -1,6 +1,0 @@
-/* Home tab. Colors / spacing only from --vesper-* tokens. */
-.vesper-home { padding: var(--vesper-space-4); max-width: 1200px; margin: 0 auto; height: 100%; overflow-y: auto; }
-.vesper-home-search { font-size: 1.05rem; padding: 10px 14px; }
-.vesper-home-done span { text-decoration: line-through; color: var(--vesper-text-dim); }
-.vesper-home-log { width: min(860px, 94vw); }
-.vesper-home-log .vesper-md-code pre { max-height: 60vh; overflow: auto; }

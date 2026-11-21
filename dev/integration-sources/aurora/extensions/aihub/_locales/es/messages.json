@@ -1,0 +1,15 @@
+{
+  "mcp_workspace_title": { "message": "Espacio de trabajo del MCP" },
+  "mcp_workspace_path": { "message": "Ruta absoluta de la carpeta en el equipo donde se ejecuta Vesper" },
+  "mcp_workspace_save": { "message": "Guardar espacio de trabajo" },
+  "mcp_workspace_reset": { "message": "Usar la carpeta predeterminada de Vesper" },
+  "mcp_workspace_loading": { "message": "Cargando espacio de trabajo…" },
+  "mcp_workspace_saving": { "message": "Guardando espacio de trabajo…" },
+  "mcp_workspace_default": { "message": "Se usa la carpeta predeterminada de Vesper." },
+  "mcp_workspace_current": { "message": "Las próximas llamadas del MCP que trabajen con archivos usarán esta carpeta." },
+  "mcp_workspace_saved": { "message": "Guardado. El MCP usará esta carpeta para trabajar con archivos." },
+  "mcp_workspace_invalid": { "message": "Escribe la ruta completa de una carpeta existente en el equipo donde se ejecuta Vesper." },
+  "mcp_workspace_unpaired": { "message": "Vincula Aurora Hub con Vesper Desktop para configurar el espacio de trabajo del MCP." },
+  "mcp_workspace_unsupported": { "message": "Actualiza Vesper Desktop para configurar el espacio de trabajo del MCP desde Aurora Hub." },
+  "mcp_workspace_failed": { "message": "No se pudo acceder al espacio de trabajo del MCP en Vesper Desktop." }
+}

@@ -1,0 +1,53 @@
+.au-breadcrumb-list {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  font-size: 12.5px;
+}
+.au-breadcrumb-item,
+.au-breadcrumb-separator {
+  flex: none;
+}
+
+.au-breadcrumb-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.au-breadcrumb-link {
+  color: var(--aurora-text-dim);
+  text-decoration: none;
+  transition: color var(--aurora-duration-fast) var(--aurora-ease);
+}
+.au-breadcrumb-link:hover {
+  color: var(--aurora-accent);
+  text-decoration: underline;
+}
+
+.au-breadcrumb-page {
+  color: var(--aurora-accent);
+  font-weight: 600;
+}
+
+.au-breadcrumb-separator {
+  display: flex;
+  align-items: center;
+  color: var(--aurora-accent);
+  opacity: .6;
+}
+
+.au-breadcrumb-ellipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aurora-text-dim);
+  font-weight: 700;
+  letter-spacing: .05em;
+}

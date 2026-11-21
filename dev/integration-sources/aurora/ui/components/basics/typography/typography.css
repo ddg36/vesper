@@ -1,0 +1,89 @@
+.au-typo-h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--aurora-text);
+}
+
+.au-typo-h2 {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--aurora-border);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-typo-h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-typo-h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-typo-p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--aurora-text);
+}
+
+.au-typo-blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--aurora-border-strong);
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--aurora-text-dim);
+}
+
+.au-typo-list {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--aurora-text);
+}
+
+.au-typo-code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--aurora-surface-2);
+  color: var(--aurora-accent);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.au-typo-lead {
+  margin: 0;
+  font-size: 15px;
+  color: var(--aurora-text-dim);
+}
+
+.au-typo-large {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-typo-small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--aurora-text-dim);
+}
+
+.au-typo-muted {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--aurora-text-muted);
+}

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { highlight, langOf, tokens } from './highlight.ts';
+import { deleteLines, duplicateLines, indent, lineSpan, moveLines, newline, outdent, position, toggleComment, type Change } from './lines.ts';
+
+const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const src = 'import { h } from "preact";\n/* a\n   b */\nexport function A() {\n  return <div class="x">{`t\n${1}`} 42</div>; // end\n}\n';
+const lines = highlight(src, 'tsx');
+assert.equal(lines.length, src.split('\n').length, 'one html line per line');
+assert.deepEqual(lines.map(plain), src.split('\n'), 'no text lost, none added');
+assert.ok(lines[2].startsWith('<span class="tk-comment">'), 'a block comment reopens on its next line');
+assert.ok(lines[0].includes('tk-keyword') && lines[0].includes('tk-string'));
+assert.ok(lines[4].includes('<span class="tk-tag">&lt;div</span>'), 'a JSX tag');
+assert.ok(lines[4].includes('tk-attr">class<'), 'an attribute');
+assert.ok(highlight('<b>&</b>', 'text')[0] === '&lt;b&gt;&amp;&lt;/b&gt;', 'plain text is escaped');
+for (const lang of ['css', 'json', 'md', 'html'] as const) {
+  const text = { css: '.a:hover { color: #fff; --x: 2px; }\n@media (max-width: 3px) {}', json: '{ "a": [1, true, "s"] }', md: '# T\n- **b** `c` [l](u)', html: '<a href="x"><!-- c --></a>' }[lang];
+  assert.deepEqual(highlight(text, lang).map(plain), text.split('\n'), `${lang}: no text lost`);
+}
+assert.ok(highlight('.a { color: red; }', 'css')[0].includes('tk-attr">color<'), 'a CSS property');
+assert.ok(!highlight('a:hover { }', 'css')[0].includes('tk-attr">a<'), 'a selector is not a property');
+assert.ok(highlight('{ "k": 1 }', 'json')[0].includes('tk-attr">&quot;k&quot;') || highlight('{ "k": 1 }', 'json')[0].includes('tk-attr">"k"'), 'a JSON key');
+assert.equal(langOf('ui/a/B.tsx'), 'tsx');
+assert.equal(langOf('x.weird'), 'text');
+assert.ok(tokens('x'.repeat(5), 'tsx').length >= 1);
+
+const apply = (v: string, c: Change | null) => (c ? v.slice(0, c.from) + c.text + v.slice(c.to) : v);
+const v = 'a\n  b\nc';
+assert.deepEqual(lineSpan(v, 3, 3), [2, 5]);
+assert.equal(apply(v, indent(v, 0, v.length)), '  a\n    b\n  c', 'Tab indents every touched line');
+assert.equal(apply(v, indent(v, 1, 1)), 'a  \n  b\nc', 'Tab with no selection inserts two spaces');
+assert.equal(apply(v, outdent(v, 0, v.length)), 'a\nb\nc', 'Shift+Tab takes one level off');
+const com = toggleComment(v, 0, v.length, 'ts');
+assert.equal(apply(v, com), '// a\n  // b\n// c', 'Ctrl+/ comments');
+assert.equal(apply(apply(v, com), toggleComment(apply(v, com), 0, 20, 'ts')), v, 'and uncomments');
+const css = toggleComment('x: 1;', 0, 0, 'css');
+assert.equal(apply('x: 1;', css), '/* x: 1; */');
+assert.equal(apply('/* x: 1; */', toggleComment('/* x: 1; */', 0, 0, 'css')), 'x: 1;');
+assert.equal(toggleComment('{}', 0, 0, 'json'), null, 'JSON has no comments');
+assert.equal(apply(v, duplicateLines(v, 3, 3)), 'a\n  b\n  b\nc');
+assert.equal(apply(v, deleteLines(v, 3, 3)), 'a\nc');
+assert.equal(apply(v, deleteLines(v, 7, 7)), 'a\n  b', 'deleting the last line');
+assert.equal(apply(v, moveLines(v, 3, 3, -1)), '  b\na\nc');
+assert.equal(apply(v, moveLines(v, 3, 3, 1)), 'a\nc\n  b');
+assert.equal(moveLines(v, 0, 0, -1), null, 'the first line cannot go up');
+const f = '  if (x) {}';
+const nl = newline(f, 10, 10);
+assert.equal(apply(f, nl), '  if (x) {\n    \n  }', 'Enter between braces opens a block');
+assert.equal(nl.start, 15, 'the caret lands inside, indented');
+assert.equal(apply('  x', newline('  x', 3, 3)), '  x\n  ', 'Enter keeps the indent');
+assert.deepEqual(position('ab\ncd', 4), { line: 2, col: 2 });
+assert.ok(!highlight('const f = (n) => n > 1;', 'ts')[0].includes('tk-tag'), 'an arrow or a comparison is not a JSX tag');
+assert.ok(highlight('<Row gap={1} />', 'tsx')[0].includes('<span class="tk-tag">/&gt;</span>'), 'a self-closing end is');

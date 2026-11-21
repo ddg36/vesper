@@ -1,0 +1,132 @@
+/* Aurora Home Control Center ------------------------------------------------- */
+   Quiet shell, strong hierarchy {
+  width:100%; min-width:0; min-height:100%;
+  display:flex; flex-direction:column;
+  background:var(--aurora-bg); color:var(--aurora-text);
+}
+.home-cc-nav .au-icon-tabs .aurora-slider__rail { padding:0;gap:2px; }
+.home-cc-context-button.is-active { border-color:color-mix(in srgb,var(--aurora-accent) 38%,var(--aurora-border));color:var(--aurora-accent);background:color-mix(in srgb,var(--aurora-accent) 5%,transparent); }
+.home-cc-context-status.is-local { border-color:color-mix(in srgb,var(--aurora-success) 28%,var(--aurora-border));color:var(--aurora-success); }
+.home-cc-context-status.is-cloud,.home-cc-context-status.is-external { border-color:color-mix(in srgb,var(--aurora-warning) 28%,var(--aurora-border));color:var(--aurora-warning); }
+
+.home-cc-context-menu {
+  position:fixed;z-index:9998;width:212px;padding:4px;
+  border:1px solid var(--aurora-border);border-radius:8px;background:var(--aurora-bg);
+}
+.home-cc-context-menu button { width:100%;height:32px;padding:0 9px;border:0;border-radius:5px;background:transparent;color:var(--aurora-text-muted);font-size:9px;text-align:left;cursor:pointer; }
+.home-cc-context-menu button:hover { background:var(--aurora-surface-1);color:var(--aurora-text); }
+
+
+.home-cc-instance-chip { max-width:90px;padding:2px 6px;border:1px solid var(--aurora-divider);border-radius:999px;color:var(--aurora-text-dim);font:7px/1.2 var(--aurora-font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.home-filter-row button.is-active { border-bottom-color:var(--aurora-accent);color:var(--aurora-text); }
+.home-reminders-list article.is-done strong { text-decoration:line-through;opacity:.5; }
+.home-launchpad-mark.is-running { border-color:color-mix(in srgb,var(--aurora-success) 35%,var(--aurora-border));color:var(--aurora-success); }
+.home-launchpad-run.is-stop { border-color:color-mix(in srgb,var(--aurora-error) 32%,var(--aurora-border));color:var(--aurora-error); }
+
+@media (max-width:760px) {
+}
+
+@media (max-width:520px) {
+}
+
+@media (max-height:430px) {
+  /* En sidepanels muy bajos el chrome de Home llegaba a consumir casi todo el */
+     alto útil (a 320px dejaba ~66px al módulo y un thumb de apenas unos px).
+     Compactamos sólo el chrome secundario para que el scroller real del módulo
+     siga siendo visible y manejable { display:none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* AI Chat hosted by Home --------------------------------------------------- */
+   One shared runtime stays mounted while switching internal Home modules.
+   No blur { flex:1; display:flex; min-height:0; overflow-y:auto; overflow-x:hidden; }
+.home-ai-chat-module > .llama-view { flex:1; min-height:0; height:100%; }
+.home-capture-module > .capture-view { flex:1; min-height:0; height:100%; }
+
+@media (max-width:900px) {
+}
+@media (max-width:620px) {
+}
+
+/* Agent hosted by Home ------------------------------------------------------ */
+   Goal-first workspace. Static surfaces only: no blur {
+  width:min(1120px,100%);min-height:100%;margin:0 auto;padding:20px 24px 40px;
+  display:flex;flex-direction:column;gap:14px;color:var(--aurora-text);
+}
+.home-agent-header > em.is-planning,.home-agent-header > em.is-execution,.home-agent-header > em.is-verification,.home-agent-header > em.is-attention { color:var(--aurora-accent); }
+.home-agent-header > em.is-result { color:var(--aurora-success); }
+.home-agent-header > em.is-error,.home-agent-header > em.is-cancelled,.home-agent-header > em.is-interrupted { color:var(--aurora-error); }
+.home-agent-kind-row button.is-active { border-color:var(--aurora-border);background:var(--aurora-surface-1);color:var(--aurora-text); }
+.home-agent-kind-row button.is-active { border-color:color-mix(in srgb,var(--aurora-accent) 35%,var(--aurora-border));color:var(--aurora-accent); }
+.home-agent-kind-row button.is-primary { border-color:color-mix(in srgb,var(--aurora-accent) 42%,var(--aurora-border));background:color-mix(in srgb,var(--aurora-accent) 9%,var(--aurora-surface));color:var(--aurora-text); }
+.home-agent-kind-row button.is-stop { border-color:color-mix(in srgb,var(--aurora-error) 35%,var(--aurora-border));color:var(--aurora-error); }
+.home-agent-phase.is-done > span { border-color:color-mix(in srgb,var(--aurora-success) 38%,var(--aurora-border));color:var(--aurora-success); }
+.home-agent-phase.is-active > span { border-color:color-mix(in srgb,var(--aurora-accent) 55%,var(--aurora-border));color:var(--aurora-accent); }
+.home-agent-phase.is-active small { color:var(--aurora-text-muted); }
+.home-agent-activity i.is-tool { background:var(--aurora-accent); }
+.home-agent-activity i.is-error { background:var(--aurora-error); }
+.home-agent-activity i.is-warning { background:var(--aurora-warning); }
+.home-agent-activity i.is-result { background:var(--aurora-success); }
+.home-agent-tool.is-success em { color:var(--aurora-success); }
+.home-agent-tool.is-error em { color:var(--aurora-error); }
+
+@media (max-width:800px) {
+}
+@media (max-width:580px) {
+  .home-agent-kind-row button.is-primary,.home-agent-kind-row button.is-stop { margin-left:auto; }
+}
+.home-cc-toolbar-action.is-danger,.home-cc-context-menu button.is-danger { color:var(--aurora-error); }
+.home-cc-toolbar-action.is-danger:hover { border-color:color-mix(in srgb,var(--aurora-error) 36%,var(--aurora-border));color:var(--aurora-error); }
+
+@media (max-width:620px) {
+}
+.home-cc-activity-item.is-working > .au-icon { color:var(--aurora-accent); }
+.home-cc-activity-item.is-attention > .au-icon { color:var(--aurora-warning); }
+.home-cc-activity-item.is-error > .au-icon { color:var(--aurora-error); }
+
+@media (max-width:620px) {
+}
+.home-cc-live-surface.is-hidden { display:none; }
+.home-cc.is-editing .au-icon-tab { cursor:default; }
+.home-cc-nav-add.is-active { border-color:color-mix(in srgb,var(--aurora-accent) 38%,var(--aurora-border));background:color-mix(in srgb,var(--aurora-accent) 6%,var(--aurora-surface));color:var(--aurora-accent); }
+.home-edit .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+.home-edit-header-actions button.is-primary { border-color:color-mix(in srgb,var(--aurora-accent) 38%,var(--aurora-border));background:color-mix(in srgb,var(--aurora-accent) 7%,var(--aurora-surface));color:var(--aurora-accent); }
+.home-edit-row.is-hidden { opacity:.55; }
+.home-edit-row.is-dragging { opacity:.35;background:var(--aurora-surface); }
+.home-edit-row.is-dragging .home-edit-grip { cursor:grabbing; }
+.home-edit-toggle.is-on { border-color:color-mix(in srgb,var(--aurora-accent) 25%,var(--aurora-border));color:var(--aurora-text-muted); }
+.home-launchpad-capability.is-available .home-launchpad-capability-icon { color:var(--aurora-success); }
+.home-launchpad-capability.is-degraded .home-launchpad-capability-icon { color:var(--aurora-warning); }
+.home-launchpad-origin.is-local { border-color:color-mix(in srgb,var(--aurora-success) 22%,var(--aurora-border));color:var(--aurora-success); }
+.home-launchpad-origin.is-browser { border-color:color-mix(in srgb,var(--aurora-accent) 24%,var(--aurora-border));color:var(--aurora-accent); }
+
+@media (max-width:760px) {
+}
+@media (max-width:520px) {
+}
+
+@media (max-height:430px) {
+  /* Home corto: Search/Reminders/Launchpad/Agent se comportan como documento. */
+     El scrollbar pertenece a toda la vista {
+    height:100%;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+  }
+  .home-cc:not([data-module="ai-chat"]) .home-cc-canvas,
+  .home-cc:not([data-module="ai-chat"]) .home-cc-module-host {
+    flex:0 0 auto;
+    min-height:0;
+    overflow:visible;
+  }
+  .home-cc:not([data-module="ai-chat"]) .home-cc-module-host { scrollbar-gutter:auto; }
+  .home-cc:not([data-module="ai-chat"]) .home-cc-module {
+    flex:0 0 auto;
+    height:auto;
+    min-height:0;
+  }
+}

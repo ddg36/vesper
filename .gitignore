@@ -1,23 +1,72 @@
+# Vesper source repository: app/ + required development and installer sources.
+# Do not commit installed runtimes or release installers; publish those as release assets.
+
+# Local state, private profiles, workspaces and temporary output
+/users/
+/tmp/
 /data/
 /deactivated/
-/crate/target/
-/crate/target-test/
+
+# Documentation is maintained separately. Keep the authoritative build contract.
+/docs/*
+!/docs/ARCHITECTURE.md
+
+# Dependencies, build caches and generated outputs (at any depth)
+target/
 node_modules/
-dev/node_modules/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
 .vite/
-/experiments/scripts/edades
-/experiments/scripts/hola
-/experiments/scripts/juego3d
-/experiments/scripts/juego3d_cuda
-*.zip
 /dev/dist/
-# Releases (commited separately as GitHub releases, not in repo)
 *.AppImage
 *.exe
+*.msi
+*.msix
 *.dmg
-vesper
-vesper.exe
-vesper.dmg
-# AppImage build dir
+/vesper
+/vesper.exe
+/vesper.dmg
 appimage-deb/
 squashfs-root/
+
+# Windows packaging inputs prepared/downloaded by dev/packaging/windows/*.ps1.
+# Keep the scripts, Inno Setup definition, manifests and installer tests in Git.
+/dev/packaging/windows/build-tools/
+/dev/packaging/windows/runtime-*/
+
+# Local credentials, connection state and logs (not example configuration)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.jsonl
+*.log
+*.pid
+*.tmp
+*.bak
+
+# Browser debug captures may contain private conversation data.
+# Vendored sourcemaps are generated artifacts, not build inputs.
+/dev/integration-sources/**/tests/*.out.json
+/dev/integration-sources/**/tests/debug*.json
+/dev/integration-sources/**/*.map
+
+# Editor / indexer state and machine-specific QA output
+.tgrep/
+.agent-claims.json
+/dev/qa/*.json
+.DS_Store
+Thumbs.db

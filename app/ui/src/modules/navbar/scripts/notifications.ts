@@ -1,0 +1,45 @@
+// Open notifications of the user (/api/notifications), live on every device
+// through `notifications_changed` on /api/events. Approvals are not here:
+// the approvals strip answers them.
+import { useEffect, useState } from 'preact/hooks';
+import { api } from '../../../api';
+import { onEvent } from '../../../events';
+import type { Link } from '../../../navigate';
+
+export interface Notification {
+  id: string;
+  level: 'action' | 'problem' | 'info';
+  kind: string;
+  message_key: string;
+  params: Record<string, string | number | null>;
+  fallback_text: string;
+  link: Link | null;
+  occurrences: number;
+  read_at: number | null;
+  updated_at: number;
+}
+
+export function useNotifications() {
+  const [list, setList] = useState<Notification[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const reload = () => api<Notification[]>('/notifications').then(items => {
+    setList(items);
+    setLoaded(true);
+  }, () => {});
+
+  useEffect(() => {
+    reload();
+    return onEvent(event => {
+      if (event.type === 'open' || event.type === 'notifications_changed' || event.type === 'lagged') reload();
+    });
+  }, []);
+
+  const change = (id: string, action: 'read' | 'dismiss') => api(`/notifications/${id}/${action}`, {}).then(reload, reload);
+  return {
+    list,
+    loaded,
+    unread: list.filter(n => !n.read_at).length,
+    read: (id: string) => change(id, 'read'),
+    dismiss: (id: string) => change(id, 'dismiss'),
+  };
+}

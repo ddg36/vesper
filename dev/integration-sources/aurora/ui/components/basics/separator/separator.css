@@ -1,0 +1,14 @@
+.au-separator {
+  flex: none;
+  background: var(--aurora-border);
+}
+
+.au-separator:not(.au-separator-vertical) {
+  height: 1px;
+  width: 100%;
+}
+
+.au-separator-vertical {
+  width: 1px;
+  align-self: stretch;
+}

@@ -1,0 +1,12 @@
+/* Luna: a soft glow of the accent around the black, which breathes on the
+   running one. */
+[data-skin=luna] .vesper-console {
+  border-color: color-mix(in srgb, var(--vesper-text) 10%, transparent);
+  box-shadow: 0 0 22px -8px color-mix(in srgb, var(--vesper-accent) 40%, transparent);
+}
+[data-skin=luna] .vesper-console.is-running { animation: vesper-skin-luna-glow 2.4s ease-in-out infinite; }
+/* Its ANSI: pearly pastels. */
+[data-skin=luna] .vesper-console {
+  --vesper-ansi-1: #f28b9b; --vesper-ansi-2: #a8d8a0; --vesper-ansi-3: #f5d99a; --vesper-ansi-4: #9cc7f2;
+  --vesper-ansi-5: #d3a8f0; --vesper-ansi-6: #95dbd9; --vesper-ansi-7: #eef0f5;
+}

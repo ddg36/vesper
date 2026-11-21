@@ -1,0 +1,40 @@
+/* Nebula: cosmic gradients inside the messages, star dust on their edges
+   and a line of light along the top of every answer. */
+[data-skin=nebula] [data-surface=message] {
+  border-color: color-mix(in srgb, var(--vesper-accent) 18%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--vesper-accent) 14%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, #6a5cff 12%, transparent), transparent 65%),
+    color-mix(in srgb, var(--vesper-surface-1) 85%, transparent);
+}
+[data-skin=nebula] [data-surface=message][data-role=user] { border-color: color-mix(in srgb, var(--vesper-accent) 42%, transparent); }
+[data-skin=nebula] [data-surface=message][data-role=assistant]::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vesper-accent) 80%, #fff), transparent) 0 0 / 200% 100%;
+  pointer-events: none;
+}
+[data-skin=nebula] [data-surface=message][data-live]::before { animation: vesper-skin-nebula-sweep 2.4s linear infinite; }
+[data-skin=nebula] [data-surface=message]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 8% 20%, #ffffff90, transparent),
+    radial-gradient(1px 1px at 92% 72%, #ffffff70, transparent),
+    radial-gradient(1.5px 1.5px at 97% 12%, color-mix(in srgb, var(--vesper-accent) 70%, #fff), transparent),
+    radial-gradient(1px 1px at 4% 88%, #ffffff60, transparent),
+    radial-gradient(1px 1px at 60% 96%, #ffffff50, transparent);
+}
+[data-skin=nebula] [data-surface=composer] {
+  background:
+    radial-gradient(80% 120% at 100% 100%, color-mix(in srgb, #6a5cff 10%, transparent), transparent 60%),
+    radial-gradient(60% 100% at 0% 0%, color-mix(in srgb, var(--vesper-accent) 10%, transparent), transparent 60%);
+}
+@keyframes vesper-skin-nebula-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }

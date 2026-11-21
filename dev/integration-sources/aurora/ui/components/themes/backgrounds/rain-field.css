@@ -1,0 +1,33 @@
+/* Three-layer SVG rain. No canvas, glow, blur, or JavaScript frame loop. */
+.rain-field {
+  --rain-sky-top: var(--aurora-scene-ground);
+  --rain-sky-bottom: color-mix(in srgb, var(--aurora-bg) 82%, var(--aurora-scene-ink-soft));
+  --rain-drop: var(--aurora-scene-ink);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rain-field-stop-top { stop-color: var(--rain-sky-top); }
+.rain-field-stop-bottom { stop-color: var(--rain-sky-bottom); }
+.rain-field-layer { stroke: var(--rain-drop); transform-box: view-box; transform-origin: 0 0; }
+.rain-field-drop { opacity: var(--drop-opacity, .4); stroke-width: var(--drop-width, 1); stroke-linecap: round; }
+.rain-field .layer-far { animation: rain-field-fall 5.8s linear -2.1s infinite; }
+.rain-field .layer-mid { animation: rain-field-fall 4.3s linear -3.1s infinite; }
+.rain-field .layer-near { animation: rain-field-fall 3.2s linear -1.4s infinite; }
+
+html[data-theme-mode="light"] .rain-field,
+.rain-field.is-light { opacity: .72; }
+
+@keyframes rain-field-fall {
+  from { transform: translate3d(0, 0, 0); }
+  35% { transform: translate3d(-40px, 250px, 0); }
+  to { transform: translate3d(-144px, 900px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rain-field-layer { animation: none !important; }
+}

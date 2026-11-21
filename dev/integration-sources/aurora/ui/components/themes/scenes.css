@@ -1,0 +1,55 @@
+/* THEME SCENES — contenedor común para fondos clásicos y Remake. */
+.aurora-scene-host,
+.aurora-scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.aurora-scene-host { overflow: hidden; isolation: isolate; }
+.aurora-scene-canvas { display: block; z-index: 0; }
+.aurora-scene-host > * { z-index: 0 !important; }
+
+/* The selected scene belongs to Aurora as a whole, not just Home. Keep the
+   structural shell transparent in every tab; modules retain their own cards
+   and panels for readable content without blanking the scene behind them. */
+html[data-aurora-active-tab] .aurora-bg-layer {
+  visibility: visible;
+  opacity: 1;
+}
+html[data-aurora-active-tab] .aurora-ui-shell,
+html[data-aurora-active-tab] .aurora-workspace,
+html[data-aurora-active-tab] .aurora-main {
+  background: transparent;
+}
+
+/* La preferencia del SO reduce intensidad, pero no congela Aurora. El apagado
+   total es una decisión explícita mediante data-motion=off. */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-bg-layer *, .aurora-hud-layer * {
+    animation-duration: 8s !important;
+    transition-duration: .01ms !important;
+  }
+}
+html[data-motion="off"] .aurora-bg-layer *,
+html[data-motion="off"] .aurora-bg-layer::before,
+html[data-motion="off"] .aurora-bg-layer::after {
+  animation-play-state: paused !important;
+  transition-duration: 0s !important;
+}
+
+/* Render por software (sin GPU): la escena sigue viva pero cada frame es raster
+   de CPU. Se ralentizan las animaciones CSS (menos repaints/seg) y se quitan
+   filter/backdrop-filter dentro del fondo — son per-píxel, lo más caro sin GPU. */
+html[data-aurora-soft-render="1"] .aurora-bg-layer *,
+html[data-aurora-soft-render="1"] .aurora-bg-layer::before,
+html[data-aurora-soft-render="1"] .aurora-bg-layer::after {
+  animation-duration: 6s !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Las escenas CSS permanecen vivas mientras Aurora sea visible. Chromium ya
+   limita su composición cuando el documento queda oculto; data-motion=off es
+   el único apagado explícito de estas animaciones. */

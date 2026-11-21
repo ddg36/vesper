@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Aurora Runtime</title>
+<script>
+(() => {
+  const current = new URL(location.href);
+  const target = new URL('/ui/', current.origin);
+  target.searchParams.set('tab', 'aurora');
+  target.searchParams.set('auroraSection', 'Runtime');
+  const token = current.searchParams.get('token');
+  if (token) target.searchParams.set('token', token);
+  location.replace(target.href);
+})();
+</script>
+</head>
+<body>
+  <p>Abriendo Aurora Runtime…</p>
+  <noscript>JavaScript es necesario para abrir Aurora Runtime.</noscript>
+</body>
+</html>

@@ -1,0 +1,42 @@
+/* Hand-made CSS inspector. Only the inspector's own layout lives here; all
+   buttons, sliders and controls inherit Vesper basics/theme primitives. */
+.vesper-handmade-css-inspector { min-width: 0; }
+.vesper-handmade-css-subtitle { margin-left: auto; font-size: 11px; color: var(--vesper-text-dim); }
+.vesper-handmade-css-inspector > .vesper-row:first-child > svg { color: var(--vesper-accent); }
+.vesper-handmade-css-target { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-handmade-css-target strong { font: 600 12px var(--vesper-font-mono); overflow-wrap: anywhere; }
+.vesper-handmade-css-target span { color: var(--vesper-text-dim); font: 11px var(--vesper-font-mono); }
+.vesper-handmade-css-fields, .vesper-handmade-css-overview { display: flex; flex-direction: column; gap: 15px; padding-block: 4px; }
+.vesper-handmade-css-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.vesper-handmade-css-value { display: flex; align-items: center; gap: 8px; }
+.vesper-handmade-css-value input[type='color'] { width: 32px; height: 29px; border: 1px solid var(--vesper-border); padding: 2px; border-radius: 7px; cursor: pointer; background: var(--vesper-surface-1); }
+.vesper-handmade-css-value code, .vesper-handmade-css-overview code { color: var(--vesper-text-dim); font: 11px var(--vesper-font-mono); }
+.vesper-handmade-css-range { display: flex; flex-direction: column; gap: 9px; }
+.vesper-handmade-css-range > span { display: flex; justify-content: space-between; font-size: 12px; }
+.vesper-handmade-css-range strong { color: var(--vesper-text-dim); font: 11px var(--vesper-font-mono); }
+.vesper-handmade-css-range input[type='range'] { width: 100%; accent-color: var(--vesper-accent); cursor: pointer; }
+.vesper-handmade-css-overview { padding: 12px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-handmade-css-overview > strong { font-size: 12px; }
+.vesper-handmade-css-overview i { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--vesper-border); }
+.vesper-handmade-css-overview p, .vesper-handmade-css-hint { color: var(--vesper-text-dim); font-size: 11px; line-height: 1.5; margin: 0; }
+.vesper-inspector-demo { display: grid; grid-template-columns: minmax(260px, 330px) minmax(270px, 1fr); gap: 16px; min-width: 0; }
+.vesper-inspector-demo-side, .vesper-inspector-demo-stage { min-width: 0; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); padding: 16px; }
+.vesper-inspector-demo-stage { display: flex; flex-direction: column; gap: 12px; }
+.vesper-inspector-demo-stage > .vesper-row { min-height: 24px; }
+.vesper-inspector-demo-browser { min-height: 300px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #f8f4fb; border-radius: 12px; padding: 24px; color: #52465c; }
+.vesper-inspector-demo-browser button { cursor: pointer; font-weight: 600; transition: filter .12s; }
+.vesper-inspector-demo-browser button:hover { filter: brightness(1.08); }
+.vesper-inspector-demo-browser button:focus-visible { outline: 2px solid #242424; outline-offset: 3px; }
+.vesper-inspector-demo-browser .is-selected { outline: 2px dashed #81ae33; outline-offset: 4px; }
+.vesper-inspector-demo-note { padding: 10px 12px; border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); color: var(--vesper-text-dim); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 740px) { .vesper-inspector-demo { grid-template-columns: minmax(0, 1fr); } }
+/* Compact variant is reused inside the Canvas dock, not the two-column demo. */
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-target { padding: 6px 8px; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-target span { font-size: 10px; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-fields { gap: 9px; padding: 0; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-field { font-size: 11px; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-range { gap: 3px; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-range > span { font-size: 11px; }
+.vesper-handmade-css-inspector.is-compact .vesper-handmade-css-value input[type=color] { width: 25px; height: 25px; }
+.vesper-handmade-css-inspector.is-compact .vesper-slider { min-height: 20px; }
+.vesper-handmade-css-inspector.is-compact > .vesper-row:last-of-type { gap: 4px; }

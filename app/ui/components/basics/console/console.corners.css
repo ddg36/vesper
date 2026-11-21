@@ -1,0 +1,22 @@
+/* Corners: tactical brackets on two corners, almost no rounding, the status
+   in capitals; the running one's brackets lock on. */
+[data-skin=corners] .vesper-console { border-radius: 2px; overflow: visible; border-color: color-mix(in srgb, var(--vesper-text) 7%, transparent); }
+[data-skin=corners] .vesper-console::before,
+[data-skin=corners] .vesper-console::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border: 0 solid color-mix(in srgb, var(--vesper-accent) 70%, transparent);
+}
+[data-skin=corners] .vesper-console::before { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; }
+[data-skin=corners] .vesper-console::after { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+[data-skin=corners] .vesper-console.is-running::before,
+[data-skin=corners] .vesper-console.is-running::after { animation: vesper-skin-corners-lock 1.2s ease-in-out infinite; }
+[data-skin=corners] .vesper-console-status { text-transform: uppercase; letter-spacing: 1px; font-size: 10.5px; }
+/* Its ANSI: a military screen — olive, amber, khaki. */
+[data-skin=corners] .vesper-console {
+  --vesper-ansi-2: #9bbf5a; --vesper-ansi-10: #c2e07e; --vesper-ansi-3: #e0b04a; --vesper-ansi-11: #ffd27a;
+  --vesper-ansi-1: #d9534f; --vesper-ansi-6: #7fa99b; --vesper-ansi-14: #a6cfc0; --vesper-ansi-7: #d6d3c4;
+}

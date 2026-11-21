@@ -1,0 +1,44 @@
+.vesper-lightbox { position: fixed; inset: 0; z-index: var(--vesper-layer-lightbox); display: grid; place-items: center; overflow: hidden;
+  background: color-mix(in srgb, #000 82%, transparent); backdrop-filter: blur(4px); }
+.vesper-lightbox img { max-width: 92vw; max-height: 84vh; object-fit: contain; transition: transform .12s ease-out; user-select: none; touch-action: none; }
+.vesper-lightbox img.is-zoomed { cursor: grab; }
+.vesper-lightbox img.is-zoomed:active { cursor: grabbing; transition: none; }
+.vesper-lightbox-bar { position: absolute; z-index: 4; bottom: var(--vesper-space-4); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px);
+  flex-wrap: wrap; justify-content: center; padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill); background: var(--vesper-surface); }
+.vesper-lightbox-editor { border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-surface); overflow: hidden; }
+.vesper-lightbox-bar.is-inline { position: static; transform: none; max-width: none; border-radius: var(--vesper-radius-md); }
+.vesper-lightbox-gallery-counter { min-width: 3.5em; text-align: center; font-size: var(--vesper-font-sm); color: var(--vesper-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vesper-lightbox-media { width: min(90vw, 1100px); min-height: 120px; max-height: 78vh; display: grid; place-items: center; }
+.vesper-lightbox-media video { max-width: 100%; max-height: 76vh; }
+.vesper-lightbox-media audio { width: min(90vw, 540px); }
+.vesper-lightbox-zoom { min-width: 3.5em; text-align: center; font-size: var(--vesper-font-sm); color: var(--vesper-text-dim); font-variant-numeric: tabular-nums; }
+.vesper-lightbox-copy-status { font-size: var(--vesper-font-sm); color: var(--vesper-text-dim); white-space: nowrap; }
+.vesper-lightbox-compare-original { position: absolute; inset: 0; display: grid; place-items: center; }
+/* A single curtain lives in basics and overlays any image surface. */
+.vesper-compare-curtain { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.vesper-compare-curtain-original { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.vesper-compare-curtain-original > svg { display: block; width: 100%; height: 100%; }
+.vesper-compare-curtain-label { position: absolute; top: 12px; z-index: 2; pointer-events: none;
+  padding: 4px 9px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-surface); color: var(--vesper-text); font-size: var(--vesper-font-sm); }
+.vesper-compare-curtain-label.is-before { left: 12px; }
+.vesper-compare-curtain-label.is-after { right: 12px; }
+.vesper-compare-curtain-divider { position: absolute; top: 0; bottom: 0; width: 32px; transform: translateX(-50%);
+  z-index: 3; pointer-events: auto; touch-action: none; cursor: ew-resize; display: flex; align-items: center; justify-content: center; outline: none; }
+.vesper-compare-curtain-divider::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(50% - 1px);
+  width: 2px; background: var(--vesper-text); box-shadow: 0 0 4px #000; }
+.vesper-compare-curtain-grip { position: relative; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-pill);
+  background: var(--vesper-surface); color: var(--vesper-text); font-size: 14px; line-height: 22px;
+  min-width: 27px; height: 28px; text-align: center; box-shadow: 0 1px 8px #0007; }
+.vesper-compare-curtain-divider:focus-visible .vesper-compare-curtain-grip { outline: 2px solid var(--vesper-accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .vesper-lightbox img { transition: none; } }
+
+/* UI Studio: the same basic curtain is also available without a modal. */
+.vesper-lightbox-demo-comparison { position: relative; width: min(360px, 100%); aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-lightbox-demo-comparison > img, .vesper-lightbox-demo-original > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vesper-lightbox-demo-original { position: absolute; inset: 0; }
+
+/* LightboxImage: the thumbnail in the page. */
+.vesper-lightbox-thumb { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; align-self: flex-start; border-radius: var(--vesper-radius-md); cursor: zoom-in; }
+

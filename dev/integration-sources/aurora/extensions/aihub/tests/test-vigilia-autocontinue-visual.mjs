@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const ui=fs.readFileSync('extensions/aihub/content-scripts/vigilia/puente/steering-isolated.js','utf8');
+const backend=fs.readFileSync('extensions/aihub/background.js','utf8');
+assert.match(ui,/autoTogglePending = true;[\s\S]*continueBtn\.disabled = true;[\s\S]*await postWithAck/);
+assert.match(ui,/payload\.action === 'auto_continue_configure'\) \{[\s\S]*?paintAutoContinue\(\);[\s\S]*?paint\(queued \? \(queuedCompact \? 'queued_compact' : 'queued'\) : 'idle'\)/,'AutoContinue ACK must clear the stuck Enviando HUD');
+assert.match(ui,/if \(enabling\) \{ autoContinue = true; paintAutoContinue\(\); \}/);
+assert.match(ui,/if \(!data\.ok \|\| autoTogglePending \|\| epoch !== autoStatusEpoch\) return;/);
+assert.match(backend,/enabled: false, prompt:[\s\S]*pending: null/);
+assert.match(backend,/if \(!config\) return null;/);
+console.log('AUTOCONTINUE_VISUAL_STATE_OK');

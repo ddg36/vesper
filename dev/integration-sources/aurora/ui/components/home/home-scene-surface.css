@@ -1,0 +1,5 @@
+/* Home is the only Aurora workspace that intentionally exposes the selected */
+   global scene. These are structural surfaces, so the scene remains visible
+   behind the content without adding blur, overlays, shadows {
+  background: transparent;
+}

@@ -1,0 +1,14 @@
+/* Productivity tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-prod { padding: var(--vesper-space-4); max-width: 1200px; margin: 0 auto; height: 100%; overflow-y: auto; }
+.vesper-prod-column { min-width: 0; padding: var(--vesper-space-2); border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-prod-task-title { overflow-wrap: anywhere; min-width: 0; }
+.vesper-prod-left svg { transform: rotate(-90deg); }
+.vesper-prod-right svg { transform: rotate(-90deg); }
+.vesper-prod-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 55vh; overflow-y: auto; font-size: var(--vesper-font-sm); }
+.vesper-prod-selection { margin: 0; padding-left: var(--vesper-space-2); border-left: 2px solid var(--vesper-accent); color: var(--vesper-text-muted); }
+.vesper-prod-reader { width: min(860px, 94vw); }
+@media (max-width: 700px) {
+  .vesper-prod { width: 100%; padding: var(--vesper-space-2); box-sizing: border-box; }
+  .vesper-prod-reader { width: calc(100vw - 24px); max-height: 80dvh; }
+  .vesper-prod-column { min-width: 0; }
+}

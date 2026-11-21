@@ -1,0 +1,20 @@
+/* Circuit: an energy bar down the left edge, a lit prompt; the running one
+   flickers. */
+[data-skin=circuit] .vesper-console { border-radius: 4px; border-color: color-mix(in srgb, var(--vesper-accent) 25%, transparent); }
+[data-skin=circuit] .vesper-console::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--vesper-accent), color-mix(in srgb, var(--vesper-accent) 10%, transparent));
+}
+[data-skin=circuit] .vesper-console-prompt { text-shadow: 0 0 6px var(--vesper-accent); }
+[data-skin=circuit] .vesper-console.is-running { border-color: var(--vesper-accent); animation: vesper-skin-circuit-flicker 3s linear infinite; }
+/* Its ANSI: electric blues and cyans, a neon green. */
+[data-skin=circuit] .vesper-console {
+  --vesper-ansi-4: #2f9bff; --vesper-ansi-12: #6fc3ff; --vesper-ansi-6: #00e5ff; --vesper-ansi-14: #6ff5ff;
+  --vesper-ansi-2: #3dff9a; --vesper-ansi-10: #8affc4; --vesper-ansi-5: #b36bff; --vesper-ansi-13: #d6a6ff;
+}

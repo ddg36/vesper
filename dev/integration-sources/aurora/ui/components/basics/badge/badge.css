@@ -1,0 +1,48 @@
+.au-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--aurora-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.au-badge .au-icon {
+  flex: none;
+}
+
+.au-badge-default {
+  border-color: color-mix(in srgb, var(--aurora-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--aurora-accent) 16%, transparent);
+  color: var(--aurora-accent);
+}
+
+.au-badge-secondary {
+  border-color: var(--aurora-border);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text-muted);
+}
+
+.au-badge-destructive {
+  border-color: color-mix(in srgb, var(--aurora-error) 40%, transparent);
+  background: color-mix(in srgb, var(--aurora-error) 16%, transparent);
+  color: var(--aurora-error);
+}
+
+.au-badge-outline {
+  border-color: var(--aurora-border);
+  background: transparent;
+  color: var(--aurora-text);
+}
+
+/* Colores custom -- mismo mecanismo que "bg-blue-50 text-blue-700" de la
+   referencia, pero mezclado con la superficie oscura de Aurora en vez de
+   un tono claro fijo (light-mode-only no tendría sentido acá). */
+.au-badge-blue { border-color: transparent; background: color-mix(in srgb, #60a5fa 18%, var(--aurora-surface-1)); color: #93c5fd; }
+.au-badge-green { border-color: transparent; background: color-mix(in srgb, #4ade80 18%, var(--aurora-surface-1)); color: #86efac; }
+.au-badge-sky { border-color: transparent; background: color-mix(in srgb, #38bdf8 18%, var(--aurora-surface-1)); color: #7dd3fc; }
+.au-badge-purple { border-color: transparent; background: color-mix(in srgb, #c084fc 18%, var(--aurora-surface-1)); color: #d8b4fe; }
+.au-badge-red { border-color: transparent; background: color-mix(in srgb, #f87171 18%, var(--aurora-surface-1)); color: #fca5a5; }

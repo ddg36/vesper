@@ -1,0 +1,159 @@
+.vesper-textarea {
+ width: 100%;
+ padding: 8px 10px;
+ border: 1px solid var(--vesper-border);
+ border-radius: var(--vesper-radius-sm);
+ background: var(--vesper-reading-surface);
+ color: var(--vesper-text);
+ font-size: 13px;
+ font-family: inherit;
+ resize: vertical;
+ transition: border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-textarea::placeholder { color: var(--vesper-text-muted); }
+.vesper-textarea:focus { outline: none; border-color: var(--vesper-accent); }
+.vesper-textarea:disabled { opacity: 0.45; cursor: not-allowed; resize: none; }
+.vesper-textarea[aria-invalid="true"] { border-color: var(--vesper-error); }
+.vesper-textarea.is-auto { resize: none; overflow-y: hidden; }
+.vesper-textarea.is-terminal {
+ border-color: color-mix(in srgb, var(--vesper-warning) 60%, var(--vesper-border));
+ background: color-mix(in srgb, var(--vesper-warning) 7%, var(--vesper-bg));
+ font-family: var(--vesper-font-mono);
+ caret-color: var(--vesper-warning);
+}
+.vesper-textarea.is-terminal:focus { border-color: var(--vesper-warning); }
+.vesper-textarea.is-ghost { padding: 2px 4px; border-color: transparent; background: none; resize: none; }
+.vesper-textarea.is-ghost:focus { border-color: transparent; background: var(--vesper-surface-hover); }
+.vesper-textarea.is-caption { padding: 2px 0; border-color: transparent; background: none; resize: none; color: var(--vesper-text-dim); font-size:.9em; }
+.vesper-textarea.is-caption:focus { border-color: transparent; }
+
+/* grid: a text whiteboard (the drawing block's dot grid): monospace, cells in line,
+   exactly `cols` wide; wider than its room, its parent scrolls.
+   The dots are guides, not content: a background, one dot per cell (a character
+   wide, a line tall). The grid stores spaces; DotGrid.tsx converts them to
+   visible markers only when copying text, never when editing or saving. */
+.vesper-textarea.is-grid {
+  --vesper-grid-dot: color-mix(in srgb, var(--vesper-text-muted) 40%, transparent);
+  box-sizing: content-box;
+  width: calc(var(--grid-cols, 48) * 1ch);
+  height: calc(var(--grid-rows, 24) * 1.15em);
+  flex: none;
+  align-self: flex-start;
+  border-style: dashed;
+  /* Line height near the glyph's: box lines (│ ┌ ┘) meet across rows. */
+  /* Keep box-drawing glyphs and cell advances in the same font. */
+  font: 14px/1.15 Consolas, "Courier New", monospace;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
+  background-image: radial-gradient(circle, var(--vesper-grid-dot) 1px, transparent 1.4px);
+  background-size: 1ch 1.15em;
+  background-origin: content-box;
+  background-clip: content-box;
+}
+/* A grid being drawn on with the mouse (a tool other than typing): no caret. */
+.vesper-textarea.is-grid.is-drawing { cursor: crosshair; caret-color: transparent; touch-action: none; }
+
+/* wrapper que contiene textarea + attachments (composer) */
+.vesper-textarea-wrapper {
+ position: relative;
+ width: 100%;
+ display: flex;
+ flex-direction: column;
+ border-radius: var(--vesper-radius-md);
+ transition: border-color var(--vesper-duration-fast) var(--vesper-ease), box-shadow var(--vesper-duration-fast) var(--vesper-ease), background var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-textarea-wrapper.is-composer,
+.vesper-textarea-wrapper.is-chat,
+.vesper-textarea-wrapper.is-with-images {
+ border: 1px solid var(--vesper-border);
+ background: var(--vesper-reading-surface);
+ overflow: hidden;
+}
+.vesper-textarea-wrapper.is-composer-filled {
+ border: 1px solid var(--vesper-border);
+ background: var(--vesper-reading-surface);
+ overflow: hidden;
+}
+.vesper-textarea-wrapper.is-composer:focus-within,
+.vesper-textarea-wrapper.is-chat:focus-within,
+.vesper-textarea-wrapper.is-with-images:focus-within,
+.vesper-textarea-wrapper.is-composer-filled:focus-within {
+ border-color: var(--vesper-accent);
+ box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 18%, transparent);
+}
+.vesper-textarea-wrapper.is-composer.vesper-textarea,
+.vesper-textarea-wrapper.is-chat.vesper-textarea,
+.vesper-textarea-wrapper.is-with-images.vesper-textarea,
+.vesper-textarea-wrapper.is-composer-filled.vesper-textarea {
+ border: 0; border-radius: 0; background: transparent; box-shadow: none;
+ padding: 10px 12px; resize: none;
+}
+
+/* inline rich editor — el texto editable */
+.vesper-inline-editor.vesper-textarea {
+ min-height: 40px;
+ padding: 10px 12px;
+ border: 1px solid var(--vesper-border);
+ border-radius: var(--vesper-radius-md);
+ background: var(--vesper-reading-surface);
+ outline: none;
+ white-space: pre-wrap;
+ word-break: break-word;
+ line-height: 1.6;
+}
+.vesper-inline-editor.vesper-textarea:focus {
+ border-color: var(--vesper-accent);
+ box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 18%, transparent);
+}
+.vesper-inline-editor[data-has-content="false"]:empty::before {
+ content: attr(data-placeholder);
+ color: var(--vesper-text-muted);
+ pointer-events: none;
+}
+
+/* wrapper inline */
+.vesper-textarea-wrapper.is-inline {
+ position: relative;
+}
+.vesper-textarea-wrapper.is-inline.is-dragging .vesper-inline-editor {
+ border-color: var(--vesper-accent);
+ background: color-mix(in srgb, var(--vesper-accent) 6%, var(--vesper-surface));
+}
+
+/* attachments tray — solo contenedor, los chips vienen de image.css */
+.vesper-textarea-attachments {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+ padding: 6px 8px 8px;
+ border-top: 1px solid var(--vesper-border);
+ background: var(--vesper-surface-1);
+}
+
+/* drop hints */
+.vesper-textarea-drop-hint {
+ position: absolute;
+ inset: 0;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ background: color-mix(in srgb, var(--vesper-surface) 88%, transparent);
+ backdrop-filter: blur(2px);
+ border: 1.5px dashed var(--vesper-accent);
+ border-radius: inherit;
+ pointer-events: none;
+ z-index: 2;
+}
+.vesper-textarea-drop-hint span {
+ font-size: 12px;
+ font-weight: 500;
+ color: var(--vesper-accent);
+ background: var(--vesper-surface);
+ padding: 4px 10px;
+ border-radius: 9999px;
+ border: 1px solid var(--vesper-border);
+}
+.vesper-textarea-drop-hint.is-inline-hint {
+ background: color-mix(in srgb, var(--vesper-accent) 10%, transparent);
+}

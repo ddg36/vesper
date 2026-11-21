@@ -1,0 +1,50 @@
+/* Particle field: layered dust/bokeh, tinted only by Aurora tokens.
+   CSS transforms move three groups; there is no canvas, blur, or render loop. */
+.particles-field {
+  --particles-night: var(--aurora-scene-ground);
+  --particles-sky: color-mix(in srgb, var(--aurora-bg) 90%, var(--aurora-scene-ink));
+  --particles-node: var(--aurora-scene-ink);
+  --particles-soft: var(--aurora-scene-ink-soft);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.particles-field-stop-top { stop-color: var(--particles-night); }
+.particles-field-stop-bottom { stop-color: var(--particles-sky); }
+.particles-field-stop-atmosphere { stop-color: var(--particles-soft); }
+.particles-field-stop-bokeh { stop-color: var(--particles-soft); }
+.particles-field-atmosphere { opacity: .42; }
+.particles-field-cluster { transform-box: fill-box; transform-origin: center; }
+.particles-field-bokeh circle { opacity: var(--particle-opacity, .12); }
+.particles-field-specks { fill: var(--particles-node); }
+.particles-field-specks circle { opacity: var(--particle-opacity, .55); }
+
+.cluster-a { animation: particles-field-drift-a 25s ease-in-out infinite alternate; }
+.cluster-b { animation: particles-field-drift-b 31s ease-in-out -9s infinite alternate; }
+.cluster-c { animation: particles-field-drift-c 28s ease-in-out -16s infinite alternate; }
+
+html[data-theme-mode="light"] .particles-field,
+.particles-field.is-light {
+  opacity: .66;
+}
+
+@keyframes particles-field-drift-a {
+  0% { transform: translate3d(-1.5%, 1%, 0); }
+  100% { transform: translate3d(1.5%, -1.2%, 0); }
+}
+@keyframes particles-field-drift-b {
+  0% { transform: translate3d(1.1%, -1.4%, 0); }
+  100% { transform: translate3d(-1.8%, 1.3%, 0); }
+}
+@keyframes particles-field-drift-c {
+  0% { transform: translate3d(-.8%, -1%, 0); }
+  100% { transform: translate3d(1.2%, 1.6%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .particles-field-cluster { animation: none; }
+}

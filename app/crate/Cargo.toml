@@ -1,0 +1,74 @@
+[package]
+name = "vesper"
+version = "0.7.0"
+edition = "2021"
+description = "vesper - local AI workspace, Rust backend"
+
+[features]
+default = []
+# The Windows desktop app: a native window (Tauri -> WebView2, the engine
+# Windows already ships, as the AppImage uses the system's WebKitGTK) around
+# the backend this same process serves, with the built UI and Pi's extension
+# baked into the executable. One .exe, nothing beside it. Windows only.
+desktop = ["dep:tauri", "dep:tauri-plugin-single-instance", "dep:include_dir"]
+# rodio + ALSA: the music tab and audio engine
+music = ["dep:rodio"]
+
+[dependencies]
+portable-pty = "0.9"
+tokio = { version = "1.38", features = ["full"] }
+# The WebSocket client of the phone → PC bridge (api/pc.rs); axum already carries this version.
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+axum = { version = "0.7", features = ["ws", "json", "multipart"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "stream"] }
+futures = "0.3"
+flate2 = "1"
+futures-util = "0.3"
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "fs"] }
+rodio = { version = "0.17", features = ["symphonia-all"], optional = true }
+regex = "1.10"
+chrono = { version = "0.4", features = ["serde"] }
+anyhow = "1.0"
+candle-core = "0.11.1"
+candle-nn = "0.11.1"
+candle-transformers = "0.11.1"
+msedge-tts = { version = "=0.4.1", default-features = false, features = ["tokio-runtime"] }
+hound = "3.5"
+tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
+async-trait = "0.1"
+thiserror = "2.0"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+dashmap = "6.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros", "json"] }
+sha2 = "0.10"
+hmac = "0.12"
+argon2 = "0.5"
+sysinfo = { version = "0.37", default-features = false, features = ["system", "component"] }
+lofty = "0.25.4"
+base64 = "0.22"
+# The desktop window (feature `desktop`): Tauri on Windows uses WebView2.
+tauri = { version = "2", features = ["tray-icon"], optional = true }
+tauri-plugin-single-instance = { version = "2", optional = true }
+# The UI and Pi's extension baked into the .exe (feature `desktop`).
+include_dir = { version = "0.7", optional = true }
+
+# reqwest's default TLS is OpenSSL, which Android does not have: there it carries its own (rustls).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+reqwest = { version = "0.12", default-features = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2", "charset"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+# Tauri's build script (feature `desktop`): generates the app context and the
+# Windows resources. Windows only, so Linux / macOS / Android builds, and the
+# AppImage, never pull it.
+[target.'cfg(target_os = "windows")'.build-dependencies]
+tauri-build = { version = "2" }

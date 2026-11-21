@@ -1,0 +1,117 @@
+.au-alert-demo-replay {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.au-alert-demo-replay:hover {
+  background: var(--aurora-surface-hover);
+  color: var(--aurora-text);
+}
+.au-alert-demo-replay:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+.au-alert-demo-empty {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--aurora-text-dim);
+  font-size: 12.5px;
+  font-style: italic;
+}
+
+.au-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--aurora-border);
+  border-left: 3px solid var(--aurora-text-dim);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-surface-1);
+  color: var(--aurora-text);
+  font-size: 13px;
+  animation: fadeIn var(--aurora-duration) var(--aurora-ease);
+}
+.au-alert-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--aurora-text-dim);
+}
+.au-alert-dismiss {
+  flex: none;
+  align-self: flex-start;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text-dim);
+  cursor: pointer;
+}
+.au-alert-dismiss:hover {
+  background: var(--aurora-surface-hover);
+  color: var(--aurora-text);
+}
+
+/* Ícono con entrada "pop" + pulso sutil en warn/err (llama la atención sin
+   ser molesto) -- idea tomada del draft aurora-turn-pill.json, adaptada:
+   ahí el ícono cambia de forma según fase, acá solo respira según el tono.
+   Gateado por prefers-reduced-motion como hacía ese draft. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes auAlertIconPop {
+    0% { transform: scale(.5); opacity: 0; }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .au-alert-icon {
+    animation: auAlertIconPop 320ms var(--aurora-ease) 80ms backwards;
+  }
+  @keyframes auAlertIconPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+  }
+  .au-alert-warn .au-alert-icon,
+  .au-alert-err .au-alert-icon {
+    animation: auAlertIconPop 320ms var(--aurora-ease) 80ms backwards,
+               auAlertIconPulse 1.6s ease-in-out 400ms infinite;
+  }
+}
+.au-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+.au-alert-title {
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+.au-alert-description {
+  margin-top: 2px;
+  color: var(--aurora-text-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.au-alert-ok {
+  border-left-color: var(--aurora-success);
+  background: color-mix(in srgb, var(--aurora-success) 8%, var(--aurora-surface-1));
+}
+.au-alert-ok .au-alert-icon { color: var(--aurora-success); }
+
+.au-alert-warn {
+  border-left-color: var(--aurora-warning);
+  background: color-mix(in srgb, var(--aurora-warning) 8%, var(--aurora-surface-1));
+}
+.au-alert-warn .au-alert-icon { color: var(--aurora-warning); }
+
+.au-alert-err {
+  border-left-color: var(--aurora-error);
+  background: color-mix(in srgb, var(--aurora-error) 8%, var(--aurora-surface-1));
+}
+.au-alert-err .au-alert-icon { color: var(--aurora-error); }

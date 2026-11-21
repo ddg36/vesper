@@ -1,0 +1,211 @@
+.au-syntax-editor {
+  --au-code-plain: #e6edf3;
+  --au-code-comment: #8b949e;
+  --au-code-keyword: #ff7ab2;
+  --au-code-literal: #ff9b8f;
+  --au-code-string: #8fd694;
+  --au-code-number: #f6c177;
+  --au-code-function: #82cfff;
+  --au-code-tag: #ff8a9b;
+  --au-code-attribute: #f6c177;
+  --au-code-selector: #c4a7ff;
+  --au-code-property: #82cfff;
+  --au-code-value: #8fd694;
+  --au-code-operator: #d7c7ff;
+  --au-code-punctuation: #c9d1d9;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--aurora-bg, #0b0b0f) 88%, #000);
+  color: var(--au-code-plain);
+  font-family: var(--aurora-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.au-syntax-editor-layers {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  /* Overlay de PINTURA, no de interacción. El textarea real vive debajo
+     (transparente) y es quien recibe teclado, clics, selección y caret.
+     Sin `pointer-events:none`, esta capa se traga el mouse y el editor se
+     siente "bloqueado": no podés clickear posiciones, ni seleccionar, ni
+     arrastrar el splitter sobre la zona del editor. */
+  pointer-events: none;
+}
+.au-syntax-editor.has-gutter .au-syntax-editor-layers {
+  left: 40px;
+}
+.au-syntax-gutter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 40px;
+  padding: 14px 8px 14px 0;
+  text-align: right;
+  overflow: hidden;
+  user-select: none;
+  z-index: 3;
+  font: inherit;
+  line-height: inherit;
+  color: color-mix(in srgb, var(--aurora-text-muted, #6b6b76) 90%, transparent);
+  background: color-mix(in srgb, var(--aurora-surface, #101018) 40%, var(--aurora-bg, #0b0b0f));
+  border-right: 1px solid color-mix(in srgb, var(--aurora-border, #2a2a33) 70%, transparent);
+}
+.au-syntax-gutter span { display: block; }
+
+.au-syntax-editor-highlight,
+.au-syntax-editor-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  tab-size: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.au-syntax-editor-highlight {
+  /* Encima del textarea: algunos skins aplican un background-color !important
+     al control y oscurecían toda la sintaxis, especialmente en Gothic. */
+  z-index: 2;
+  pointer-events: none;
+  opacity: 1 !important;
+  color: var(--au-code-plain);
+  background: transparent !important;
+  -webkit-text-fill-color: currentColor;
+  scrollbar-width: none;
+}
+.au-syntax-editor-highlight code,
+.au-syntax-editor-highlight .au-syntax-token {
+  background: transparent !important;
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor !important;
+}
+.au-syntax-editor-highlight::-webkit-scrollbar { display: none; }
+
+.au-syntax-editor-input {
+  z-index: 1;
+  /* .au-syntax-editor-layers pone pointer-events:none para que el <pre> de
+     highlight no se trague el mouse (ver comentario arriba). Esa propiedad
+     se HEREDA -- sin reafirmarla acá, el textarea real quedaba también sin
+     recibir clicks ni teclado: el editor se sentía completamente tieso. */
+  pointer-events: auto;
+  resize: none;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  caret-color: var(--aurora-text, #f3f4f6);
+}
+/* Especificidad deliberadamente mayor que los skins temáticos globales que
+   aplican background !important a textarea. */
+html .au-syntax-editor[data-language] .au-syntax-editor-input {
+  border-color: transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.au-syntax-editor-input::placeholder {
+  color: var(--aurora-text-dim, #8f929e);
+  -webkit-text-fill-color: var(--aurora-text-dim, #8f929e);
+}
+.au-syntax-editor-input::selection {
+  background: color-mix(in srgb, var(--aurora-accent, #7c9dff) 34%, transparent);
+}
+.au-syntax-editor:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aurora-accent, #7c9dff) 46%, transparent);
+}
+.au-syntax-editor.is-wrap .au-syntax-editor-highlight,
+.au-syntax-editor.is-wrap .au-syntax-editor-input {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.au-syntax-editor.is-wrap .au-syntax-editor-input { overflow-x: hidden; }
+
+.au-syntax-editor-highlight .au-syntax-plain { color: var(--au-code-plain); }
+.au-syntax-editor-highlight .au-syntax-comment { color: var(--au-code-comment); font-style: italic; }
+.au-syntax-editor-highlight .au-syntax-keyword { color: var(--au-code-keyword); font-weight: 600; }
+.au-syntax-editor-highlight .au-syntax-literal { color: var(--au-code-literal); }
+.au-syntax-editor-highlight .au-syntax-string { color: var(--au-code-string); }
+.au-syntax-editor-highlight .au-syntax-number { color: var(--au-code-number); }
+.au-syntax-editor-highlight .au-syntax-function { color: var(--au-code-function); }
+.au-syntax-editor-highlight .au-syntax-tag { color: var(--au-code-tag); }
+.au-syntax-editor-highlight .au-syntax-attribute { color: var(--au-code-attribute); }
+.au-syntax-editor-highlight .au-syntax-selector { color: var(--au-code-selector); }
+.au-syntax-editor-highlight .au-syntax-property { color: var(--au-code-property); }
+.au-syntax-editor-highlight .au-syntax-value { color: var(--au-code-value); }
+.au-syntax-editor-highlight .au-syntax-operator { color: var(--au-code-operator); }
+.au-syntax-editor-highlight .au-syntax-punctuation { color: var(--au-code-punctuation); }
+
+html[data-theme-mode="light"] .au-syntax-editor {
+  --au-code-plain: #1f2328;
+  --au-code-comment: #57606a;
+  --au-code-keyword: #7a2dbb;
+  --au-code-literal: #b42318;
+  --au-code-string: #247a3d;
+  --au-code-number: #925500;
+  --au-code-function: #075fa8;
+  --au-code-tag: #b4234d;
+  --au-code-attribute: #8a4f00;
+  --au-code-selector: #6f42c1;
+  --au-code-property: #075fa8;
+  --au-code-value: #247a3d;
+  --au-code-operator: #6f42c1;
+  --au-code-punctuation: #4b5563;
+  background: color-mix(in srgb, var(--aurora-bg, #fff) 95%, #d8dee9);
+}
+
+html[data-theme-mode="dark"] .au-syntax-editor-input {
+  caret-color: #f2f4f7;
+}
+
+html[data-theme-mode="light"] .au-syntax-editor-input {
+  caret-color: #171923;
+}
+
+/* Un Lab abierto directamente todavía no recibió el snapshot del host. En ese
+   caso se respeta el esquema del navegador hasta que Aurora envíe el atributo. */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme-mode]) .au-syntax-editor {
+    --au-code-plain: #1f2328;
+    --au-code-comment: #57606a;
+    --au-code-keyword: #7a2dbb;
+    --au-code-literal: #b42318;
+    --au-code-string: #247a3d;
+    --au-code-number: #925500;
+    --au-code-function: #075fa8;
+    --au-code-tag: #b4234d;
+    --au-code-attribute: #8a4f00;
+    --au-code-selector: #6f42c1;
+    --au-code-property: #075fa8;
+    --au-code-value: #247a3d;
+    --au-code-operator: #6f42c1;
+    --au-code-punctuation: #4b5563;
+  }
+}
+
+@media (max-width: 520px) {
+  .au-syntax-editor { font-size: 11px; }
+  .au-syntax-editor-highlight,
+  .au-syntax-editor-input { padding: 10px; }
+}

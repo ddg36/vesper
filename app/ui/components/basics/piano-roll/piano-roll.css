@@ -1,0 +1,85 @@
+.vesper-piano-roll {
+  display: flex;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  overflow: hidden;
+  max-height: 420px;
+}
+
+.vesper-piano-roll-keys {
+  flex: 0 0 46px;
+  border-right: 1px solid var(--vesper-border);
+  background: var(--vesper-surface-2);
+  overflow: hidden;
+}
+
+.vesper-piano-roll-key {
+  box-sizing: border-box;
+  border-bottom: 1px solid rgb(from var(--vesper-border) r g b / 0.4);
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 0 0 4px;
+  opacity: 0.75;
+}
+
+.vesper-piano-roll-key.is-black {
+  background: rgb(from var(--vesper-bg) r g b / 0.75);
+  opacity: 0.45;
+}
+
+.vesper-piano-roll-grid {
+  flex: 1 1 auto;
+  overflow: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.vesper-piano-roll-canvas {
+  position: relative;
+}
+
+.vesper-piano-roll-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.vesper-piano-roll-lane.is-black {
+  background: rgb(from var(--vesper-surface-2) r g b / 0.95);
+}
+
+.vesper-piano-roll-lane.is-octave {
+  border-top: 1px solid rgb(from var(--vesper-border) r g b / 0.9);
+}
+
+.vesper-piano-roll-beat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(from var(--vesper-border) r g b / 0.35);
+  pointer-events: none;
+}
+
+.vesper-piano-roll-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(from var(--vesper-border) r g b / 0.9);
+  pointer-events: none;
+}
+
+.vesper-piano-roll-note {
+  position: absolute;
+  background: var(--vesper-accent);
+  border-radius: 2px;
+  cursor: grab;
+  box-shadow: inset -3px 0 0 rgb(from var(--vesper-bg) r g b / 0.35);
+}
+
+.vesper-piano-roll-note.is-picked {
+  outline: 1px solid var(--vesper-text, #fff);
+  outline-offset: 1px;
+}

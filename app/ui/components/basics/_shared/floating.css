@@ -1,0 +1,64 @@
+/* _shared/floating.css - Protección global para cualquier panel que flota
+ * Evita el bug clásico: ancestor con overflow:auto/hidden recorta un dropdown
+ * por más z-index que tenga (z-index no escapa de overflow clip).
+ *
+ * Todos los flotantes deben usar Portal + FloatingPanel (position:fixed)
+ * Esta hoja asegura overflow visible y z-index correcto incluso en fallback.
+ */
+.vesper-menubar,
+.vesper-menubar-menu,
+.vesper-dropdown-menu,
+.vesper-context-menu,
+.vesper-context-menu-trigger,
+.vesper-hover-card-root,
+.vesper-hover-card-trigger,
+.vesper-tooltip-root,
+.vesper-tooltip-trigger,
+.vesper-navigation-menu,
+.vesper-navigation-menu-item,
+.vesper-note-bar,
+.vesper-floating-anchor {
+ overflow: visible!important;
+}
+
+/* Row scroll horizontal -> fuerza overflow-y:auto aunque pongas visible.
+ Solo el portal lo salva, pero al menos no creamos stacking context extra */
+.vesper-note-bar {
+ overflow-x: auto;
+ overflow-y: visible!important;
+}
+
+/* Cualquier contenido flotante */
+.vesper-dropdown-menu-content,
+.vesper-menubar-content,
+.vesper-context-menu-content,
+.vesper-hover-card-content,
+.vesper-tooltip-content,
+.vesper-navigation-menu-content,
+.vesper-flyout-content,
+.vesper-popover-content,
+.vesper-select-content,
+.vesper-floating-panel {
+ z-index: var(--vesper-layer-popup);
+}
+
+/* Fallback portal=false mantiene absolute */
+.vesper-dropdown-menu-content[data-floating="false"],
+.vesper-menubar-content[data-floating="false"],
+.vesper-context-menu-content[data-floating="false"],
+.vesper-hover-card-content[data-floating="false"],
+.vesper-tooltip-content[data-floating="false"],
+.vesper-navigation-menu-content[data-floating="false"] {
+ position: absolute;
+ z-index: var(--vesper-layer-popup);
+}
+
+/* Cuando está portado FloatingPanel pone position:fixed inline */
+.vesper-dropdown-menu-content:not([data-floating="false"]),
+.vesper-menubar-content:not([data-floating="false"]),
+.vesper-context-menu-content:not([data-floating="false"]),
+.vesper-hover-card-content:not([data-floating="false"]),
+.vesper-tooltip-content:not([data-floating="false"]),
+.vesper-navigation-menu-content:not([data-floating="false"]) {
+ z-index: var(--vesper-layer-popup);
+}

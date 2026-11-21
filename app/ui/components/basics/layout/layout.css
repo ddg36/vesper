@@ -1,0 +1,179 @@
+.vesper-stack { display: flex; flex-direction: column; min-width: 0; }
+.vesper-row { display: flex; flex-direction: row; min-width: 0; }
+.vesper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--vesper-grid-min, 200px), 100%), 1fr)); }
+.vesper-spacer { flex: 1; }
+
+.vesper-wrap { flex-wrap: wrap; }
+.vesper-grow { flex: 1 1 0; min-width: 0; min-height: 0; }
+.vesper-scroll-x { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.vesper-scroll-x::-webkit-scrollbar { display: none; }
+.vesper-scroll-x > * { flex-shrink: 0; }
+.vesper-scroll-y { overflow-y: auto; min-height: 0; }
+
+
+/* A scrollable region owns its wheel/touch momentum even when it reaches
+   either edge. Never chain a nested panel's scroll into the surrounding
+   workspace or the document. Applies to both horizontal and vertical axes. */
+:is(.vesper-scroll-x, .vesper-scroll-y, .vesper-overflow-scroll, .vesper-overflow-scroll-x, .vesper-overflow-scroll-y) {
+  overscroll-behavior: contain;
+}
+
+/* Reusable two-pane workspace: container width, NOT viewport width.
+   A 590px split-view is treated like a compact workspace even on a 3440px
+   monitor. Keep both panes mounted so inputs, jobs and media are retained. */
+.vesper-adaptive-workspace {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container: vesper-adaptive-workspace / inline-size;
+}
+.vesper-adaptive-footer { flex: none; min-width: 0; width: 100%; }
+.vesper-adaptive-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: row;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.vesper-adaptive-body > .vesper-adaptive-sidebar { flex: 0 0 auto; min-height: 0; }
+.vesper-adaptive-body > .vesper-adaptive-content { flex: 1 1 0; min-width: 0; min-height: 0; }
+.vesper-adaptive-toolbar { display: none; }
+@container vesper-adaptive-workspace (max-width: 760px) {
+  .vesper-adaptive-toolbar {
+    display: flex;
+    flex: none;
+    gap: var(--vesper-space-1);
+    min-width: 0;
+    padding: var(--vesper-space-1) var(--vesper-space-2);
+    background: var(--vesper-surface-1);
+    border-bottom: 1px solid var(--vesper-border);
+  }
+  .vesper-adaptive-toolbar button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 32px;
+    border: 1px solid transparent;
+    border-radius: var(--vesper-radius-sm);
+    background: transparent;
+    color: var(--vesper-text-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .vesper-adaptive-toolbar button.is-active {
+    color: var(--vesper-text);
+    border-color: var(--vesper-border);
+    background: var(--vesper-surface-2);
+  }
+  .vesper-adaptive-toolbar button:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: -2px; }
+  .vesper-adaptive-body > .vesper-adaptive-sidebar,
+  .vesper-adaptive-body > .vesper-adaptive-content {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    flex: 1 1 0;
+    height: 100%;
+    border-right: 0;
+  }
+  .vesper-adaptive-workspace[data-panel="content"] .vesper-adaptive-sidebar { display: none; }
+  .vesper-adaptive-workspace[data-panel="settings"] .vesper-adaptive-content { display: none; }
+}
+
+/* A scrolling Row fades the ends that have more to see (`data-more`, set
+   by Row): tabs cut off at the edge say there is more. */
+.vesper-scroll-x[data-more] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--vesper-fade-start, 0px), #000 calc(100% - var(--vesper-fade-end, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--vesper-fade-start, 0px), #000 calc(100% - var(--vesper-fade-end, 0px)), transparent);
+}
+.vesper-scroll-x[data-more~=start] { --vesper-fade-start: 32px; }
+.vesper-scroll-x[data-more~=end] { --vesper-fade-end: 32px; }
+
+/* The root of a page: exactly the window; every `fill` chain starts here. */
+.vesper-screen { width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
+
+/* Sizes per axis (Layout.tsx). The parent decides what `fill` means: along
+   a Row / Stack it takes the free room, across it stretches, anywhere else
+   it is 100% of the parent. Fixed and hug boxes never grow or shrink. */
+.vesper-w-fill { min-width: 0; }
+.vesper-h-fill { min-height: 0; }
+.vesper-row > .vesper-w-fill, .vesper-stack > .vesper-h-fill { flex: 1 1 0; }
+.vesper-row > .vesper-h-fill, .vesper-stack > .vesper-w-fill { align-self: stretch; }
+:not(.vesper-row, .vesper-stack) > .vesper-w-fill { width: 100%; }
+:not(.vesper-row, .vesper-stack) > .vesper-h-fill { height: 100%; }
+.vesper-row > :is(.vesper-w-fixed, .vesper-w-hug), .vesper-stack > :is(.vesper-h-fixed, .vesper-h-hug) { flex: none; }
+/* Hug across the parent: not stretched by a parent that stretches. */
+.vesper-stack:not(.vesper-align-center, .vesper-align-end, .vesper-align-baseline) > .vesper-w-hug { align-self: flex-start; }
+.vesper-row.vesper-align-stretch > .vesper-h-hug { align-self: flex-start; }
+
+/* What does not fit (`overflow`). */
+.vesper-overflow-clip { overflow: hidden; }
+.vesper-overflow-scroll { overflow: auto; min-width: 0; min-height: 0; }
+.vesper-overflow-scroll-x { overflow-x: auto; overflow-y: hidden; min-width: 0; }
+.vesper-overflow-scroll-y { overflow-y: auto; min-height: 0; }
+/* Every box that scrolls wears Vesper's thin scrollbar (ScrollArea's look). */
+.vesper-scroll-y, .vesper-overflow-scroll, .vesper-overflow-scroll-x, .vesper-overflow-scroll-y {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vesper-border-strong) transparent;
+}
+:is(.vesper-scroll-y, .vesper-overflow-scroll, .vesper-overflow-scroll-x, .vesper-overflow-scroll-y)::-webkit-scrollbar { width: 8px; height: 8px; }
+:is(.vesper-scroll-y, .vesper-overflow-scroll, .vesper-overflow-scroll-x, .vesper-overflow-scroll-y)::-webkit-scrollbar-track { background: transparent; }
+:is(.vesper-scroll-y, .vesper-overflow-scroll, .vesper-overflow-scroll-x, .vesper-overflow-scroll-y)::-webkit-scrollbar-thumb { background: var(--vesper-border-strong); border-radius: 999px; }
+
+/* Edge-aligned scrollbar shared by narrow creative-studio settings panels.
+   Keep spacing on the content, never between the scrollbar and its boundary. */
+.vesper-edge-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--vesper-accent) var(--vesper-surface-2);
+  overscroll-behavior-y: contain;
+}
+.vesper-edge-scroll::-webkit-scrollbar { width: 9px; }
+.vesper-edge-scroll::-webkit-scrollbar-track {
+  background: var(--vesper-surface-2);
+}
+.vesper-edge-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vesper-accent) 65%, var(--vesper-border-strong));
+  border: 1px solid var(--vesper-surface-2);
+  border-radius: var(--vesper-radius-full);
+}
+.vesper-edge-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--vesper-accent);
+}
+
+/* Folding (`collapsed`): the fixed size animates down to the rail. */
+.vesper-foldable { transition: width var(--vesper-duration) var(--vesper-ease), height var(--vesper-duration) var(--vesper-ease); }
+.vesper-collapsed { overflow: hidden; }
+.vesper-collapsed[inert] { padding: 0; border-width: 0; }
+.vesper-shut { display: none !important; }
+
+/* A room (`contain`): what floats inside is placed and clipped here — a
+   `position: fixed` child counts from this box, not the window. */
+.vesper-contain { position: relative; contain: layout paint; }
+
+.vesper-gap-0 { gap: 0; }
+.vesper-gap-1 { gap: var(--vesper-space-1); }
+.vesper-gap-2 { gap: var(--vesper-space-2); }
+.vesper-gap-3 { gap: var(--vesper-space-3); }
+.vesper-gap-4 { gap: var(--vesper-space-4); }
+.vesper-gap-5 { gap: var(--vesper-space-5); }
+.vesper-gap-6 { gap: var(--vesper-space-6); }
+
+.vesper-align-start { align-items: flex-start; }
+.vesper-align-center { align-items: center; }
+.vesper-align-end { align-items: flex-end; }
+.vesper-align-stretch { align-items: stretch; }
+.vesper-align-baseline { align-items: baseline; }
+
+.vesper-justify-start { justify-content: flex-start; }
+.vesper-justify-center { justify-content: center; }
+.vesper-justify-end { justify-content: flex-end; }
+.vesper-justify-between { justify-content: space-between; }
+.vesper-layout-demo-slider { width: 220px; }
+.vesper-layout-demo-box { border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-layout-demo-part { padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px dashed var(--vesper-border); font-size: var(--vesper-font-sm); }

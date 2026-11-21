@@ -1,0 +1,75 @@
+.au-button-group {
+  display: inline-flex;
+  gap: 8px; /* solo se ve entre grupos anidados -- entre .au-button hermanos lo pisa el margin-left: -1px de abajo */
+  max-width: 100%;
+  overflow-x: auto;
+}
+.au-button-group[data-orientation="vertical"] {
+  overflow-x: visible;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.au-button-group > .au-button {
+  flex: none; /* nunca se achican para "caber" -- se scrollea en vez de aplastarse */
+}
+.au-button-group[data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+.au-button-group > .au-button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.au-button-group[data-orientation="vertical"] > .au-button {
+  margin-left: 0;
+  margin-top: -1px;
+}
+.au-button-group > .au-button:first-child {
+  border-radius: var(--aurora-radius-sm) 0 0 var(--aurora-radius-sm);
+  margin-left: 0;
+}
+.au-button-group > .au-button:last-child {
+  border-radius: 0 var(--aurora-radius-sm) var(--aurora-radius-sm) 0;
+}
+.au-button-group[data-orientation="vertical"] > .au-button:first-child {
+  border-radius: var(--aurora-radius-sm) var(--aurora-radius-sm) 0 0;
+}
+.au-button-group[data-orientation="vertical"] > .au-button:last-child {
+  border-radius: 0 0 var(--aurora-radius-sm) var(--aurora-radius-sm);
+  margin-top: -1px;
+}
+.au-button-group > .au-button:hover,
+.au-button-group > .au-button:focus-visible,
+.au-button-group > .au-button.fx-active {
+  position: relative;
+  z-index: 1;
+}
+
+.au-button-group-separator {
+  flex: none;
+  background: var(--aurora-border);
+}
+.au-button-group-separator[data-orientation="vertical"] {
+  width: 1px;
+  align-self: stretch;
+}
+.au-button-group-separator[data-orientation="horizontal"] {
+  height: 1px;
+  align-self: stretch;
+}
+
+.au-button-group-text {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm) 0 0 var(--aurora-radius-sm);
+  border-right: 0;
+  background: var(--aurora-surface-1);
+  color: var(--aurora-text-dim);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.au-button-group-text + .au-button {
+  border-radius: 0 var(--aurora-radius-sm) var(--aurora-radius-sm) 0;
+}

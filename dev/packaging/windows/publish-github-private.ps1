@@ -1,0 +1,83 @@
+# Publish a complete Vesper Unified build to ONE private GitHub repository.
+# Use 'gh auth login' once on the development laptop, or set GITHUB_TOKEN
+# in the current process. No tokens are written into release artifacts.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory=$true)][string]$Repository,
+    [Parameter(Mandatory=$true)][string]$Installer,
+    [Parameter(Mandatory=$true)][string]$Version
+)
+$ErrorActionPreference = 'Stop'
+if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
+    $Repository.Contains('..') -or $Repository.StartsWith('.') -or
+    $Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?$') {
+    throw 'Invalid private repository or release version.'
+}
+$token = $env:GITHUB_TOKEN
+if (-not $token) {
+    $cli = Get-Command gh -ErrorAction SilentlyContinue
+    if (-not $cli) { throw 'GitHub authorization required: install gh and run gh auth login, or provide GITHUB_TOKEN in the current process.' }
+    $token = (& $cli.Source auth token 2>$null | Select-Object -First 1)
+    if ($LASTEXITCODE -ne 0 -or -not $token) { throw 'GitHub CLI is not authenticated. Run gh auth login.' }
+}
+$headers = @{
+    Authorization = "Bearer $token"
+    Accept = 'application/vnd.github+json'
+    'X-GitHub-Api-Version' = '2022-11-28'
+    'User-Agent' = 'Vesper-Private-Updates/1.0'
+}
+$base = "https://api.github.com/repos/$Repository"
+$info = Invoke-RestMethod -Method Get -Uri $base -Headers $headers
+if ($info.private -ne $true) { throw 'Refusing to publish Vesper builds into a public repository.' }
+$target = (Resolve-Path -LiteralPath $Installer).ProviderPath
+if ([IO.Path]::GetFileName($target) -ne "Vesper-Setup-$Version-x64.exe") {
+    throw 'Installer must be a complete Vesper-Setup-<version>-x64.exe matching the version.'
+}
+$temporary = Join-Path $env:TEMP ("vesper-gh-release-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $temporary | Out-Null
+try {
+    & (Join-Path $PSScriptRoot 'publish-update.ps1') -Installer $target -Version $Version -Channel stable -OutputDir $temporary | Out-Null
+    if (-not (Test-Path (Join-Path $temporary 'stable\manifest.json'))) {
+        throw 'Local update manifest was not generated.'
+    }
+    $tag = "v$Version"
+    try {
+        $existing = Invoke-RestMethod -Method Get -Uri "$base/releases/tags/$tag" -Headers $headers
+        if ($existing) { throw "Release $tag already exists. Use a new version instead of overwriting a published release." }
+    } catch {
+        $responseCode = [int]$_.Exception.Response.StatusCode
+        if ($responseCode -ne 404) { throw }
+    }
+    $payload = @{
+        tag_name = $tag
+        name = "Vesper $Version"
+        body = "Vesper Unified (including Aurora and MCP) for Windows x64."
+        draft = $true
+        prerelease = $false
+    } | ConvertTo-Json
+    $release = Invoke-RestMethod -Method Post -Uri "$base/releases" -Headers $headers -Body $payload -ContentType 'application/json'
+    if (-not $release.id -or -not $release.upload_url) { throw 'GitHub did not return a release upload endpoint.' }
+    $uploadEndpoint = ($release.upload_url -replace '\{.*$', '')
+    if (-not $uploadEndpoint.StartsWith("https://uploads.github.com/repos/$Repository/releases/")) {
+        throw 'Unexpected GitHub upload address.'
+    }
+    foreach ($asset in @($target, (Join-Path $temporary 'stable\manifest.json'))) {
+        $name = [Uri]::EscapeDataString([IO.Path]::GetFileName($asset))
+        $url = "$uploadEndpoint" + "?name=$name"
+        $uploaded = Invoke-RestMethod -Method Post -Uri $url -Headers $headers -InFile $asset -ContentType 'application/octet-stream'
+        if ($uploaded.state -ne 'uploaded' -or $uploaded.name -ne [IO.Path]::GetFileName($asset) -or
+            [long]$uploaded.size -ne (Get-Item -LiteralPath $asset).Length) {
+            throw 'GitHub returned inconsistent release asset metadata.'
+        }
+        if ($uploaded.digest) {
+            $localHash = (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($uploaded.digest -ne "sha256:$localHash") { throw 'GitHub asset hash mismatch.' }
+        }
+    }
+    $published = Invoke-RestMethod -Method Patch -Uri "$base/releases/$($release.id)" -Headers $headers -Body '{"draft":false}' -ContentType 'application/json'
+    if ($published.draft -or $published.prerelease) { throw 'GitHub release was not published as stable.' }
+    Write-Output "PRIVATE_RELEASE_PUBLISHED=$Repository/$tag"
+} finally {
+    $token = $null
+    Remove-Item -LiteralPath $temporary -Recurse -Force -ErrorAction SilentlyContinue
+}

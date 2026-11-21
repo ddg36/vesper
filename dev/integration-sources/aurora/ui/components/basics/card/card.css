@@ -1,0 +1,122 @@
+.au-card {
+  --card-spacing: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-spacing);
+  padding: var(--card-spacing);
+  border: 2px solid var(--aurora-accent);
+  border-radius: var(--aurora-radius-lg);
+  background: var(--aurora-bg);
+  box-shadow: var(--aurora-shadow-sm);
+  overflow: hidden;
+}
+
+.au-card-sm {
+  --card-spacing: 12px;
+}
+
+/* Bleed a un hijo hasta el borde del card, respetando el inset via
+   --card-spacing (ej: imagen antes del header). */
+.au-card-image {
+  display: block;
+  width: calc(100% + var(--card-spacing) * 2);
+  margin: calc(var(--card-spacing) * -1) calc(var(--card-spacing) * -1) 0;
+  max-width: none;
+  object-fit: cover;
+}
+
+/* Contenido de punta a punta (sin el padding del card) -- para listas,
+   tablas, etc que deben tocar el borde. */
+.au-card-content-edge {
+  margin-left: calc(var(--card-spacing) * -1);
+  margin-right: calc(var(--card-spacing) * -1);
+}
+
+/* Combinar con -edge cuando el edge-to-edge queda justo arriba de un
+   footer, para que no quede el gap normal entre secciones. */
+.au-card-content-edge-footer {
+  margin-bottom: calc(var(--card-spacing) * -1);
+}
+
+.au-card-header {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.au-card-header:has(.au-card-action) {
+  grid-template-columns: 1fr auto;
+  align-items: start;
+}
+
+.au-card-action {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  justify-self: end;
+}
+
+.au-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--aurora-text);
+  line-height: 1.3;
+}
+
+.au-card-description {
+  margin: 0;
+  font-size: 13px;
+  color: var(--aurora-text-dim);
+  line-height: 1.4;
+}
+
+.au-card-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.au-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.au-card-footer .au-button {
+  width: 100%;
+  border-width: 2px;
+}
+
+.au-card-action .au-button {
+  border-width: 2px;
+}
+
+.au-card-demo-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+  font-size: 13px;
+}
+
+.au-card-demo-input:focus {
+  outline: none;
+  border-color: var(--aurora-accent);
+}
+
+.au-card-demo-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.au-card-demo-list-item {
+  padding: 10px var(--card-spacing);
+  font-size: 13px;
+  color: var(--aurora-text);
+  border-top: 1px solid var(--aurora-border);
+}
+
+.au-card-demo-list-item:first-child {
+  border-top: none;
+}

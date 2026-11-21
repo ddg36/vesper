@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const code=fs.readFileSync('extensions/aihub/background.js','utf8');
+const send=code.slice(code.indexOf('async function _vigiliaFlushAutoContinuePending'),code.indexOf('function _auroraSerializableWatch'));
+assert.match(send,/const latest = _vigiliaAutoContinueConfig\(watch\)/);
+assert.match(send,/latest\.pending\?\.requestId !== pending\.requestId/);
+assert.ok(send.indexOf('const latest =')<send.indexOf('deliverFeedback('));
+const toggle=code.slice(code.indexOf('async function _vigiliaControlAutoContinue'),code.indexOf('async function _vigiliaEnsureEndpointWatch'));
+assert.match(toggle,/if \(!started\?\.owned\) \{[\s\S]*?config\.enabled = false;[\s\S]*?active: false/);
+console.log('AUTOCONTINUE_SAFETY_OK');

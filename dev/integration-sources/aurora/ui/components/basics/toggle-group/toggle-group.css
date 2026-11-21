@@ -1,0 +1,41 @@
+.au-toggle-group {
+  display: inline-flex;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  overflow: hidden;
+  width: fit-content;
+}
+
+.au-toggle-group-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-right: 1px solid var(--aurora-border);
+  background: transparent;
+  color: var(--aurora-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--aurora-duration-fast) var(--aurora-ease), color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-toggle-group-item:last-child {
+  border-right: none;
+}
+
+.au-toggle-group-item:hover:not(:disabled):not(.is-pressed) {
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+
+.au-toggle-group-item.is-pressed {
+  background: color-mix(in srgb, var(--aurora-accent) 18%, transparent);
+  color: var(--aurora-accent);
+}
+
+.au-toggle-group-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

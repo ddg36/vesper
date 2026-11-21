@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Vesper
+Comment=Local AI workspace
+Exec=vesper
+Icon=vesper
+Type=Application
+Categories=Development;Utility;
+Terminal=false
+StartupWMClass=Vesper

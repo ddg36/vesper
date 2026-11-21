@@ -1,0 +1,28 @@
+.au-hover-card-root {
+  position: relative;
+  display: inline-block;
+}
+
+.au-hover-card-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.au-hover-card-content {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 260px;
+  padding: 14px;
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-surface-1);
+  box-shadow: var(--aurora-shadow-md);
+  animation: au-hover-card-in 0.14s var(--aurora-ease);
+}
+
+@keyframes au-hover-card-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

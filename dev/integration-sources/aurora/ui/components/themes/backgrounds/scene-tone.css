@@ -1,0 +1,14 @@
+/* Shared scene luminance. Themes tint the ink; the active color mode chooses
+   whether that tint is lifted toward white or grounded toward black. */
+:root,
+html[data-theme-mode="dark"] {
+  --aurora-scene-ink: color-mix(in srgb, var(--aurora-accent) 58%, #fff);
+  --aurora-scene-ink-soft: color-mix(in srgb, var(--aurora-accent) 18%, #fff);
+  --aurora-scene-ground: color-mix(in srgb, var(--aurora-bg) 90%, #000);
+}
+
+html[data-theme-mode="light"] {
+  --aurora-scene-ink: color-mix(in srgb, var(--aurora-accent) 58%, #000);
+  --aurora-scene-ink-soft: color-mix(in srgb, var(--aurora-accent) 18%, #000);
+  --aurora-scene-ground: color-mix(in srgb, var(--aurora-bg) 90%, #fff);
+}

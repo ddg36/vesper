@@ -1,0 +1,35 @@
+/* Shared local speech actions: identical two-icon placement and right-click
+   menus in prompt composers, Scratchpad, Music and Prompt Builder. */
+.vesper-prompt-speech-controls {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.vesper-prompt-speech-controls .vesper-context-menu,
+.vesper-prompt-speech-controls .vesper-context-menu-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.vesper-prompt-speech-controls .vesper-button,
+.vesper-prompt-speech-controls .vesper-toggle {
+  width: 31px;
+  min-width: 31px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vesper-prompt-speech-controls .vesper-button[aria-disabled="true"] { opacity: .45; }
+.vesper-prompt-recording-overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  background: var(--vesper-reading-surface);
+}
+.vesper-prompt-recording-overlay .vesper-voice-recorder { width: 100%; }

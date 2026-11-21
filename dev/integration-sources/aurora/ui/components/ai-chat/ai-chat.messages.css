@@ -1,0 +1,617 @@
+
+.thinking-toggle-inline .au-icon { color: currentColor; }
+
+.thinking-content-inline {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.thinking-content-inline pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: 'Courier New', monospace;
+}
+
+/* ══════════════════════════════════════════════════════
+   BASE — Layout
+   ══════════════════════════════════════════════════════ */
+
+.llama-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Área de mensajes ─────────────────────────────────── */
+.chat-container {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface3) transparent;
+}
+
+/* ══════════════════════════════════════════════════════
+   BASE — Mensajes
+   ══════════════════════════════════════════════════════ */
+
+.message {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  border: 1px solid var(--aurora-border-quiet);
+  background: var(--aurora-field);
+  max-width: 100%;
+  word-break: break-word;
+  position: relative;
+  animation: msg-in 0.18s ease-out both;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  flex-shrink: 0;
+  /* .chat-container es flex column; sin esto, un <pre> con una línea larga
+     (bloque de código/texto) empuja el ancho mínimo del item vía el
+     min-width:auto por defecto de flex, en vez de dejar que el overflow-x:auto
+     del propio <pre> scrollee — el texto se cortaba sin barra visible. */
+  min-width: 0;
+}
+
+/* Pi mide estos valores en celdas de terminal; ch conserva esa intención en
+   Aurora sin sustituir el espaciado base ni los colores del tema activo. */
+.llama-view[data-pi-active="true"] .message {
+  padding-left: calc(14px + var(--pi-output-padding-x, 0ch));
+  padding-right: calc(14px + var(--pi-output-padding-x, 0ch));
+}
+
+.llama-view[data-pi-active="true"][data-pi-show-images="false"] .message img {
+  display: none;
+}
+
+.llama-view[data-pi-active="true"][data-pi-show-images="true"] .message img {
+  max-width: min(100%, var(--pi-image-width, 60ch)) !important;
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.message.user {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  align-self: flex-end;
+  max-width: 88%;
+  border-bottom-right-radius: 3px;
+}
+
+.message.assistant {
+  background: var(--aurora-field);
+  border-color: var(--aurora-border);
+  border-bottom-left-radius: 3px;
+}
+
+/* ── Terminal: bash del usuario (`!comando`) ────────────────────────────
+   No es pregunta del usuario ni respuesta del asistente. Se lee como una
+   corrida de shell: acento ámbar (mismo color que el composer en modo
+   consola), prompt `$`, comando en monoespaciado y salida en bloque. */
+.message.terminal {
+  background: color-mix(in srgb, var(--aurora-warning) 5%, var(--aurora-field));
+  border-color: color-mix(in srgb, var(--aurora-warning) 30%, var(--aurora-border));
+  border-bottom-left-radius: 3px;
+  align-self: stretch;
+  max-width: 100%;
+}
+.message.terminal.terminal-error {
+  border-color: color-mix(in srgb, var(--aurora-error, #e06c75) 40%, var(--aurora-border));
+}
+.message.terminal .role { color: var(--aurora-warning); }
+
+/* Terminal agrupado: varios `!comando` seguidos caen en la misma card. */
+   Cada item conserva su propio prompt `$` y salida, separados por una línea
+   sutil para que se lean como una sesión continua {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--aurora-warning) 14%, transparent);
+}
+
+@media (max-width: 420px) {
+}
+
+.message.streaming {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+
+}
+
+.message.loading { opacity: 0.6; }
+
+/* ── Mensaje de usuario pegado/largo: preview de N líneas ──────────────
+   Colapsado: tema neutro, como cualquier otro mensaje -- el tinte de Aurora
+   (var(--accent), cambia con el tema activo) sólo se aplica al expandirlo,
+   para que la vista previa no compita visualmente con el resto del chat. */
+.message.user.long-msg-collapsed {
+  background: var(--aurora-field);
+  border-color: var(--aurora-border-quiet);
+}
+.message.user.long-msg-expanded {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.long-msg-body.is-collapsed {
+  max-height: 11em; /* ~8 líneas a line-height:1.6, font-size:12.5px */
+  overflow: hidden;
+  position: relative;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent 100%);
+}
+/* Único control de expandir/contraer -- flotante, sólo ícono, sticky dentro */
+   del propio bloque (se suelta solo al pasar de largo el mensaje). Pegado a
+   la derecha (el toggle "Ir al final" vive centrado) para no chocar en
+   pantallas angostas. Neutro colapsado {
+  position: sticky;
+  bottom: 10px;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 4;
+  margin-top: 6px;
+}
+.long-msg-float-toggle .au-icon { color: currentColor; }
+.long-msg-expanded .long-msg-float-toggle { color: var(--accent); }
+
+/* Nube (LLM externo): tinte segun el acento del TEMA activo (--aurora-accent),
+   así cambia con cada tema. Local (🦙 AIChat) queda sin tinte. Reusa el patrón
+   de borde-izquierdo que ya tenía la vista. */
+.message.direct-ai {
+  border-left: 2px solid var(--aurora-accent);
+  padding: 11px 13px;
+  max-width: min(94%, 1080px);
+  
+  border-radius: 0 12px 12px 0;
+  
+}
+.message.direct-ai .message-header .role {
+  color: var(--aurora-accent);
+}
+/* Etiqueta del indicador de actividad de la nube: fade suave al rotar frases. */
+.cloud-activity-copy small { animation: cloud-activity-fade .5s ease; }
+@keyframes cloud-activity-fade { from { opacity: .25; } to { opacity: 1; } }
+@keyframes img-lightbox-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Indicador abstracto de actividad: no impone una identidad ni carga imágenes. */
+.cloud-activity-chibi {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+  border: 1px solid color-mix(in srgb,var(--aurora-accent) 45%,transparent);
+  
+  
+  animation: cloud-activity-orbit 1.8s linear infinite;
+}
+@keyframes cloud-activity-orbit { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .cloud-activity-chibi { animation:none; } }
+
+/* pi tool: ejecución de herramienta pedida por la nube. Verde, monoespaciado,
+   claramente distinto de la nube (acento) y de AIChat (sin tinte). */
+.message.pi-tool {
+  width:min(86%,860px);
+  margin:5px 0 5px 18px;
+  border:1px solid color-mix(in srgb,var(--aurora-success,#4ade80) 28%,transparent);
+  border-left:3px solid var(--aurora-success, #4ade80);
+  padding:9px 11px;
+  
+  border-radius:0 11px 11px 0;
+  
+}
+.message.pi-tool .message-header .role { color: var(--aurora-success, #4ade80); }
+.message.pi-tool .message-header { margin-bottom:5px; }
+.message.pi-tool .message-content { font-family: ui-monospace, monospace; font-size: 10px; line-height:1.5; white-space: pre-wrap; max-height:210px; overflow:auto; }
+
+/* Tool mal escrita / fallida: rojo, como avisa pi. */
+.message.pi-tool.is-error {
+  border-color:color-mix(in srgb,#ef4444 32%,transparent);
+  border-left-color: #ef4444;
+  
+}
+.message.pi-tool.is-error .message-header .role { color: #ef4444; }
+.message.pi-tool.is-error .message-content { color: #fca5a5; }
+
+/* Turno de nube dentro de un Duo: mismo cian + pulso al llegar. */
+.message.direct-ai.duo-turn { animation: cloud-turn-in 0.35s ease-out; }
+@keyframes cloud-turn-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Cabecera del mensaje ─────────────────────────────── */
+.message-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.message-header .role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+/* El ícono SVG del rol (Tú/AIChat/proveedor) es display:block por default del
+   navegador — dentro de un contenedor no-flex eso lo saltaba a su propia
+   línea (reportado con captura: ícono arriba, texto abajo). .role ya es
+   inline-flex; sus hijos (incluido el <span> con dangerouslySetInnerHTML)
+   quedan en fila sin necesitar reglas de inline-flow adicionales. */
+.message-header .role svg { display: block; flex-shrink: 0; }
+.message-header .role .cloud-provider-favicon-inline { flex-shrink: 0; }
+.message-header .time { margin-left: auto; opacity: 0.5; }
+
+/* Estado "trabajando" del turno vivo: la nubecita del rol se vuelve spinner SVG
+   monocromático + frase, en la cabecera del propio turno (antes: card flotante). */
+.message-header .role .role-spin {
+  display: block;
+  flex-shrink: 0;
+  color: currentColor;
+  transform-origin: center;
+  animation: role-spin 0.85s linear infinite;
+}
+.message-header .role .role-working {
+  font-weight: 500;
+  color: var(--text-dim);
+  animation: role-working-fade 0.28s ease;
+}
+@keyframes role-spin { to { transform: rotate(360deg); } }
+@keyframes role-working-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .message-header .role .role-spin { animation-duration: 2.4s; }
+  .message-header .role .role-working { animation: none; }
+}
+
+/* ── Contenido ────────────────────────────────────────── */
+.message-content { color: var(--text); }
+.message-content p { margin: 0 0 7px; }
+.message-content p:last-child { margin-bottom: 0; }
+
+.message-content pre {
+  background: color-mix(in srgb, var(--aurora-bg) 35%, transparent);
+  border: 1px solid var(--aurora-border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-size: 11px;
+  margin: 6px 0;
+}
+.message-content code {
+  background: rgba(255,255,255,0.07);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-family: 'Consolas', 'Fira Mono', monospace;
+}
+.message-content pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+.message-content .md-p { margin: 0 0 8px; }
+.message-content .md-p:last-child { margin-bottom: 0; }
+
+.message-content .md-heading {
+  margin: 12px 0 6px;
+  line-height: 1.25;
+  color: var(--text);
+  font-weight: 700;
+}
+.message-content h1.md-heading { font-size: 1.4em; }
+.message-content h2.md-heading { font-size: 1.25em; }
+.message-content h3.md-heading { font-size: 1.12em; }
+.message-content h4.md-heading,
+.message-content h5.md-heading,
+.message-content h6.md-heading { font-size: 1em; }
+
+.message-content .md-list {
+  margin: 0 0 8px;
+  padding-left: 1.4em;
+  list-style-position: outside;
+}
+/* El preflight global de Twind elimina los marcadores nativos de ul/ol.
+   Restaurarlos aquí mantiene el reset para el resto de la UI, pero permite
+   que el Markdown de AIChat muestre viñetas y numeración correctamente. */
+.message-content ul.md-list { list-style-type: disc; }
+.message-content ol.md-list { list-style-type: decimal; }
+.message-content .md-list li { margin: 2px 0; }
+
+.message-content .md-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.message-content .md-link:hover { opacity: 0.85; }
+
+.message-content .md-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 6px 0 10px;
+}
+.message-content .md-table {
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.message-content .md-table th,
+.message-content .md-table td {
+  padding: 5px 9px;
+  border: 1px solid var(--surface3);
+  text-align: left;
+  white-space: nowrap;
+}
+.message-content .md-table th {
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.llama-view[data-pi-active="true"][data-pi-mermaid="streaming"] .pi-mermaid-diagram,
+.llama-view[data-pi-active="true"][data-pi-mermaid="final"] .message:not(.streaming) .pi-mermaid-diagram {
+  display: block;
+}
+.llama-view[data-pi-active="true"][data-pi-mermaid="streaming"] .pi-mermaid-source,
+.llama-view[data-pi-active="true"][data-pi-mermaid="final"] .message:not(.streaming) .pi-mermaid-source {
+  display: none;
+}
+.thinking-brain-icon.is-live {
+  animation: brain-think 1.6s ease-in-out infinite;
+}
+.thinking-brain-icon .spark {
+  opacity: 0.5; /* estático (histórico): trazos visibles pero quietos */
+  transform-origin: center;
+}
+.thinking-brain-icon.is-live .spark {
+  animation: brain-spark 1.6s ease-in-out infinite;
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — LUNA
+   Mensajes nacarados con glow suave del acento
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="luna"] .chat-container {
+  
+}
+
+[data-hud="luna"] .message {
+  background: rgba(255,255,255,0.04);
+  border-color: rgba(255,255,255,0.08);
+  
+}
+
+[data-hud="luna"] .message.user {
+  background: color-mix(in srgb, var(--accent) 12%, rgba(255,255,255,0.04));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  
+}
+
+[data-hud="luna"] .message.assistant {
+  border-left: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+[data-hud="luna"] .message.streaming {
+  
+}
+
+[data-hud="luna"] .message-header .role {
+  color: color-mix(in srgb, var(--accent) 60%, var(--text-muted));
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — NEBULA
+   Gradientes cósmicos, polvo estelar en los bordes
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="nebula"] .chat-container {
+  
+}
+
+[data-hud="nebula"] .message {
+  
+  border-color: color-mix(in srgb, var(--accent) 15%, rgba(255,255,255,0.05));
+}
+
+[data-hud="nebula"] .message.user {
+  
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  
+}
+
+[data-hud="nebula"] .message.assistant::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px; right: -1px;
+  height: 1px;
+  
+  border-radius: 10px 10px 0 0;
+}
+
+[data-hud="nebula"] .message.streaming {
+  
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — SCANLINES
+   Estética CRT, fuente mono, overlay de líneas
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="scanlines"] .message {
+  border-radius: 4px;
+  font-family: 'Consolas', 'Fira Mono', monospace;
+  font-size: 11.5px;
+  border-color: color-mix(in srgb, var(--accent) 20%, rgba(255,255,255,0.04));
+  background: rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+
+[data-hud="scanlines"] .message::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+[data-hud="scanlines"] .message.user {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: color-mix(in srgb, var(--accent) 80%, #fff);
+}
+
+[data-hud="scanlines"] .message-header .role {
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+[data-hud="scanlines"] .chat-container {
+  background: rgba(0,0,0,0.3);
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — CORNERS
+   Esquinas tácticas, sin border-radius, look militar
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="corners"] .message {
+  border-radius: 2px;
+  border-color: rgba(255,255,255,0.06);
+  background: rgba(0,0,0,0.4);
+  position: relative;
+}
+
+/* Bracket top-left */
+[data-hud="corners"] .message::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px;
+  width: 12px; height: 12px;
+  border-top: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-left: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
+
+/* Bracket bottom-right */
+[data-hud="corners"] .message::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; right: -1px;
+  width: 12px; height: 12px;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border-right: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
+
+[data-hud="corners"] .message.user {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, rgba(0,0,0,0.4));
+}
+
+[data-hud="corners"] .message.user::before,
+[data-hud="corners"] .message.user::after {
+  border-color: var(--accent);
+  opacity: 0.9;
+}
+
+[data-hud="corners"] .message-header .role {
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-size: 9.5px;
+  color: color-mix(in srgb, var(--accent) 70%, var(--text-muted));
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — PULSE RINGS
+   Mensajes con aura pulsante, energía radiante
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="pulse-rings"] .message {
+  border-radius: 8px;
+  transition: box-shadow 0.3s;
+}
+
+[data-hud="pulse-rings"] .message.user {
+  
+}
+
+[data-hud="pulse-rings"] .message.streaming {
+  animation: msg-in 0.18s ease-out both;
+}
+
+[data-hud="pulse-rings"] .chat-container {
+  
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD — CIRCUIT
+   Trazos de circuito, tech, eléctrico
+   ══════════════════════════════════════════════════════ */
+
+[data-hud="circuit"] .message {
+  border-radius: 4px;
+  background: rgba(0,0,0,0.45);
+  border-color: color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,0.04));
+  font-family: 'Consolas', 'Fira Mono', monospace;
+  font-size: 12px;
+}
+
+[data-hud="circuit"] .message.user {
+  background: color-mix(in srgb, var(--accent) 8%, rgba(0,0,0,0.45));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+[data-hud="circuit"] .message.assistant::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  
+  border-radius: 4px 0 0 4px;
+}
+
+[data-hud="circuit"] .message.streaming {
+  border-color: var(--accent);
+  
+  animation: msg-in 0.18s ease-out both, circuit-flicker 3s linear infinite;
+}
+
+@keyframes circuit-flicker {
+  0%, 96%, 100% { opacity: 1; }
+  97%            { opacity: 0.92; }
+  98%            { opacity: 1; }
+  99%            { opacity: 0.95; }
+}
+
+[data-hud="circuit"] .message-header .role {
+  color: var(--accent);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+/* ── Compaction summary — mismo fondo que pi usa para "custom messages",
+   entrada real en el chat, no un toast que desaparece ── */
+.message.compaction-summary {
+  margin: 6px 0;
+  padding: 4px 0;
+}

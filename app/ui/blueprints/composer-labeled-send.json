@@ -1,0 +1,17 @@
+{
+  "title": "Composer: labeled send",
+  "about": "The send button shows its label beside the icon while preserving stop and status controls.",
+  "page": "/",
+  "edits": [
+    {
+      "file": "ui/src/modules/ai-chat/view/chat/ComposerBar.tsx",
+      "old": "         ) : <Button type=\"submit\" iconOnly icon=\"send\" variant=\"primary\" disabled={!canSend || stopping}",
+      "new": "         ) : <Button type=\"submit\" icon=\"send\" variant=\"primary\" disabled={!canSend || stopping}"
+    },
+    {
+      "file": "ui/src/modules/ai-chat/view/chat/ComposerBar.tsx",
+      "old": "           aria-label={busy ? t('chat.steer') : t('chat.send')} />}",
+      "new": "           aria-label={busy ? t('chat.steer') : t('chat.send')}>{busy ? t('chat.steer') : t('chat.send')}</Button>}"
+    }
+  ]
+}

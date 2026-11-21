@@ -1,0 +1,65 @@
+.vesper-toggle-group {
+  display: inline-flex;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  /* More options than room: the group slides sideways instead of poking
+     out of its box (`auto` still clips the rounded corners). */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  max-width: 100%;
+  width: fit-content;
+}
+
+.vesper-toggle-group-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-right: 1px solid var(--vesper-border);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--vesper-duration-fast) var(--vesper-ease), color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-toggle-group-item:last-child {
+  border-right: none;
+}
+
+/* Opt-in compact mode for two-state icon switches. Keep the default
+   component unchanged when labels are useful or there are many choices. */
+.vesper-toggle-group.is-compact {
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.vesper-toggle-group.is-compact .vesper-toggle-group-item {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+}
+.vesper-toggle-group.is-compact .vesper-toggle-group-item:focus-visible {
+  outline: 2px solid var(--vesper-accent);
+  outline-offset: -2px;
+}
+
+.vesper-toggle-group-item:hover:not(:disabled):not(.is-pressed) {
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text);
+}
+
+.vesper-toggle-group-item.is-pressed {
+  background: color-mix(in srgb, var(--vesper-accent) 18%, transparent);
+  color: var(--vesper-accent-ink);
+}
+
+.vesper-toggle-group-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

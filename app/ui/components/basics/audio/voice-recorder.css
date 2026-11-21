@@ -1,0 +1,83 @@
+.vesper-voice-recorder {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 7px;
+  color: var(--vesper-text);
+  background: var(--vesper-reading-surface);
+  border-radius: var(--vesper-radius-lg);
+}
+.vesper-voice-recorder-cancel,
+.vesper-voice-recorder-stop,
+.vesper-voice-recorder-send {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+.vesper-voice-recorder-stop { border-color: var(--vesper-accent); }
+/* Identify the exact Moonshine model without creating a second row. */
+.vesper-voice-recorder-model {
+  flex: 0 1 165px;
+  min-width: 0;
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vesper-text-muted);
+  font-size: var(--vesper-font-xs);
+}
+.vesper-voice-recorder-wave {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vesper-voice-recorder-wave > span {
+  display: block;
+  flex: 1 1 2px;
+  min-width: 2px;
+  max-width: 4px;
+  border-radius: 4px;
+  background: var(--vesper-text-muted);
+  opacity: 0.38;
+  transition: height 65ms linear, opacity 65ms ease;
+  animation: vesper-voice-clock 1.6s ease-in-out infinite;
+}
+.vesper-voice-recorder-wave > span.has-voice {
+  opacity: 0.98;
+  background: var(--vesper-text);
+  animation: none;
+}
+.vesper-voice-recorder-wave > span:nth-child(6n + 1) { animation-delay: -1.3s; }
+.vesper-voice-recorder-wave > span:nth-child(6n + 2) { animation-delay: -1s; }
+.vesper-voice-recorder-wave > span:nth-child(6n + 3) { animation-delay: -.7s; }
+.vesper-voice-recorder-wave > span:nth-child(6n + 4) { animation-delay: -.4s; }
+.vesper-voice-recorder-wave > span:nth-child(6n + 5) { animation-delay: -.15s; }
+.vesper-voice-recorder-message {
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--vesper-text-muted);
+  font-size: 13px;
+}
+.vesper-voice-recorder.is-done .vesper-voice-recorder-message { color: var(--vesper-success); }
+@keyframes vesper-voice-clock {
+  50% { opacity: 0.62; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-voice-recorder-wave > span { animation: none; transition: none; }
+}

@@ -1,0 +1,1222 @@
+
+
+/* Columna principal: cabezal UNICO (icono/titulo/menu) arriba, fijo, y debajo
+   1 o 2 .sp-pane lado a lado -- ocupa la misma columna de grid que antes
+   tenia un solo .sp-page-main con su propio cabezal repetido por panel. */
+.sp-page-main-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sp-page-main-col > .sp-page-head {
+  flex: 0 0 auto;
+  width: calc(100% - 32px);
+  margin: 0 auto;
+}
+
+.sp-notebook-action {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sp-notebook-action:hover:not(:disabled),
+.sp-notebook-action.is-primary:hover:not(:disabled) {
+  border-color: var(--aurora-edge, var(--aurora-accent));
+  color: var(--aurora-text, var(--text));
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 10%, transparent);
+}
+
+.sp-notebook-action.is-primary {
+  color: var(--aurora-text, var(--text));
+}
+
+.sp-notebook-action:disabled {
+  opacity: .42;
+  cursor: default;
+}
+
+.sp-panes-row[data-split="off"] .sp-pane {
+  flex: 1 1 100%;
+}
+
+/* Con el split abierto, el panel con foco (donde esta el cursor) dibuja un
+   borde claro -- las acciones del cabezal unico (Files/Edit/Selection,
+   Deshacer, bloque activo) siempre apuntan a este panel. */
+.sp-panes-row[data-split="on"] .sp-pane.is-focused {
+  border-color: var(--aurora-edge, var(--aurora-accent));
+}
+
+.sp-pane[data-pane="b"] .sp-page-main {
+  border-left: none;
+}
+
+.sp-workspace-nav.is-collapsed {
+  width: 44px;
+  padding: 10px 6px;
+}
+
+/* Expandido: overlay flotante (useFloatingMenu  */ {
+  width: 260px;
+  height: auto;
+  overflow-y: auto;
+  
+  border-radius: 0 10px 10px 0;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-right: 1px solid var(--aurora-border, var(--surface2));
+  background: var(--aurora-surface, var(--surface));
+}
+
+.sp-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--aurora-bg, var(--bg));
+  color: var(--aurora-accent, var(--accent));
+  font-size: 11px;
+  font-weight: 750;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sp-icon-box:hover {
+  outline: 2px solid var(--aurora-edge-dim, var(--aurora-accent));
+}
+
+/* Punto de estado online/offline — mismo patrón que el dot de AIChat junto
+   al toggle Cloud/Duo, no un ícono cuadrado como el resto de .sp-nav-brand span. */
+.sp-nav-brand .sp-nav-status {
+  width: auto;
+  height: auto;
+  background: none;
+  margin-left: auto;
+}
+
+.sp-workspace-nav.is-collapsed .sp-nav-brand strong,
+.sp-workspace-nav.is-collapsed .sp-nav-links em,
+.sp-workspace-nav.is-collapsed .sp-nav-section small,
+.sp-workspace-nav.is-collapsed .sp-nav-section em,
+.sp-workspace-nav.is-collapsed .sp-nav-section p,
+.sp-workspace-nav.is-collapsed .sp-note-search,
+.sp-workspace-nav.is-collapsed .sp-note-row em,
+.sp-workspace-nav.is-collapsed .sp-note-mini {
+  display: none;
+}
+
+.sp-workspace-nav.is-collapsed .sp-nav-section button,
+.sp-workspace-nav.is-collapsed .sp-note-row > button:first-child {
+  justify-content: center;
+  padding: 4px;
+}
+
+.sp-workspace-nav.is-collapsed .sp-note-row {
+  grid-template-columns: 1fr;
+}
+
+/* El span de nivel (#, ##, ###) tiene ancho fijo de 16px -- "###" llena esa */
+   caja casi entero y queda pegado al texto {
+  width: 30px;
+  text-align: left;
+}
+
+.sp-workspace-nav.is-collapsed .sp-nav-scroll {
+  scrollbar-width: none;
+}
+
+.sp-workspace-nav.is-collapsed .sp-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sp-workspace-nav.is-collapsed .sp-qa-reorder {
+  display: none;
+}
+
+.sp-workspace-nav.is-collapsed .sp-nav-links button {
+  justify-content: center;
+  padding: 4px;
+}
+
+
+
+.sp-nav-links button.is-active,
+.sp-nav-section button.is-active {
+  background: var(--aurora-surface-2, var(--surface2));
+  color: var(--aurora-text, var(--text));
+}
+
+/* Fila del arbol de carpetas -- reusa .sp-note-row pero solo tiene un boton */
+   (sin copiar/duplicar) {
+  display: block;
+}
+
+/* Gestor de archivos (surface "Archivos", vista principal) -- sin */
+   transiciones ni efectos a proposito {
+  /* Se estira a llenar el alto disponible del panel de contenido -- sin
+     esto el div terminaba justo despues de la grilla, y todo lo de abajo
+     (hasta el pie de la nota) quedaba fuera del file manager: fondo sin
+     estilo, y el clic derecho ahi no contaba porque el div ni llegaba. */
+  min-height: 100%;
+  padding: 8px 4px;
+}
+
+.sp-file-manager-status.is-error {
+  color: var(--aurora-error, #c73e3e);
+}
+
+.au-icon.sp-fm-icon-folder { color: var(--aurora-success); }
+.au-icon.sp-fm-icon-pdf { color: var(--aurora-error); }
+.au-icon.sp-fm-icon-image { color: var(--aurora-info); }
+.au-icon.sp-fm-icon-audio { color: var(--aurora-accent); }
+.au-icon.sp-fm-icon-generic { color: var(--aurora-text-muted, var(--text-muted)); }
+
+.sp-file-manager-menu {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 8px;
+  background: var(--aurora-surface, var(--surface));
+}
+
+.sp-file-manager-menu button {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sp-file-manager-menu button:hover {
+  background: var(--aurora-surface-2, var(--surface2));
+}
+
+.sp-file-manager-form {
+  gap: 6px;
+  min-width: 200px;
+  padding: 8px;
+}
+
+.sp-file-manager-form input {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 5px;
+  background: var(--aurora-bg, var(--bg));
+  color: var(--aurora-text, var(--text));
+  font-size: 12px;
+}
+
+.sp-note-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px 24px;
+  gap: 3px;
+  align-items: center;
+}
+
+.sp-note-row > button:first-child {
+  min-width: 0;
+}
+
+.sp-note-row.is-active > button:first-child {
+  background: var(--aurora-surface-2, var(--surface2));
+  color: var(--aurora-text, var(--text));
+}
+
+/* Cabecera fija: icono, topbar, titulo, descripcion y el toggle
+   Bloques/Vista lectura -- nunca scrollea ni se tapa, cambiar de
+   superficie no la mueve ni la cubre. Solo .sp-doc-scroll de abajo
+   scrollea. */
+.sp-doc-header {
+  flex: 0 0 auto;
+  padding-top: 8px;
+}
+
+.sp-doc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+  scrollbar-gutter: stable;
+}
+
+.sp-create-panel.is-open {
+  transform: translateX(0);
+}
+
+/* Sólo botones de acción (Insert/Save/Paste/Copy/Clear) — layout de
+   TOOLBAR_GROUP compartido (ui/components/shared/iconButton.js). Stats y
+   estado de conexión NO van acá: viven en el pie del documento y en el
+   nombre del workspace en la sidebar, respectivamente. */
+.sp-doc-scroll > .mdr-main {
+  min-height: 70vh;
+}
+
+/* Vista lectura debe verse tan ancha como Bloques -- md-reader.css trae su
+   look de tarjeta standalone (padding + borde + fondo propio) pensado para
+   su tab suelta; acá, embebido, eso angosta el texto vs. el editor de
+   bloques de al lado. Se anula solo en este contexto. */
+.sp-document .mdr-reader-page {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  min-height: auto;
+}
+
+/* .sp-doc-scroll ya es EL scroll del documento (ver mas abajo) -- si
+   .mdr-reader-scroll trae el suyo propio quedan dos contenedores scrolleables
+   anidados, y el "restaurar linea" al cambiar de superficie mide contra el
+   equivocado. Se aplana a uno solo. */
+.sp-document .mdr-reader-scroll {
+  padding: 0;
+  overflow: visible;
+}
+
+.sp-surface-toggle button.is-active {
+  border-color: var(--aurora-edge, var(--aurora-accent));
+  color: var(--aurora-text, var(--text));
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 12%, transparent);
+}
+
+.sp-explorer-toolbar-slot:empty {
+  display: none;
+}
+
+.sp-page-icon-inline {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.sp-page-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  background: var(--aurora-surface, var(--surface));
+  color: var(--aurora-accent, var(--accent));
+  font-size: 18px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.sp-page-icon:hover {
+  border-color: var(--aurora-edge, var(--aurora-accent));
+}
+
+.sp-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 12px;
+  cursor: pointer;
+}
+.sp-menu-trigger:hover,
+.sp-menu-trigger.is-active {
+  color: var(--aurora-text, var(--text));
+  background: color-mix(in srgb, var(--aurora-accent, var(--text)) 10%, transparent);
+}
+
+/* El fondo/borde/hover ya los da .au-dropdown / .au-dropdown-item (ver */
+   ui/components/ui.css) -- esto solo agrega lo especifico de esta lista:
+   ancho minimo, icono+texto en fila {
+  min-width: 180px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.sp-page-actions-list .au-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-page-actions-list .is-disabled {
+  opacity: .4;
+  pointer-events: none;
+}
+.sp-page-actions-danger:hover {
+  color: var(--aurora-error, #ef4444);
+}
+
+.sp-page-title {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  max-width: 100%;
+  border: 0;
+
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1.08;
+  font-weight: 750;
+  letter-spacing: 0;
+  outline: none;
+  field-sizing: content;
+}
+
+.sp-page-title:focus {
+  border: 0 !important;
+  
+}
+
+.sp-page-title::placeholder,
+.sp-editable::placeholder {
+  color: var(--aurora-text-dim, var(--text-dim));
+}
+
+.sp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 32px;
+}
+
+/* Agregar bloque al final -- aparte del "+" de la cabecera y del "+" por */
+   bloque (que insertan relativo a donde estas parado) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: 1px dashed var(--aurora-border, var(--surface2));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Pie fijo, fuera del scroll de .sp-document — mismo criterio que */
+   statsSesion en AIChat (vive fuera de .chat-container {
+  flex-shrink: 0;
+  width: min(860px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 6px 0;
+  border-top: 1px solid var(--aurora-border, var(--surface2));
+  font-size: 10px;
+  font-family: var(--aurora-font-mono, monospace);
+  color: var(--aurora-text-muted, var(--text-muted));
+  white-space: nowrap;
+}
+
+.sp-block-row {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: 6px;
+  border: 1px solid var(--aurora-border, rgba(255,255,255,0.08));
+  border-left: 3px solid var(--aurora-edge-dim, var(--aurora-accent));
+  /* backdrop-filter: blur(8px) sacado -- se aplicaba a cada fila (una capa
+     GPU por bloque, recalculada en reflow), con notas largas era la parte
+     mas cara de la vista. Fondo solido en vez de vidrio esmerilado. */
+  background: var(--aurora-surface, var(--surface));
+  margin-bottom: 6px;
+  overflow: clip;
+}
+
+/* Categorías de bloque por color — tokens semánticos estables en los 7 temas
+   (no un color inventado): tarea/lista = success, estructura/vista = info,
+   media/externo = warning. Texto (paragraph/heading/quote/callout) usa el
+   acento del tema por defecto, sin override acá. */
+.sp-block-row.is-todo,
+.sp-block-row.is-bullet {
+  border-left-color: var(--aurora-success);
+}
+
+.sp-block-row.is-mini_table,
+.sp-block-row.is-mini_kanban,
+.sp-block-row.is-toggle,
+.sp-block-row.is-divider {
+  border-left-color: var(--aurora-info);
+}
+
+.sp-block-row.is-image,
+.sp-block-row.is-bookmark,
+.sp-block-row.is-code {
+  border-left-color: var(--aurora-warning);
+}
+
+.sp-block-row.is-todo .sp-block-type-icon,
+.sp-block-row.is-bullet .sp-block-type-icon {
+  color: var(--aurora-success);
+}
+
+.sp-block-row.is-mini_table .sp-block-type-icon,
+.sp-block-row.is-mini_kanban .sp-block-type-icon,
+.sp-block-row.is-toggle .sp-block-type-icon,
+.sp-block-row.is-divider .sp-block-type-icon {
+  color: var(--aurora-info);
+}
+
+.sp-block-row.is-image .sp-block-type-icon,
+.sp-block-row.is-bookmark .sp-block-type-icon,
+.sp-block-row.is-code .sp-block-type-icon {
+  color: var(--aurora-warning);
+}
+
+ input, select, textarea, a, [role="button"]) {
+  cursor: default;
+}
+
+body.sp-is-block-dragging {
+  user-select: none;
+}
+
+.sp-block-row.is-block-dragging {
+  opacity: .72;
+  outline: 1px solid color-mix(in srgb, var(--aurora-accent) 70%, transparent);
+}
+
+.sp-block-row.is-block-dragging > .sp-block-head {
+  cursor: grabbing;
+}
+
+.sp-block-row.is-block-drop-before::before,
+.sp-block-row.is-block-drop-after::after {
+  content: '';
+  position: absolute;
+  z-index: 12;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--aurora-accent);
+  pointer-events: none;
+}
+
+.sp-block-row.is-block-drop-before::before { top: -4px; }
+.sp-block-row.is-block-drop-after::after { bottom: -4px; }
+
+/* El sticky queda confinado por cada .sp-block-row: cuando termina el bloque  */ {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--aurora-text-muted, var(--text-muted));
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 3px 5px;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+/* Número de bloque — coordenada corta que la IA usa (insert_block after:N  */ {
+  flex: 0 0 auto;
+  min-width: 14px;
+  text-align: right;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--aurora-text-dim, var(--aurora-text-muted, var(--text-muted)));
+  opacity: .55;
+  user-select: none;
+}
+.sp-block-row.is-collapsed > .sp-block-main {
+  display: none;
+}
+
+.sp-editable {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 0;
+  
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  border-radius: 5px;
+  color: var(--aurora-text, var(--text));
+  font-size: 14px;
+  line-height: 1.55;
+  field-sizing: content;
+}
+
+.sp-editable:focus {
+  background: color-mix(in srgb, var(--aurora-surface-2, var(--surface2)) 42%, transparent);
+  border: 0 !important;
+  
+}
+
+.sp-editable.heading_1 {
+  min-height: 40px;
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 720;
+}
+
+.sp-editable.heading_2 {
+  min-height: 34px;
+  font-size: 21px;
+  line-height: 1.28;
+  font-weight: 700;
+}
+
+.sp-editable.heading_3 {
+  min-height: 30px;
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 680;
+}
+
+.sp-bullet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sp-bullet > span {
+  width: 6px;
+  height: 6px;
+  margin: 16px 2px 0 8px;
+  border-radius: 999px;
+  background: var(--aurora-text-muted, var(--text-muted));
+  flex: 0 0 auto;
+}
+
+.sp-bullet .sp-editable-wrap,
+.sp-toggle .sp-editable-wrap,
+.sp-callout .sp-editable-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Numeracion de lineas para bloques de texto libre (parrafo, cita, titulo
+   de toggle, callout) -- solo aparece cuando el bloque tiene mas de 1
+   linea real (shift+enter), calculada con la posicion real de cada linea
+   (ver useLineTops en index.js) para no desalinearse cuando una linea
+   larga se envuelve en varias filas visuales. */
+.sp-editable-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.sp-editable-wrap.has-gutter > .sp-editable {
+  padding-left: 34px;
+}
+
+/* Gutter de tarea: |numeral|checkbox| a la izquierda (SIEMPRE ese orden, como
+   VS Code). Los botones extra por fila van en el gutter derecho. */
+.sp-editable-wrap.has-check-gutter > .sp-editable {
+  padding-left: 42px;
+  padding-right: 22px;
+}
+
+.sp-line-gutter {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 28px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sp-line-gutter.is-check {
+  width: 40px;
+  z-index: 4;
+}
+
+/* Numeral / viñeta suelto (texto, cita, bullet). Selector acotado a hijo
+   directo con data-line-index para NO capturar .sp-gutter-num ni la fila.
+   pointer-events:none (no "auto"): el arrastre por numeral lo detecta por
+   coordenadas el onPointerDown del wrapper (ver EditableWithGutter en
+   index.js) solo para boton izquierdo -- si el numeral capturara el click el
+   boton medio (pegar seleccion primaria de X11 en Linux) quedaria atrapado
+   en un span no editable y el navegador nunca haria el paste nativo. */
+.sp-line-gutter > span[data-line-index] {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  padding: 4px 8px 0 0;
+  text-align: right;
+  color: var(--aurora-text-dim, var(--aurora-text-muted, var(--text-muted)));
+  font-size: 11px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Lista con viñeta: el numeral se mantiene (direccionar/copiar filas igual
+   que en cualquier bloque), la viñeta se agrega al lado sin reemplazarlo. */
+.sp-line-gutter.is-bullet > span[data-line-index]::before {
+  content: '•';
+  margin-right: 3px;
+}
+
+/* El checkbox real de tarea SI debe seguir siendo clickeable con cualquier
+   boton -- .sp-gutter-check-row paso a pointer-events:none arriba. */
+.sp-list-check { pointer-events: auto; }
+
+.sp-gutter-check-row .sp-list-check { margin: 0; }
+
+/* Gutter derecho: botones extra por fila  */ {
+  position: absolute;
+  inset: 0 0 auto auto;
+  pointer-events: none;
+  user-select: none;
+  z-index: 4;
+}
+
+.sp-editable-wrap:hover .sp-line-gutter-right > *,
+.sp-line-gutter-right > *:has(.has-note),
+.sp-line-gutter-right > *:has(.is-active) {
+  opacity: 1;
+}
+
+.sp-list-context-menu {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  min-width: 196px;
+  padding: 5px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 8px;
+  background: var(--aurora-surface, var(--surface));
+}
+
+.sp-list-context-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 29px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sp-list-context-menu button:hover {
+  background: var(--aurora-surface-2, var(--surface2));
+}
+
+.sp-list-context-menu button.is-danger {
+  color: var(--aurora-error);
+}
+
+.sp-list-context-menu kbd {
+  color: var(--aurora-text-muted, var(--text-muted));
+  font: inherit;
+  font-size: 10px;
+}
+
+.sp-list-check {
+  margin: 9px 0 0 7px;
+  accent-color: var(--aurora-accent, var(--accent));
+  flex: 0 0 auto;
+}
+
+.sp-list-editable {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+
+/* Variante 'plain' del modelo de filas: texto, cita, heading, callout. Misma */
+   mecánica que una tarea (Enter crea fila, numeral selecciona {
+  padding: 4px 8px 6px;
+}
+.sp-form-req {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  cursor: pointer;
+}
+.sp-form-req.is-on {
+  border-color: var(--aurora-accent, var(--accent));
+  color: var(--aurora-accent, var(--accent));
+}
+
+/* Vista Formulario: lista limpia de bloques Campo  */ {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 4px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sp-form-view-field .sp-editable {
+  width: 100%;
+}
+
+/* Copiar/pegar por fila (task 22) -- aparece al pasar el mouse por la fila. */
+
+.sp-todo-note-toggle {
+  width: 22px;
+  height: 22px;
+  margin-top: 4px;
+  padding: 0;
+  flex: 0 0 22px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sp-todo-note-toggle.has-note,
+.sp-todo-note-toggle:hover,
+.sp-todo-note-toggle:focus-visible {
+  border-color: var(--aurora-edge-dim, var(--aurora-accent));
+  color: var(--aurora-text, var(--text));
+  outline: none;
+}
+
+.sp-row-action {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sp-row-action:hover,
+.sp-row-action:focus-visible,
+.sp-row-action.is-active {
+  border-color: var(--aurora-edge-dim, var(--aurora-accent));
+  color: var(--aurora-text, var(--text));
+  outline: none;
+}
+
+@media (max-width: 520px) {
+  .sp-row-action { width: 24px; height: 24px; }
+}
+
+.sp-row-menu {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 8px;
+  background: var(--aurora-surface, var(--surface));
+}
+
+.sp-row-menu button {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  cursor: pointer;
+}
+
+.sp-row-menu button:hover {
+  background: var(--aurora-surface-2, var(--surface2));
+}
+
+/* Editor de nota de una tarea: aparece bajo el bloque  */ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 2px 30px;
+  padding: 6px;
+  border: 1px solid var(--aurora-border-quiet, var(--aurora-border, var(--surface2)));
+  border-left: 2px solid var(--aurora-edge, var(--aurora-accent));
+  border-radius: var(--aurora-radius-sm, 6px);
+}
+
+.sp-todo-note-editor .au-button {
+  align-self: flex-end;
+  font-size: 11px;
+}
+
+
+.sp-code-text {
+  width: 100%;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 6px;
+  background: var(--aurora-bg, var(--bg));
+  color: var(--aurora-text, var(--text));
+  outline: none;
+  resize: vertical;
+}
+.sp-code-output {
+  margin: 0;
+  padding: 10px;
+  max-height: 260px;
+  overflow: auto;
+  border-top: 1px solid var(--aurora-border, var(--surface2));
+  background: color-mix(in srgb, var(--aurora-bg, #000) 60%, transparent);
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-family: Consolas, "Fira Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.sp-code-output.is-error { color: var(--aurora-error, #f87171); }
+
+.sp-code-result {
+  border-top: 1px solid var(--aurora-border, var(--surface2));
+  background: color-mix(in srgb, var(--aurora-bg, #000) 48%, transparent);
+}
+
+.sp-code-result.is-error {
+  border-top-color: color-mix(in srgb, var(--aurora-error, #f87171) 34%, var(--aurora-border, var(--surface2)));
+}
+
+.sp-code-result.is-stale {
+  opacity: .72;
+}
+
+.sp-code-result .sp-code-output {
+  border-top: 1px solid color-mix(in srgb, var(--aurora-border, var(--surface2)) 60%, transparent);
+}
+
+.sp-code-result .sp-code-output.is-collapsed {
+  max-height: 180px;
+}
+
+.sp-code-result.is-error .sp-code-output {
+  color: var(--aurora-error, #f87171);
+}
+
+.sp-code-history-item + .sp-code-history-item {
+  border-top: 1px solid color-mix(in srgb, var(--aurora-border, var(--surface2)) 42%, transparent);
+}
+
+.sp-code-history-item.is-error .sp-code-history-meta strong {
+  color: var(--aurora-error, #f87171);
+}
+
+.sp-code-history-item pre {
+  max-height: 120px;
+  margin: 0;
+  overflow: auto;
+  padding: 3px 10px 8px;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-family: Consolas, "Fira Mono", monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sp-code-text {
+  min-height: 110px;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  font-family: Consolas, "Fira Mono", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+
+  .sp-notebook-action {
+    min-height: 30px;
+    padding-inline: 8px;
+  }
+}
+
+.sp-block-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* Antes flex-shrink:0 -- la toolbar nunca se encogía, empujaba al input
+     label y con .sp-block-row { overflow:clip } los últimos botones se
+     recortaban sin aviso (delete ✕ desaparecía primero). Ahora permite
+     encogerse (min-width:0) y scrollea en horizontal con .aurora-hscroll:
+     los 13 botones quedan accesibles siempre, en mobile o con la fila
+     angosta. */
+  flex-shrink: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  padding-bottom: 1px;  /* deja respirar el scroll sin recortar bordes de botón */
+}
+
+/* Posicionamiento (position/top|bottom/left/width/z-index) lo pone el hook
+   useFloatingMenu vía inline style — acá sólo look visual. */
+.sp-type-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 6px;
+  background: var(--aurora-surface, var(--surface));
+  
+}
+
+.sp-type-option {
+  display: block;
+  width: 100%;
+  padding: 6px 10px !important;
+  text-align: left;
+  font-size: 12px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--aurora-text, var(--text)) !important;
+  cursor: pointer;
+}
+
+.sp-type-option:hover,
+.sp-type-option:focus-visible {
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 15%, transparent) !important;
+  color: var(--aurora-text, var(--text)) !important;
+}
+
+.sp-type-option:focus-visible {
+  outline: 2px solid var(--aurora-edge-dim, var(--aurora-accent));
+  outline-offset: -2px;
+}
+
+.sp-type-option.is-active {
+  color: var(--aurora-accent, var(--accent)) !important;
+  font-weight: 600;
+}
+
+.sp-slash-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  text-align: left;
+  cursor: pointer;
+}
+
+.sp-slash-item:hover,
+.sp-slash-item.is-active {
+  background: var(--aurora-surface-2, var(--surface2));
+}
+
+.sp-slash-item small {
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 11px;
+}
+
+/* display:flex (no grid de N columnas fijas) -- con grid-template-columns */
+   fijo, una 4ta+ columna no podia extender el ancho: grid-auto-flow la
+   mandaba a una fila nueva en vez de seguir a la derecha, asi que
+   overflow-x nunca se activaba pase lo que pase. Con flex + ancho fijo por
+   columna {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
+/* Con muchas tarjetas en una columna  */ {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 6px;
+  padding: 8px;
+}
+
+/* Clic en imagen (Bloques o Vista lectura) -- ver */
+   components/shared/image-lightbox.js. Cursor solo en el contexto de Notas
+   para no prometer el mismo click en otros renders de markdown (Captura,
+.sp-document .markdown-img {
+  cursor: zoom-in;
+}
+
+.sp-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, .82);
+}
+
+.sp-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.sp-lightbox-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.sp-lightbox-stage.is-dragging img {
+  transition: none;
+}
+
+.sp-lightbox-stage img {
+  max-width: 92vw;
+  max-height: 82vh;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  transition: transform .06s ease-out;
+  user-select: none;
+}
+
+.sp-lightbox-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 18px;
+  padding: 6px 10px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  border-radius: 10px;
+  background: var(--aurora-surface, var(--surface));
+}
+
+.sp-lightbox-toolbar button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text, var(--text));
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sp-lightbox-toolbar button:hover {
+  border-color: var(--aurora-border, var(--surface2));
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 10%, transparent);
+}
+
+.sp-lightbox-zoom-value {
+  min-width: 40px;
+  text-align: center;
+  color: var(--aurora-text-muted, var(--text-muted));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-lightbox-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--aurora-border, var(--surface2));
+}
+
+.sp-lightbox-save {
+  border-color: var(--aurora-accent, var(--accent)) !important;
+  color: var(--aurora-accent, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-height:430px) {
+  /* En sidepanels muy bajos la cabecera fija de Notas puede ser más alta que */
+     el área disponible y dejar .sp-doc-scroll reducido a ~16px. En este modo
+     el documento completo pasa a ser el scroller; el contenido interno se
+     aplana para que header {
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+  }
+  .sp-doc-scroll {
+    flex:0 0 auto !important;
+    min-height:0 !important;
+    overflow:visible !important;
+    scrollbar-gutter:auto !important;
+  }
+  .sp-doc-scroll > .mdr-main { min-height:0 !important; }
+}
+
+/* Selector compartido de destino para handoffs hacia Scratchpad (AI Chat  */ {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--aurora-bg) 72%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 520px) {
+}

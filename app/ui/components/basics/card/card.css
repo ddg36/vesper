@@ -1,0 +1,165 @@
+.vesper-card {
+  --card-spacing: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-spacing);
+  padding: var(--card-spacing);
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-surface);
+  box-shadow: var(--vesper-shadow-sm);
+  overflow: hidden;
+}
+
+.vesper-card-sm {
+  --card-spacing: 12px;
+}
+
+/* Bleed a un hijo hasta el borde del card, respetando el inset via
+   --card-spacing (ej: imagen antes del header). */
+.vesper-card-image {
+  display: block;
+  width: calc(100% + var(--card-spacing) * 2);
+  margin: calc(var(--card-spacing) * -1) calc(var(--card-spacing) * -1) 0;
+  max-width: none;
+  object-fit: cover;
+}
+
+/* Contenido de punta a punta (sin el padding del card) -- para listas,
+   tablas, etc que deben tocar el borde. */
+.vesper-card-content-edge {
+  margin-left: calc(var(--card-spacing) * -1);
+  margin-right: calc(var(--card-spacing) * -1);
+}
+
+/* Combinar con -edge cuando el edge-to-edge queda justo arriba de un
+   footer, para que no quede el gap normal entre secciones. */
+.vesper-card-content-edge-footer {
+  margin-bottom: calc(var(--card-spacing) * -1);
+}
+
+.vesper-card-header {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.vesper-card-header:has(.vesper-card-action) {
+  grid-template-columns: 1fr auto;
+  align-items: start;
+}
+
+.vesper-card-action {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  justify-self: end;
+}
+
+.vesper-card-title {
+  margin: 0;
+  font: var(--vesper-type-h6);
+  color: var(--vesper-text);
+  line-height: 1.3;
+}
+
+.vesper-card-description {
+  margin: 0;
+  font: var(--vesper-type-body-sm);
+  color: var(--vesper-text-dim);
+  line-height: 1.4;
+}
+
+.vesper-card-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.vesper-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vesper-card-footer .vesper-button {
+  width: 100%;
+  border-width: 2px;
+}
+
+.vesper-card-action .vesper-button {
+  border-width: 2px;
+}
+
+.vesper-card-demo-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-bg);
+  color: var(--vesper-text);
+  font: var(--vesper-type-body-sm);
+}
+
+.vesper-card-demo-input:focus {
+  outline: none;
+  border-color: var(--vesper-accent);
+}
+
+
+.vesper-card-demo-list-item {
+  padding: 10px var(--card-spacing);
+  font: var(--vesper-type-body-sm);
+  color: var(--vesper-text);
+  border-top: 1px solid var(--vesper-border);
+}
+
+.vesper-card-demo-list-item:first-child {
+  border-top: none;
+}
+
+/* A card you pick, the one picked, a favorite. */
+.vesper-card.is-interactive {
+  cursor: pointer;
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease), box-shadow var(--vesper-duration-fast) var(--vesper-ease), border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-card.is-interactive:hover { transform: translateY(-2px); border-color: var(--vesper-border-strong); box-shadow: var(--vesper-shadow-md); }
+.vesper-card.is-interactive:focus-visible { outline: none; box-shadow: var(--vesper-focus-ring); }
+.vesper-card.is-selected { border-color: var(--vesper-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 26%, transparent); }
+.vesper-card.is-favorite { border-color: var(--vesper-warning); }
+.vesper-card.is-favorite.is-selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vesper-warning) 45%, transparent); }
+
+/* Portrait: the picture is the card, the words sit on a shade at its foot. */
+.vesper-card-portrait {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  gap: var(--vesper-space-1);
+  justify-content: flex-end;
+  border-width: 1px;
+  border-color: var(--vesper-border);
+  background: var(--vesper-surface-2);
+  isolation: isolate;
+}
+.vesper-card-portrait > .vesper-card-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.vesper-card-portrait > .vesper-card-image img { width: 100%; height: 100%; object-fit: cover; }
+.vesper-card-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, color-mix(in srgb, var(--vesper-bg) 92%, transparent) 0%, color-mix(in srgb, var(--vesper-bg) 55%, transparent) 38%, transparent 66%);
+  pointer-events: none;
+}
+.vesper-card-portrait > .vesper-card-header,
+.vesper-card-portrait > .vesper-card-content,
+.vesper-card-portrait > .vesper-card-footer { padding: 0 var(--card-spacing); }
+.vesper-card-portrait > :last-child { padding-bottom: var(--card-spacing); }
+.vesper-card-portrait .vesper-card-title { color: var(--vesper-text-bright); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.vesper-card-portrait .vesper-card-description { color: var(--vesper-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vesper-card-portrait.is-favorite { border-color: var(--vesper-warning); border-width: 2px; }

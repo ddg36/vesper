@@ -1,0 +1,136 @@
+/* Única fuente de estilos de controles laterales para Atelier y Cinema.
+   Cada módulo conserva SU propio estado, motor y lógica de generación. */
+.vesper-forge-sidebar {
+  width: 340px;
+  min-width: 300px;
+  border-right: 1px solid var(--vesper-border);
+  padding: 0;
+  overflow-y: auto;
+  background: var(--vesper-surface-1);
+  flex-shrink: 0;
+}
+.vesper-forge-section {
+  padding: var(--vesper-space-3);
+  border-bottom: 1px solid var(--vesper-border);
+}
+.vesper-forge-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--vesper-text-muted);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.vesper-forge-drop {
+  padding: var(--vesper-space-2) var(--vesper-space-3);
+  border: 1px dashed var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-2);
+  text-align: center;
+  cursor: pointer;
+}
+.vesper-forge-drop:hover { border-color: var(--vesper-accent); background: var(--vesper-surface-hover); }
+.vesper-forge-drop.has-base { border-style: solid; border-color: var(--vesper-border-strong); }
+.vesper-forge-reference-row { min-width: 0; text-align: left; }
+.vesper-forge-reference-thumb {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-2);
+}
+.vesper-forge-reference-thumb > :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vesper-forge-slider-label {
+  min-width: 18px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vesper-text-muted);
+}
+.vesper-forge-dimension-section { gap: var(--vesper-space-2); }
+.vesper-forge-aspect-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--vesper-space-2);
+}
+.vesper-forge-aspect-icon {
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--vesper-border);
+  color: var(--vesper-text-muted);
+}
+.vesper-forge-aspect-picker {
+  min-width: 0;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  padding: 4px 0;
+}
+.vesper-forge-dimension-caption {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--vesper-text-muted);
+  text-align: center;
+}
+.vesper-forge-dimension-carousel { margin: 0 15px; }
+.vesper-forge-dimension-carousel .vesper-carousel-viewport { width: 100%; }
+.vesper-forge-dimension-carousel .vesper-carousel-nav { width: 26px; height: 26px; }
+.vesper-forge-dimension-item.vesper-carousel-item { flex: 0 0 auto; min-width: 0; }
+.vesper-forge-aspect-choice.vesper-button,
+.vesper-forge-resolution-choice.vesper-button {
+  white-space: nowrap;
+  padding-inline: 9px;
+  min-height: 30px;
+}
+.vesper-forge-resolution-row {
+  border-block: 1px solid var(--vesper-border);
+  padding-block: var(--vesper-space-2);
+}
+.vesper-forge-resolution-row .vesper-forge-dimension-caption { margin-bottom: 4px; }
+.vesper-forge-dimension-manual {
+  padding-top: var(--vesper-space-2);
+  display: grid;
+  gap: var(--vesper-space-2);
+}
+.vesper-forge-dimension-manual .vesper-badge { min-width: 44px; text-align: center; }
+.vesper-forge-engine {
+  padding: var(--vesper-space-2);
+  background: var(--vesper-surface-2);
+  border-radius: var(--vesper-radius-md);
+  border: 1px solid var(--vesper-border);
+}
+.vesper-forge-seed-input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 145px;
+  padding: 6px 8px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  color: var(--vesper-text);
+  background: var(--vesper-surface-2);
+  font: inherit;
+  font-size: 12px;
+}
+.vesper-forge-seed-input:focus-visible {
+  outline: 2px solid var(--vesper-accent);
+  outline-offset: 1px;
+}
+.vesper-forge-duration-presets { min-width: 0; }
+.vesper-forge-duration-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vesper-space-2);
+  font-size: 11px;
+  color: var(--vesper-text-muted);
+}

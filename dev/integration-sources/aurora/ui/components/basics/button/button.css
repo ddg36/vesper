@@ -1,0 +1,138 @@
+/* Fuente real del Button de Aurora -- antes vivía hardcodeado en ui.css,
+   ahora ui.css solo lo importa (@import './basics/button/button.css').
+   El selector "button" (sin clase) es un reset GLOBAL -- cualquier <button>
+   crudo en toda la app hereda este estilo, no solo nuestro componente. */
+.au-control-height { min-height: var(--aurora-control-h); }
+.au-icon-button-size { width: var(--aurora-control-h); height: var(--aurora-control-h); }
+button,
+.au-button {
+  min-height: var(--aurora-control-h);
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-surface-1);
+  color: var(--aurora-text-muted);
+  font-size: var(--aurora-font-sm);
+  font-weight: 560;
+  letter-spacing: 0;
+  transition:
+    color var(--aurora-duration-fast) var(--aurora-ease),
+    background var(--aurora-duration-fast) var(--aurora-ease),
+    border-color var(--aurora-duration-fast) var(--aurora-ease),
+    opacity var(--aurora-duration-fast) var(--aurora-ease);
+}
+button:hover,
+.au-button:hover {
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+button:active,
+.au-button:active { background: var(--aurora-surface3); }
+/* .aurora-ui-shell sube la especificidad a propósito: twind inyecta su
+   propio reset "button:focus{outline:...5px auto}" en runtime, empatando en
+   especificidad con un simple "button:focus-visible" -- y como llega después
+   en el DOM, ganaba el empate y volvía a mostrar el ring nativo. Cubre :focus
+   a secas también -- el de twind no distingue mouse de teclado. */
+.aurora-ui-shell button:focus,
+.aurora-ui-shell .au-button:focus,
+html button:focus,
+html .au-button:focus {
+  outline: none;
+}
+.aurora-ui-shell button:focus-visible,
+.aurora-ui-shell .au-button:focus-visible,
+html button:focus-visible,
+html .au-button:focus-visible {
+  outline: none;
+  border-color: var(--aurora-accent);
+}
+.au-button-primary,
+button.btn-primary {
+  border-color: color-mix(in srgb, var(--aurora-accent) 50%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 13%, var(--aurora-surface-1));
+  color: color-mix(in srgb, var(--aurora-accent) 82%, var(--aurora-text));
+}
+.au-button-primary:hover,
+button.btn-primary:hover {
+  border-color: var(--aurora-accent);
+  background: color-mix(in srgb, var(--aurora-accent) 19%, var(--aurora-surface-1));
+  color: var(--aurora-text);
+}
+.au-button-danger,
+button.btn-danger {
+  border-color: color-mix(in srgb, var(--aurora-error) 42%, var(--aurora-border));
+  background: transparent;
+  color: var(--aurora-error);
+}
+.au-button-secondary {
+  border-color: var(--aurora-border);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text-muted);
+}
+.au-button-secondary:hover {
+  background: var(--aurora-surface3);
+  color: var(--aurora-text);
+}
+.au-button-outline {
+  border-color: var(--aurora-border);
+  background: transparent;
+  color: var(--aurora-text);
+}
+.au-button-outline:hover {
+  border-color: var(--aurora-border-strong);
+  background: var(--aurora-surface-hover);
+}
+.au-button-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--aurora-text-dim);
+}
+.au-button-ghost:hover {
+  background: var(--aurora-surface-hover);
+  color: var(--aurora-text);
+}
+.au-button-link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--aurora-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.au-button-link:hover {
+  background: transparent;
+  color: color-mix(in srgb, var(--aurora-accent) 80%, white 10%);
+}
+.au-button-xs { min-height: 24px; }
+.au-button-sm { min-height: var(--aurora-control-h-sm); }
+.au-button-lg { min-height: calc(var(--aurora-control-h) + 8px); }
+.au-button-icon { padding: 0; }
+
+/* Variante de marca: borde en gradiente girando. @property permite que el
+   ángulo se anime suave (sin esto, un conic-gradient con ángulo variable
+   "salta" en vez de girar). Doble background (padding-box + border-box) es
+   el truco clásico para "pintar" solo el borde con un gradiente. */
+@property --au-button-aurora-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.au-button.au-button-aurora {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--aurora-surface-2), var(--aurora-surface-2)) padding-box,
+    conic-gradient(from var(--au-button-aurora-angle), var(--aurora-accent), transparent 30%, transparent 70%, var(--aurora-accent)) border-box;
+  color: var(--aurora-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .au-button.au-button-aurora {
+    animation: au-button-aurora-spin 2.4s linear infinite;
+  }
+}
+@keyframes au-button-aurora-spin {
+  to { --au-button-aurora-angle: 360deg; }
+}
+.au-button.au-button-aurora:hover {
+  background:
+    linear-gradient(var(--aurora-surface3), var(--aurora-surface3)) padding-box,
+    conic-gradient(from var(--au-button-aurora-angle), var(--aurora-accent), transparent 30%, transparent 70%, var(--aurora-accent)) border-box;
+}

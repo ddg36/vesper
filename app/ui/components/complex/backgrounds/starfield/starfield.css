@@ -1,0 +1,133 @@
+/* Vesper's signature dusk: a slowly breathing luminous veil, an orbital
+   filigree, and sparse drifting embers. Every colored light is derived from
+   the theme accent; no theme-specific palette or new visual primitive. */
+.starfield {
+  isolation: isolate;
+  color: var(--scene-ink);
+  --vesper-dusk-light: color-mix(in srgb, var(--vesper-accent) 73%, #e6ebff);
+  /* Cool moonlight balances a warm theme and harmonizes with cool accents. */
+  --vesper-dusk-moonlight: color-mix(in srgb, var(--vesper-accent) 26%, #849bc5);
+  --vesper-dusk-halo: color-mix(in srgb, var(--vesper-dusk-light) 48%, transparent);
+  --vesper-dusk-trace: color-mix(in srgb, var(--vesper-dusk-light) 48%, transparent);
+  background:
+    /* Give the navigation rail the same atmospheric canvas as the center,
+       instead of a separate opaque gray panel. The light is intentionally
+       faint behind small labels and controls. */
+    radial-gradient(ellipse 39% 78% at -9% 58%, color-mix(in srgb, var(--vesper-dusk-moonlight) 13%, transparent), transparent 76%),
+    radial-gradient(ellipse 65% 55% at 3% 5%, color-mix(in srgb, var(--vesper-dusk-moonlight) 9%, transparent), transparent 72%),
+    radial-gradient(ellipse 85% 58% at 80% 113%, color-mix(in srgb, var(--vesper-accent) 23%, transparent), transparent 70%),
+    radial-gradient(ellipse 51% 63% at 102% 20%, color-mix(in srgb, var(--vesper-dusk-light) 11%, transparent), transparent 72%),
+    linear-gradient(156deg, color-mix(in srgb, var(--vesper-surface-1) 50%, var(--scene-ground)), var(--scene-ground) 70%);
+}
+
+/* An ambient aurora, kept outside the main reading area. */
+.starfield-veil {
+  position: absolute;
+  inset: auto -16% -21% 25%;
+  height: 91%;
+  transform-origin: 65% 85%;
+  background:
+    conic-gradient(from 204deg at 59% 61%,
+      transparent 0deg,
+      color-mix(in srgb, var(--vesper-dusk-moonlight) 18%, transparent) 26deg,
+      color-mix(in srgb, var(--vesper-dusk-light) 43%, transparent) 43deg,
+      color-mix(in srgb, var(--vesper-dusk-moonlight) 20%, transparent) 55deg,
+      transparent 73deg,
+      color-mix(in srgb, var(--vesper-dusk-light) 23%, transparent) 92deg,
+      transparent 114deg);
+  filter: blur(34px);
+  opacity: .88;
+  animation: vesper-dusk-breathe 17s ease-in-out infinite alternate;
+}
+
+/* Two broken orbits suggest an eclipse without drawing a complete sci-fi HUD.
+   Masks fade the traces before they cross the center of a document. */
+.starfield-orbit {
+  position: absolute;
+  width: min(52vw, 690px);
+  aspect-ratio: 1;
+  right: -21%;
+  top: 7%;
+  border: 1px solid var(--vesper-dusk-trace);
+  border-radius: 50%;
+  box-shadow:
+    0 0 35px -12px var(--vesper-dusk-halo),
+    inset 0 0 55px -34px var(--vesper-dusk-halo);
+  mask-image: conic-gradient(from 10deg, transparent 0deg, #000 47deg 115deg, transparent 156deg 250deg, #000 300deg 345deg, transparent 360deg);
+  transform: rotate(-25deg) scaleX(.81);
+  animation: vesper-dusk-orbit 46s ease-in-out infinite alternate;
+}
+.starfield-orbit.is-inner {
+  width: min(43vw, 565px);
+  right: -16%;
+  top: 17%;
+  opacity: .7;
+  border-color: color-mix(in srgb, var(--vesper-dusk-light) 30%, transparent);
+  transform: rotate(16deg) scaleX(.85);
+  animation-direction: alternate-reverse;
+  animation-duration: 51s;
+}
+
+/* A single dusk line: not a generic neon border around every card. */
+.starfield-horizon {
+  position: absolute;
+  bottom: 19%;
+  left: 12%;
+  right: -7%;
+  height: 1px;
+  transform: rotate(-7deg);
+  transform-origin: center right;
+  background: linear-gradient(90deg, transparent 5%, color-mix(in srgb, var(--vesper-dusk-light) 28%, transparent) 42%, color-mix(in srgb, var(--vesper-dusk-light) 68%, transparent) 78%, transparent 98%);
+  box-shadow: 0 0 24px 2px color-mix(in srgb, var(--vesper-dusk-light) 24%, transparent);
+  opacity: .78;
+  animation: vesper-dusk-horizon 15s ease-in-out infinite alternate;
+}
+
+/* A quiet glint follows the pointer, entirely behind the app UI. */
+.starfield-glint {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 370px 290px at var(--vesper-glint-x, 80%) var(--vesper-glint-y, 70%),
+    color-mix(in srgb, var(--vesper-dusk-light) 14%, transparent), transparent 78%);
+  opacity: .76;
+}
+
+.starfield-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0 solid var(--vesper-accent);
+  pointer-events: none;
+}
+
+/* Day: the same design rendered as faint pearlescent etching on paper. */
+.starfield.is-light {
+  background:
+    radial-gradient(ellipse 85% 58% at 80% 113%, color-mix(in srgb, var(--vesper-accent) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 51% 63% at 102% 20%, color-mix(in srgb, var(--vesper-accent) 5%, transparent), transparent 72%),
+    var(--scene-ground);
+}
+.starfield.is-light .starfield-veil { opacity: .36; }
+.starfield.is-light .starfield-orbit { opacity: .32; }
+.starfield.is-light .starfield-orbit.is-inner { opacity: .17; }
+.starfield.is-light .starfield-horizon { opacity: .3; }
+.starfield.is-light .starfield-glint { opacity: .38; }
+
+@keyframes vesper-dusk-breathe {
+  from { transform: rotate(-4deg) scale(.96) translateY(2%); opacity: .63; }
+  to { transform: rotate(7deg) scale(1.13) translateY(-4%); opacity: 1; }
+}
+@keyframes vesper-dusk-orbit {
+  from { transform: rotate(-25deg) scaleX(.81) scale(.97); }
+  to { transform: rotate(11deg) scaleX(.81) scale(1.04); }
+}
+@keyframes vesper-dusk-horizon {
+  from { opacity: .38; transform: rotate(-7deg) translateY(8px); }
+  to { opacity: .82; transform: rotate(-5deg) translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starfield-veil, .starfield-orbit, .starfield-horizon { animation: none; }
+  .starfield-veil { transform: rotate(1deg); }
+}

@@ -1,0 +1,6 @@
+/* Editor tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-editor { height: 100%; }
+.vesper-editor-main { min-width: 0; min-height: 0; padding: var(--vesper-space-3) var(--vesper-space-4); overflow: hidden; }
+.vesper-editor-file { min-height: 0; }
+.vesper-editor-path, .vesper-editor-root { font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm); color: var(--vesper-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-editor-output { max-height: 35vh; overflow-y: auto; }

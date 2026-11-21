@@ -1,0 +1,85 @@
+.vesper-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--vesper-radius-pill);
+  background: var(--vesper-surface-2);
+  border: 2px solid var(--vesper-accent);
+}
+.vesper-avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+.vesper-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  color: var(--vesper-text-dim);
+  font: var(--vesper-type-body-sm);
+  font-weight: 600;
+  letter-spacing: .02em;
+  user-select: none;
+}
+
+/* Status dot in the corner -- border in the background color so it
+   looks "cut out" from the avatar, not just stuck on top. */
+.vesper-avatar-badge {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 2px solid var(--vesper-bg);
+}
+.vesper-avatar-badge-online { background: var(--vesper-success); }
+.vesper-avatar-badge-busy, .vesper-avatar-badge-away {
+  background: var(--vesper-error);
+}
+.vesper-avatar-badge-away { background: var(--vesper-warning); }
+@media (prefers-reduced-motion: no-preference) {
+  .vesper-avatar-badge-busy, .vesper-avatar-badge-away {
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+}
+.vesper-avatar-badge-offline { background: var(--vesper-text-dim); }
+
+.vesper-avatar-group {
+  display: flex;
+  align-items: center;
+}
+.vesper-avatar-group .vesper-avatar {
+  border: 2px solid var(--vesper-bg);
+  margin-left: -10px;
+}
+.vesper-avatar-group .vesper-avatar:first-child {
+  margin-left: 0;
+}
+.vesper-avatar-group-count {
+  margin-left: -10px;
+  color: var(--vesper-text-dim);
+  font: var(--vesper-type-caption);
+  font-weight: 600;
+}
+
+/* Sizes (40 by default) and the portrait shape. */
+.vesper-avatar.is-xs { width: 20px; height: 20px; border-width: 1px; }
+.vesper-avatar.is-xs .vesper-avatar-fallback { font-size: 9px; }
+.vesper-avatar.is-sm { width: 28px; height: 28px; }
+.vesper-avatar.is-sm .vesper-avatar-fallback { font-size: 11px; }
+.vesper-avatar.is-lg { width: 56px; height: 56px; }
+.vesper-avatar.is-lg .vesper-avatar-fallback { font-size: var(--vesper-font-lg); }
+.vesper-avatar.is-xl { width: 88px; height: 88px; }
+.vesper-avatar.is-xl .vesper-avatar-fallback { font-size: 28px; }
+.vesper-avatar.is-rounded { border-radius: var(--vesper-radius-md); }
+.vesper-avatar.is-rounded.is-xl { border-radius: var(--vesper-radius-lg); }

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Vesper as an app: the bundled backend on a free loopback port, its UI in a
+# native GTK + WebKitGTK window (window.py; never a browser, never Chromium),
+# everything stopped when that window closes. A second launch opens another
+# window on the running one. No WebKitGTK bindings: the backend runs until
+# Ctrl+C and says where its UI is.
+HERE="$(dirname "$(readlink -f "$0")")"
+DATA="${VESPER_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/vesper}"
+mkdir -p "$DATA"
+export VESPER_DATA_DIR="$DATA"
+export VESPER_UI_DIR="$HERE/usr/share/vesper/dist"
+export VESPER_PI_EXTENSION="$HERE/usr/share/vesper/pi-extension/vesper-session-control.ts"
+
+listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+native=
+python3 -c "import gi; gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1')" 2>/dev/null && native=1
+window() {
+  if [ -n "$native" ]; then
+    python3 "$HERE/usr/share/vesper/window.py" "$1" "$HERE/vesper.png" "$DATA/window"
+  else
+    echo "vesper: $1 (for its window: python3-gi and gir1.2-webkit2-4.1)" >&2
+  fi
+}
+
+# Already running: one more window on it.
+if [ -f "$DATA/app.pid" ] && kill -0 "$(cat "$DATA/app.pid")" 2>/dev/null && listening "$(cat "$DATA/app.port")"; then
+  window "http://127.0.0.1:$(cat "$DATA/app.port")"
+  exit 0
+fi
+
+# A free port from 7780 on (a vesper in development may hold 7780).
+port=7780
+while listening "$port"; do port=$((port + 1)); done
+export VESPER_ADDR="127.0.0.1:$port"
+
+"$HERE/usr/bin/vesper" "$@" &
+backend=$!
+echo "$backend" > "$DATA/app.pid"
+echo "$port" > "$DATA/app.port"
+trap 'kill "$backend" 2>/dev/null; wait "$backend" 2>/dev/null; rm -f "$DATA/app.pid" "$DATA/app.port"' EXIT
+trap 'exit 130' INT TERM
+
+# Up once it listens (a first start creates the database).
+for _ in $(seq 150); do
+  listening "$port" && break
+  kill -0 "$backend" 2>/dev/null || exit 1
+  sleep 0.2
+done
+
+window "http://127.0.0.1:$port"
+[ -n "$native" ] || wait "$backend"

@@ -1,0 +1,29 @@
+/* AURORA/SKIN/BODY/SCROLLBARS — Scrollbars globales.
+   --aurora-surface3 quedaba casi invisible contra --aurora-bg (bajo contraste
+   en ambos temas) — el scroll existía pero nadie lo veía. --aurora-text-dim
+   ya está pensado para texto legible sobre el fondo, así que sirve también
+   como color de thumb. */
+
+* { scrollbar-width: thin; scrollbar-color: var(--aurora-text-dim) transparent; }
+
+/* Rail horizontal con scroll real pero sin barra visible: la fila scrollea
+   (rueda del ratón vía JS o trackpad), no se envuelve. Usar en filas de chips,
+   toolbars, tabs y carruseles que deben mantenerse en una sola línea. */
+.aurora-hscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: none;      /* Firefox: sin barra */
+  -ms-overflow-style: none;   /* Edge legacy */
+  min-width: 0;
+}
+.aurora-hscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.aurora-hscroll::-webkit-scrollbar-thumb { background: transparent; }
+.aurora-hscroll::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar          { width: 8px; height: 8px; }
+::-webkit-scrollbar-track    { background: transparent; }
+::-webkit-scrollbar-thumb    { background: var(--aurora-text-dim); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--aurora-accent); }
+/* Sin esto Chromium sigue dibujando sus flechitas de paso arriba/abajo del
+   thumb -- quedan como un ícono nativo suelto que no pega con nada. */
+::-webkit-scrollbar-button   { display: none; width: 0; height: 0; }

@@ -1,0 +1,39 @@
+/* The drawing block's dot grid (the text whiteboard). */
+.vesper-grid-brush { font-family: var(--vesper-font-mono); }
+.vesper-grid-size { width: 5em; }
+/* The selection over the dot grid: a tint, and its cells' dots lit in the accent. */
+.vesper-grid-wrap { position: relative; display: inline-block; }
+.vesper-grid-sel {
+  position: absolute; pointer-events: none;
+  background-color: color-mix(in srgb, var(--vesper-accent) 22%, transparent);
+  background-image: radial-gradient(circle, var(--vesper-accent) 1.3px, transparent 1.8px);
+}
+.vesper-grid-ramp { width: 12em; font-family: var(--vesper-font-mono); }
+.vesper-grid-stamp { font-family: var(--vesper-font-mono); white-space: pre; }
+.vesper-grid-hint { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vesper-grid-hint * { display: inline; white-space: nowrap; }
+/* The grid's coordinates: column digits above, row numbers to the left, in the textarea's own font and padding
+   (8px 10px + a 1px border) so each number sits over its cell. */
+.vesper-grid-text { width: 14em; }
+.vesper-grid-wrap.is-ruled { display: inline-grid; grid-template-columns: max-content max-content; justify-content: start; align-self: flex-start; }
+.vesper-grid-ruler-top, .vesper-grid-ruler-left {
+  margin: 0; font: 14px/1.15 var(--vesper-font-mono); color: var(--vesper-text-muted);
+  white-space: pre; user-select: none; pointer-events: none;
+}
+.vesper-grid-ruler-top { grid-column: 2; padding: 0 0 2px 11px; }
+.vesper-grid-ruler-left { grid-column: 1; grid-row: 2; padding: 9px 6px 0 0; text-align: right; }
+.vesper-grid-wrap.is-ruled > textarea { grid-column: 2; grid-row: 2; }
+/* Shared categorized grid brush picker; uses the basics Popover positioning. */
+.vesper-grid-symbol-panel { width: min(330px, calc(100vw - 30px)); max-height: min(65vh, 480px); overflow: auto; padding: 12px; }
+.vesper-grid-symbol-groups { display: grid; gap: 12px; padding: 10px 0; }
+.vesper-grid-symbol-groups section { display: grid; gap: 5px; }
+.vesper-grid-symbol-groups strong { color: var(--vesper-text-muted); font-size: 12px; }
+.vesper-grid-symbol-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.vesper-grid-symbol-list .vesper-button { min-width: 0; width: 100%; font-family: Consolas, 'Courier New', monospace; }
+
+.vesper-grid-symbol-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding: 8px 0; max-width: 100%; }
+.vesper-grid-symbol-tabs .vesper-button { flex: none; white-space: nowrap; }
+.vesper-grid-custom { display: grid; gap: 7px; }
+.vesper-grid-custom-entry { display: flex; gap: 6px; }
+.vesper-grid-custom-entry .vesper-input { min-width: 0; flex: 1; }
+.vesper-grid-symbol-list .vesper-button { overflow: hidden; font-size: 12px; padding: 0 3px; white-space: nowrap; }

@@ -1,0 +1,107 @@
+
+.pz-save-status.is-error { color: var(--aurora-error, #ef4444); }
+.pz-save-status.is-ok { color: var(--aurora-success, #4ade80); }
+
+.pz-pitem {
+  position: relative;
+  border: 1px solid var(--aurora-border, #2a2a33);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--aurora-surface-1, #1a1a21);
+}
+.pz-pitem.is-active { border-color: var(--aurora-accent, #7c9dff); box-shadow: 0 0 0 1px var(--aurora-accent, #7c9dff); }
+.pz-pitem canvas { width: 100%; height: 84px; display: block; }
+.pz-pitem .au-list-actions { position: absolute; top: 3px; right: 3px; display: none; gap: 2px; }
+.pz-pitem:hover .au-list-actions { display: flex; }
+
+@media (max-width: 720px) {
+}
+
+.pz-tool-btn {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--aurora-text-dim, #9a9aa5);
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+}
+.pz-tool-btn:hover {
+  background: color-mix(in srgb, var(--aurora-text, #f3f4f6) 8%, transparent);
+  color: var(--aurora-text, #f3f4f6);
+}
+.pz-tool-btn.is-active {
+  background: color-mix(in srgb, var(--aurora-accent, #a855f7) 18%, transparent);
+  border-color: var(--aurora-accent, #a855f7);
+  color: var(--aurora-text, #f3f4f6);
+}
+/* Herramientas pendientes (sin motor todavía): se ven levemente apagadas
+   pero siguen siendo seleccionables, para que la UI quede estable mientras
+   la Fase 2 va agregando el motor de cada una. */
+.pz-tool-btn.is-pending { opacity: 0.55; }
+.pz-tool-btn.is-pending::after {
+  content: '';
+  position: absolute;
+  width: 4px; height: 4px;
+  margin: 22px 0 0 22px;
+  border-radius: 50%;
+  background: var(--aurora-warning, #f59e0b);
+}
+
+/* Badge flotante = selector de categoría (dropdown) */
+.pz-cat-badge-wrap {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+}
+.pz-cat-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--aurora-bg, #0b0b0f) 92%, transparent);
+  border: 1px solid var(--aurora-border, #2a2a33);
+  border-radius: 20px;
+  color: var(--aurora-text, #f3f4f6);
+  font: 600 12px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.12s, background 0.12s;
+}
+.pz-cat-badge:hover { border-color: var(--aurora-accent, #a855f7); }
+.pz-cat-badge.is-open {
+  border-color: var(--aurora-accent, #a855f7);
+  background: color-mix(in srgb, var(--aurora-accent, #a855f7) 16%, var(--aurora-bg, #0b0b0f));
+}
+.pz-cat-badge.is-open .pz-cat-badge-chev { color: var(--aurora-accent, #a855f7); transform: rotate(180deg); }
+.pz-cat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--aurora-text-dim, #9a9aa5);
+  font: 500 12px/1 system-ui, -apple-system, sans-serif;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+}
+.pz-cat-item:hover { background: color-mix(in srgb, var(--aurora-text, #f3f4f6) 8%, transparent); color: var(--aurora-text, #f3f4f6); }
+.pz-cat-item.is-active {
+  background: color-mix(in srgb, var(--aurora-accent, #a855f7) 15%, transparent);
+  color: var(--aurora-text, #f3f4f6);
+}
+.pz-cat-item.is-active .pz-cat-item-count {
+  background: color-mix(in srgb, var(--aurora-accent, #a855f7) 30%, transparent);
+  color: var(--aurora-text, #f3f4f6);
+}

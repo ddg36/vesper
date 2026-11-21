@@ -1,0 +1,99 @@
+/* Solo para el Demo -- ver comentario en AlertDialog.js. */
+.au-alert-dialog-demo-scene {
+  position: relative;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.au-alert-dialog-demo-deco {
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  border-radius: var(--aurora-radius-lg);
+  background:
+    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--aurora-accent) 55%, transparent), transparent 40%),
+    radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--aurora-success) 45%, transparent), transparent 38%),
+    radial-gradient(circle at 60% 80%, color-mix(in srgb, var(--aurora-error) 40%, transparent), transparent 42%);
+}
+
+.au-alert-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: color-mix(in srgb, var(--aurora-bg) 38%, transparent);
+  backdrop-filter: blur(18px) saturate(.9);
+  -webkit-backdrop-filter: blur(18px) saturate(.9);
+  animation: fadeIn var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-alert-dialog-content {
+  width: min(400px, 100%);
+  padding: 20px;
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-lg);
+  background: var(--aurora-surface);
+  box-shadow: var(--aurora-shadow-lg);
+  animation: scaleIn var(--aurora-duration) var(--aurora-ease);
+}
+
+.au-alert-dialog-header {
+  margin-bottom: 16px;
+}
+.au-alert-dialog-title {
+  margin: 0 0 8px;
+  color: var(--aurora-text);
+  font-size: 15px;
+  font-weight: 680;
+}
+.au-alert-dialog-description {
+  margin: 0;
+  color: var(--aurora-text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.au-alert-dialog-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.au-alert-dialog-btn {
+  padding: 7px 14px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.au-alert-dialog-cancel {
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text-muted);
+}
+.au-alert-dialog-cancel:hover {
+  background: var(--aurora-surface-hover);
+  color: var(--aurora-text);
+}
+
+.au-alert-dialog-action {
+  border-color: color-mix(in srgb, var(--aurora-accent) 50%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 14%, var(--aurora-surface-1));
+  color: var(--aurora-accent);
+}
+.au-alert-dialog-action:hover {
+  background: color-mix(in srgb, var(--aurora-accent) 22%, var(--aurora-surface-1));
+}
+.au-alert-dialog-action.is-danger {
+  border-color: color-mix(in srgb, var(--aurora-error) 50%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-error) 14%, var(--aurora-surface-1));
+  color: var(--aurora-error);
+}
+.au-alert-dialog-action.is-danger:hover {
+  background: color-mix(in srgb, var(--aurora-error) 22%, var(--aurora-surface-1));
+}

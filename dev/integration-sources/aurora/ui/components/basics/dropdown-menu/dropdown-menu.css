@@ -1,0 +1,113 @@
+.au-dropdown-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.au-dropdown-menu-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.au-dropdown-menu-content {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  min-width: 200px;
+  padding: 4px;
+  /* Mismo patrón que .flyout-floating-panel (ui/modules/music/music.css):
+     fondo surface-1 + borde grueso de acento -- el borde es lo que aporta
+     el contraste contra --aurora-bg, no el fondo (por eso puede ser el
+     surface-1 más oscuro en vez de surface-2). */
+  border: 2px solid color-mix(in srgb, var(--aurora-accent) 92%, var(--aurora-border));
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aurora-accent) 28%, transparent), var(--aurora-shadow-lg);
+  animation: au-dropdown-menu-in 0.12s var(--aurora-ease);
+}
+
+@keyframes au-dropdown-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.au-dropdown-menu-align-start { left: 0; }
+.au-dropdown-menu-align-end { right: 0; }
+
+.au-dropdown-menu-label {
+  padding: 6px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--aurora-text-dim);
+}
+
+.au-dropdown-menu-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--aurora-border);
+}
+
+.au-dropdown-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--aurora-radius-sm);
+  font-size: 13px;
+  color: var(--aurora-text);
+  cursor: pointer;
+}
+
+.au-dropdown-menu-item:hover {
+  background: var(--aurora-surface-hover);
+}
+
+.au-dropdown-menu-item.is-danger {
+  color: var(--aurora-error);
+}
+
+.au-dropdown-menu-item-icon {
+  flex: none;
+  color: var(--aurora-text-dim);
+}
+
+.au-dropdown-menu-item.is-danger .au-dropdown-menu-item-icon {
+  color: var(--aurora-error);
+}
+
+.au-dropdown-menu-shortcut {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--aurora-text-muted);
+}
+
+.au-dropdown-menu-checkbox-item {
+  padding-left: 4px;
+}
+
+.au-dropdown-menu-item-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--aurora-accent);
+  flex: none;
+}
+
+.au-dropdown-menu-sub-trigger {
+  justify-content: space-between;
+}
+
+.au-dropdown-menu-sub-trigger.is-open {
+  background: var(--aurora-surface-hover);
+}
+
+.au-dropdown-menu-sub-arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--aurora-text-dim);
+}
+
+.au-dropdown-menu-sub-trigger.is-open .au-dropdown-menu-sub-arrow {
+  color: var(--aurora-accent);
+}

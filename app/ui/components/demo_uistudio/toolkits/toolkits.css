@@ -1,0 +1,131 @@
+/* The drawing editors (Drawing, ImageEditor): bars, pages, paper, stage, selection, text box. */
+
+/* Image lightbox: editor settings above, image navigation/history below.
+   The shared drawing canvas keeps its own general-purpose bars. */
+.vesper-toolkit-image { min-width: 0; min-height: 0; overflow: hidden; }
+.vesper-toolkit-image-edit-row {
+  flex: 0 0 auto;
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  background: var(--vesper-surface-1);
+  border-top: 1px solid var(--vesper-border);
+  scrollbar-width: thin;
+}
+.vesper-toolkit-image-edit-row > * { flex-shrink: 0; }
+.vesper-toolkit-image > .vesper-lightbox-bar.is-inline {
+  flex: 0 0 auto;
+  min-height: 43px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--vesper-border);
+}
+.vesper-toolkit-image > .vesper-lightbox-bar.is-inline::-webkit-scrollbar { display: none; }
+@media (max-width: 720px) {
+  .vesper-toolkit-image > .vesper-lightbox-bar.is-inline { justify-content: flex-start; }
+}
+.vesper-ink-picker-button.vesper-button,
+.vesper-brush-settings .vesper-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 4px 7px;
+  gap: 4px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+}
+.vesper-ink-picker-icon { position: relative; display: inline-flex; align-items: center; }
+.vesper-ink-picker-preview {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--vesper-surface-1);
+  box-shadow: 0 0 0 1px var(--vesper-border-strong);
+}
+.vesper-ink-popover, .vesper-brush-popover {
+  width: 250px;
+  max-width: calc(100vw - 28px);
+  max-height: min(430px, calc(100dvh - 40px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--vesper-text);
+}
+.vesper-ink-section-title {
+  display: block; color: var(--vesper-text-muted);
+  font-size: var(--vesper-font-xs);
+  font-weight: 650;
+}
+.vesper-ink-presets { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.vesper-ink-swatch {
+  display: grid; place-items: center;
+  min-width: 0; width: 28px; height: 28px;
+  padding: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--vesper-radius-sm);
+  cursor: pointer;
+}
+.vesper-ink-swatch > span {
+  width: 19px; height: 19px;
+  border-radius: 50%;
+  border: 1px solid var(--vesper-border-strong);
+}
+.vesper-ink-swatch.is-active, .vesper-ink-gradient.is-active {
+  outline: 2px solid var(--vesper-accent);
+  outline-offset: 1px;
+}
+.vesper-ink-swatch:focus-visible, .vesper-ink-gradient:focus-visible {
+  outline: 2px solid var(--vesper-accent); outline-offset: 1px;
+}
+.vesper-ink-custom-label {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; color: var(--vesper-text-muted);
+  font-size: var(--vesper-font-sm);
+}
+.vesper-ink-custom-input { width: 55px; min-height: 27px; padding: 1px 3px; cursor: pointer; }
+.vesper-ink-gradients { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vesper-ink-gradient {
+  height: 29px; min-width: 0; padding: 0;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-sm);
+  cursor: pointer;
+}
+.vesper-brush-popover { width: 265px; }
+.vesper-brush-slider { width: 100%; padding: 4px 2px 10px; }
+.vesper-brush-popover strong { font-variant-numeric: tabular-nums; }
+
+.vesper-drawing { outline: none; position: relative; }
+/* Inside a scratchpad block: a board of its own height. */
+.vesper-drawing.is-compact { height: 460px; border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; }
+.vesper-drawing-bar { padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-drawing-pages { padding: var(--vesper-space-2); border-right: 1px solid var(--vesper-border); background: var(--vesper-surface-1); }
+.vesper-drawing-thumb { display: block; width: 100%; height: 72px; color: var(--vesper-text); background: var(--vesper-bg); border-radius: var(--vesper-radius-sm, 4px); }
+.vesper-drawing-paper { position: relative; background-color: var(--vesper-bg); }
+.vesper-drawing-stage { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--vesper-text); touch-action: none; cursor: crosshair; user-select: none; }
+.vesper-drawing-stage[data-tool="select"] { cursor: default; }
+.vesper-drawing-stage[data-tool="hand"] { cursor: grab; }
+.vesper-drawing-stage[data-middle-pan="true"] { cursor: all-scroll; }
+.vesper-drawing-stage[data-tool="zoom"] { cursor: zoom-in; }
+.vesper-drawing-stage[data-tool="text"] { cursor: text; }
+.vesper-drawing-stage[data-tool="eyedropper"], .vesper-drawing-stage[data-tool="smooth"], .vesper-drawing-stage[data-tool="rotate"], .vesper-drawing-stage[data-tool="flip"] { cursor: pointer; }
+.vesper-drawing-selection { fill: none; stroke: var(--vesper-accent); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.vesper-drawing-lasso { fill: color-mix(in srgb, var(--vesper-accent) 10%, transparent); stroke: var(--vesper-accent); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.vesper-drawing-text { position: absolute; min-width: 4ch; min-height: 1.3em; padding: 0; margin: 0; border: 1px dashed var(--vesper-accent); background: transparent; font-family: system-ui, sans-serif; line-height: 1.15; resize: none; outline: none; overflow: hidden; field-sizing: content; }
+.vesper-drawing-ink { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--vesper-border); }
+.vesper-drawing-custom { padding: 2px; }
+.vesper-drawing-code { width: min(760px, 92vw); }

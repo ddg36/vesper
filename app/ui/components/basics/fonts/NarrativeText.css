@@ -1,0 +1,69 @@
+/* NarrativeText - scoped, reuses Vesper font system - FIXED: normal blanquito, italic dim, bold vesper */
+.vesper-narrative {
+  margin: 0;
+  color: var(--vesper-text-dynamic, var(--vesper-text));
+  font: var(--vesper-type-body);
+  max-width: 65ch;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.vesper-narrative.is-body-lg {
+  font: var(--vesper-type-body-lg);
+  color: var(--vesper-text-dynamic);
+  font-weight: 400;
+}
+
+.vesper-narrative.is-body-sm {
+  font: var(--vesper-type-body-sm);
+  color: var(--vesper-text-dynamic);
+  opacity: 0.9;
+  font-weight: 400;
+}
+
+.vesper-narrative.is-caption {
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim));
+}
+
+.vesper-narrative.is-quote {
+  font: var(--vesper-type-body);
+  font-style: italic;
+  border-left: 2px solid var(--vesper-border);
+  padding-left: 1rem;
+  color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim));
+  font-weight: 400;
+}
+
+/* SOLO bold lleva color vesper */
+.vesper-narrative strong,
+.vesper-narrative b,
+.vesper-narrative .narr-em {
+  font-weight: 700;
+  font-style: normal;
+  color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+
+/* Cursiva un poco mas oscura que el normal */
+.vesper-narrative em,
+.vesper-narrative i,
+.vesper-narrative .narr-action {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim));
+  opacity: 1;
+}
+
+/* *** accion + enfasis - bold + italic pero color vesper */
+.vesper-narrative .narr-em-action {
+  font-weight: 700;
+  font-style: italic;
+  color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+
+/* Dialogo "" - blanquito normal */
+.vesper-narrative .narr-dialog {
+  font-weight: 400;
+  font-style: normal;
+  color: var(--vesper-text-dynamic, var(--vesper-text));
+}

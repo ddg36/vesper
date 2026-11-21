@@ -1,0 +1,4 @@
+.au-date-picker-trigger .au-button {
+  min-width: 180px;
+  justify-content: flex-start;
+}

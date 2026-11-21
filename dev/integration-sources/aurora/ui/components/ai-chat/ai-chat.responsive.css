@@ -1,0 +1,263 @@
+/* ══════════════════════════════════════════════════════
+   CONTAINER QUERIES — Chat compacto según ancho del pane
+   Se activan solo cuando el Local está en split view y
+   el pane tiene container-type: inline-size declarado.
+   ══════════════════════════════════════════════════════ */
+
+/* ── COMPACTO (< 340px) ───────────────────────────────── */
+@container pane (max-width: 340px) {
+  .chat-container {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .message {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+
+  .message-header { font-size: 9.5px; }
+  .message-header .role { font-size: 9.5px; }
+
+  /* Botones → AI y Duo más pequeños */
+  .chat-control-buttons {
+    padding: 4px 10px 0;
+    gap: 4px;
+  }
+  .btn-ask-ai,
+  .btn-duo {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  /* Input más compacto */
+  .chat-input-area {
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+  .chat-input-area textarea {
+    font-size: 11.5px;
+    min-height: 42px;
+    padding: 7px 9px;
+  }
+  .btn-primary,
+  .btn-stop {
+    height: 34px;
+    min-width: 34px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+}
+
+/* ── MUY COMPACTO (< 240px) ──────────────────────────── */
+@container pane (max-width: 240px) {
+  .chat-container { padding: 6px 8px; gap: 5px; }
+
+  .message {
+    font-size: 11.5px;
+    padding: 6px 8px;
+    border-radius: 7px;
+  }
+
+  /* Botones: solo icono/símbolo, sin texto label */
+  .btn-ask-ai  { font-size: 10px; padding: 0 6px; }
+  .btn-duo     { font-size: 10px; padding: 0 6px; }
+
+  /* Input mínimo */
+  .chat-input-area {
+    padding: 4px 8px 7px;
+    gap: 4px;
+  }
+  .chat-input-area textarea {
+    font-size: 11px;
+    min-height: 36px;
+    padding: 5px 8px;
+    border-radius: 7px;
+  }
+  .btn-primary,
+  .btn-stop {
+    height: 30px;
+    min-width: 30px;
+    font-size: 12px;
+    border-radius: 7px;
+    padding: 0 8px;
+  }
+  .llama-history-panel { max-height: 140px; }
+  .llama-toolbar-panel { max-height: 110px; }
+  .param-label { width: 80px; font-size: 10px; }
+}
+
+/* ── MICRO (< 160px) — modo iconos puro ──────────────── */
+@container pane (max-width: 160px) {
+  .empty-chat { padding: 12px 6px; font-size: 11px; }
+  .empty-chat p { font-size: 12px; }
+
+  .chat-control-buttons { flex-direction: column; gap: 3px; padding: 3px 6px 0; }
+  .btn-ask-ai,
+  .btn-duo {
+    width: 100%;
+    height: 22px;
+    font-size: 9px;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .chat-input-area { flex-direction: column; align-items: stretch; padding: 4px 6px 6px; gap: 4px; }
+  .chat-input-area textarea { min-height: 30px; font-size: 10px; }
+  .btn-primary,
+  .btn-stop {
+    height: 26px;
+    min-width: unset;
+    width: 100%;
+    border-radius: 6px;
+  }
+
+  /* Mensajes ultra compactos */
+  .message { font-size: 10.5px; padding: 5px 7px; border-radius: 5px; }
+  .message-header { display: none; } /* ocultar rol+tiempo en micro mode */
+}
+
+/* ── BAJA ALTURA (sidepanel corto) ───────────────────────
+   En 320px de viewport el composer anterior consumía ~133px y dejaba el
+   historial en ~28px. Compactamos chrome vertical sin superponerlo. */
+@media (max-height: 420px) {
+  .llama-view .ai-chat-session-bar {
+    min-height: 36px;
+    padding: 3px 6px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .llama-view .ai-chat-session-bar::-webkit-scrollbar { display:none; }
+  .llama-view .ai-chat-session-bar > * { flex-shrink: 0; }
+  .llama-view .chat-input-area > .flex.items-center.gap-1 {
+    min-height: 28px;
+    padding: 2px 6px 0 !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .llama-view .chat-input-area > .flex.items-center.gap-1::-webkit-scrollbar { display:none; }
+  .llama-view .chat-input-area > .px-2.pt-1.pb-3.relative {
+    padding: 2px 6px 5px !important;
+  }
+  .llama-view .composer-box:not(.composer-box--expanded) .composer-textarea {
+    height: 22px;
+    min-height: 0;
+    padding: 4px 10px 0;
+  }
+  .llama-view .composer-actions {
+    min-height: 34px;
+    padding: 3px 6px;
+  }
+  .llama-view .composer-actions .au-button {
+    min-height: 28px;
+    height: 28px;
+  }
+  .llama-view .chat-input-area {
+    background: color-mix(in srgb,var(--aurora-surface-1) 38%,transparent);
+  }
+  .llama-view .chat-input-area > .flex.items-center {
+    min-height: 28px;
+    padding-top: 2px !important;
+  }
+  .llama-view .chat-input-area > .px-2.pt-1.pb-3.relative {
+    padding: 2px 6px 5px !important;
+  }
+  .llama-view .composer-box { border-radius: 11px; }
+  .llama-view .composer-box:not(.composer-box--expanded) .composer-textarea {
+    height: 24px;
+    padding-top: 4px;
+  }
+  .llama-view .composer-actions { padding: 3px 5px; }
+  .llama-view .composer-actions .au-button {
+    min-height: 28px;
+    height: 28px;
+  }
+  .llama-view .chat-input-area > .text-\[10px\] { padding-bottom: 0 !important; }
+}
+
+@media (max-height: 420px) {
+  .llama-view .ai-chat-session-bar {
+    min-height: 34px !important;
+    height: 34px;
+    padding: 2px 5px !important;
+  }
+  .llama-view .ai-chat-session-bar :is(button,select) {
+    min-height: 26px !important;
+    height: 26px !important;
+  }
+  .llama-view .chat-input-area {
+    background: transparent !important;
+  }
+  .llama-view .chat-input-area > .flex.items-center.gap-1 {
+    min-height: 28px !important;
+    height: 28px;
+    padding: 1px 5px 0 !important;
+  }
+  .llama-view .chat-input-area > .flex.items-center.gap-1 :is(.au-button,.au-chip,button) {
+    min-height: 24px !important;
+    height: 24px !important;
+  }
+  .llama-view .chat-input-area > .px-2.pt-1.pb-3.relative {
+    padding: 1px 5px 4px !important;
+  }
+  .llama-view .composer-box {
+    border-radius: 10px;
+    background: color-mix(in srgb,var(--aurora-surface-1) 58%,transparent);
+  }
+  .llama-view .composer-box:not(.composer-box--expanded) .composer-textarea {
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 3px 9px 0 !important;
+  }
+  .llama-view .composer-actions {
+    min-height: 28px !important;
+    height: 28px;
+    padding: 1px 4px !important;
+  }
+  .llama-view .composer-actions :is(.au-button,button) {
+    min-height: 24px !important;
+    height: 24px !important;
+    min-width: 24px;
+  }
+}
+
+@media (max-height: 420px) {
+  /* Estado vacío: no puede conservar el mínimo global de 160px cuando el
+     historial dispone de ~90px. Debe caber dentro del scroller, no sobresalir
+     detrás del composer. */
+  .llama-view .chat-container .ai-chat-empty-stage {
+    width:min(440px,calc(100% - 12px));
+    min-height:0;
+    margin:0 auto;
+    padding:6px;
+    flex:0 0 auto;
+    overflow:visible !important;
+  }
+  .llama-view .chat-container .ai-chat-empty-stage .au-empty {
+    min-height:0 !important;
+    padding:5px 6px !important;
+    gap:3px !important;
+  }
+  .llama-view .chat-container .ai-chat-empty-stage .au-empty > .text-sm {
+    font-size:10px !important;
+    line-height:1.2;
+  }
+  .llama-view .chat-container .ai-chat-empty-stage .au-empty > .text-xs {
+    font-size:8px !important;
+    line-height:1.25;
+  }
+  .llama-view .chat-container .ai-chat-starter-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:3px;
+  }
+  .llama-view .chat-container .ai-chat-starter-grid button {
+    min-height:28px;
+    padding:3px 5px;
+    font-size:8px;
+  }
+}

@@ -1,0 +1,18 @@
+
+
+@media (max-width: 760px) {
+  .nav-browser.is-agent-open .nav-browser__body { flex-direction: column; }
+}
+
+.nav-pane.is-active {
+  outline-color: color-mix(in srgb, var(--aurora-accent) 62%, transparent);
+}
+
+.nav-pane__btn.is-on {
+  border-color: color-mix(in srgb, var(--aurora-accent) 55%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 14%, transparent);
+  color: var(--aurora-accent);
+}
+
+@media (max-width: 760px) {
+}

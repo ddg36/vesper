@@ -1,0 +1,2 @@
+.vesper-sketch { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+.vesper-sketch polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }

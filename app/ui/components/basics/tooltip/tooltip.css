@@ -1,0 +1,62 @@
+.vesper-tooltip-root {
+  position: relative;
+  display: inline-block;
+}
+
+.vesper-tooltip-trigger {
+  display: inline-flex;
+  outline: none;
+}
+
+.vesper-tooltip-content {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--vesper-layer-tooltip);
+  padding: 5px 9px;
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-text);
+  color: var(--vesper-bg);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: var(--vesper-fit-x, 0px) 0;
+  animation: vesper-tooltip-fade-in 0.12s var(--vesper-ease);
+}
+
+@keyframes vesper-tooltip-fade-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(2px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.vesper-tooltip-top {
+  bottom: calc(100% + 6px);
+}
+
+.vesper-tooltip-bottom {
+  top: calc(100% + 6px);
+}
+
+/* No room on its side (keepInView): the other side. */
+.vesper-tooltip-top[data-flip] {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+.vesper-tooltip-bottom[data-flip] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+/* FloatingPanel already centers and clips against the actual anchor. Its
+   geometry must not include an extra horizontal transform or animated offset. */
+.vesper-tooltip-content.is-portaled {
+  transform: none;
+  translate: none;
+  animation-name: vesper-tooltip-portal-fade;
+}
+
+@keyframes vesper-tooltip-portal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

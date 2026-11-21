@@ -1,0 +1,14 @@
+# Cross-platform recipes (https://just.systems). Run from tools/.
+build:
+    cargo build --release --manifest-path ../../app/crate/Cargo.toml
+
+test:
+    cargo test --manifest-path ../../app/crate/Cargo.toml
+
+# The UI built into tmp/build/ui: the backend serves it on its own port (production).
+ui:
+    cd .. && npx vite build --config ./vite.config.ts --outDir ../tmp/build/ui --emptyOutDir
+
+# The portable Windows .exe: backend + window + UI inside (see docs/WINDOWS.md).
+windows:
+    powershell -NoProfile -ExecutionPolicy Bypass -File windows.ps1

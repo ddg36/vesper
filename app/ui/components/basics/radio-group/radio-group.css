@@ -1,0 +1,87 @@
+.vesper-radio {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.vesper-radio input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vesper-radio-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: 999px;
+  background: var(--vesper-bg);
+  transition: border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-radio-dot::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--vesper-accent);
+  transform: scale(0);
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-radio input:hover:not(:disabled) + .vesper-radio-dot {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-radio input:checked + .vesper-radio-dot {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-radio input:checked + .vesper-radio-dot::after {
+  transform: scale(1);
+}
+
+.vesper-radio input:focus-visible + .vesper-radio-dot {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-accent) 40%, transparent);
+}
+
+.vesper-radio input:disabled + .vesper-radio-dot {
+  opacity: 0.4;
+}
+
+.vesper-radio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  cursor: pointer;
+}
+
+.vesper-radio-row .vesper-radio {
+  margin-top: 2px;
+}
+
+.vesper-radio-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vesper-radio-copy strong {
+  font: var(--vesper-type-body-sm);
+  color: var(--vesper-text);
+}
+
+.vesper-radio-copy small {
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-dim);
+}

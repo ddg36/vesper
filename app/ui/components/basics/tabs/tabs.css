@@ -1,0 +1,240 @@
+.vesper-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Base list */
+.vesper-tabs-list {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--vesper-radius-md);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  align-items: center;
+  position: relative;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.vesper-tabs-list::-webkit-scrollbar { display: none; }
+.vesper-tabs-list.is-full { width: 100%; }
+.vesper-tabs-list.is-full .vesper-tabs-trigger { flex: 1; justify-content: center; }
+
+/* size */
+.vesper-tabs-list.is-sm .vesper-tabs-trigger { padding: 4px 10px; font-size: 12px; }
+.vesper-tabs-list.is-md .vesper-tabs-trigger { padding: 6px 14px; font-size: 13px; }
+.vesper-tabs-list.is-lg .vesper-tabs-trigger { padding: 8px 18px; font-size: 14px; }
+
+.vesper-tabs-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  user-select: none;
+  outline: none;
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all var(--vesper-duration-fast) var(--vesper-ease);
+  position: relative;
+  flex-shrink: 0;
+}
+.vesper-tabs-trigger:focus-visible { box-shadow: var(--vesper-focus-ring); }
+.vesper-tabs-trigger:hover:not([aria-disabled="true"]):not(.is-active) { color: var(--vesper-text); }
+.vesper-tabs-trigger.is-active { background: var(--vesper-surface-1); color: var(--vesper-text); box-shadow: var(--vesper-shadow-sm); }
+.vesper-tabs-trigger[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+
+.vesper-tabs-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--vesper-surface-3);
+  color: var(--vesper-text-dim);
+  line-height: 1;
+}
+.vesper-tabs-trigger.is-active .vesper-tabs-count { background: var(--vesper-accent); color: white; }
+.vesper-tabs-badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--vesper-accent); color: white; }
+
+.vesper-tabs-content {
+  padding: 14px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-bg);
+}
+
+/* ===== VARIANTS ===== */
+
+/* DEFAULT – old */
+.vesper-tabs-list.is-default { background: var(--vesper-surface-2); }
+
+/* PILL – Vesper top nav like screenshot 2: Workspace / Basics 67 */
+.vesper-tabs-list.is-pill {
+  background: color-mix(in srgb, var(--vesper-surface-2) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vesper-border) 55%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+}
+.vesper-tabs-list.is-pill .vesper-tabs-trigger { border-radius: 999px; padding: 6px 16px; }
+.vesper-tabs-list.is-pill .vesper-tabs-trigger.is-active { background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.vesper-tabs-list.is-pill .vesper-tabs-trigger:not(.is-active):hover { background: color-mix(in srgb, var(--vesper-surface-1) 65%, transparent); }
+
+/* UNDERLINE-CLEAN - recommended for Vesper main nav */
+.vesper-tabs-list.is-underline {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--vesper-border) 80%, transparent);
+  border-radius: 0;
+  padding: 0;
+  gap: 22px;
+  width: 100%;
+  justify-content: flex-start;
+}
+.vesper-tabs-list.is-underline .vesper-tabs-trigger {
+  padding: 11px 2px 12px;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  color: var(--vesper-text-dim);
+  opacity: 0.85;
+  transition: color .15s ease, border-color .18s ease, opacity .15s ease;
+}
+.vesper-tabs-list.is-underline .vesper-tabs-trigger:hover:not(.is-active) {
+  color: var(--vesper-text);
+  opacity: 1;
+}
+.vesper-tabs-list.is-underline .vesper-tabs-trigger.is-active {
+  color: var(--vesper-text);
+  border-bottom-color: var(--vesper-text);
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* LINE – variant with thin line + dot indicator */
+.vesper-tabs-list.is-line {
+  background: transparent;
+  padding: 0;
+  gap: 28px;
+  border-bottom: 1px solid var(--vesper-border);
+  border-radius: 0;
+  width: 100%;
+}
+.vesper-tabs-list.is-line .vesper-tabs-trigger { padding: 10px 0 12px; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+.vesper-tabs-list.is-line .vesper-tabs-trigger::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--vesper-accent);
+  transform: scaleX(0);
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-tabs-list.is-line .vesper-tabs-trigger.is-active::after { transform: scaleX(1); }
+.vesper-tabs-list.is-line .vesper-tabs-trigger.is-active { color: var(--vesper-text); }
+
+/* GHOST */
+.vesper-tabs-list.is-ghost { background: transparent; padding: 0; gap: 4px; }
+.vesper-tabs-list.is-ghost .vesper-tabs-trigger:hover:not(.is-active) { background: var(--vesper-surface-2); }
+.vesper-tabs-list.is-ghost .vesper-tabs-trigger.is-active { background: var(--vesper-surface-2); box-shadow: none; border: 1px solid var(--vesper-border); }
+
+/* MINIMAL */
+.vesper-tabs-list.is-minimal { background: transparent; padding: 0; gap: 20px; }
+.vesper-tabs-list.is-minimal .vesper-tabs-trigger { padding: 6px 0; background: transparent !important; box-shadow: none !important; border-radius: 0; }
+.vesper-tabs-list.is-minimal .vesper-tabs-trigger.is-active { color: var(--vesper-text); font-weight: 600; }
+
+/* SOFT – soft bg, active with accent tint */
+.vesper-tabs-list.is-soft { background: var(--vesper-surface-2); border-radius: 10px; padding: 4px; }
+.vesper-tabs-list.is-soft .vesper-tabs-trigger.is-active { background: color-mix(in srgb, var(--vesper-accent) 12%, var(--vesper-surface-1)); color: var(--vesper-text); border: 1px solid color-mix(in srgb, var(--vesper-accent) 20%, transparent); box-shadow: none; }
+
+/* ENCLOSED – file-tab strip */
+.vesper-tabs-list.is-enclosed { background: transparent; border-bottom: 1px solid var(--vesper-border); border-radius: 0; padding: 0; gap: 0; width: 100%; }
+.vesper-tabs-list.is-enclosed .vesper-tabs-trigger { border: 1px solid transparent; border-bottom: none; border-radius: var(--vesper-radius-md) var(--vesper-radius-md) 0 0; margin-bottom: -1px; padding: 8px 16px; background: transparent; box-shadow: none; }
+.vesper-tabs-list.is-enclosed .vesper-tabs-trigger.is-active { background: var(--vesper-bg); border-color: var(--vesper-border); }
+
+/* TOPBAR – exact replica of Vesper main header (first row in screenshot: Home/Chat/.../UI Studio) */
+.vesper-tabs-list.is-topbar {
+  background: color-mix(in srgb, var(--vesper-surface-2) 75%, black);
+  border: 1px solid color-mix(in srgb, var(--vesper-border) 40%, transparent);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 1px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.vesper-tabs-list.is-topbar .vesper-tabs-trigger { border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--vesper-text-dim); }
+.vesper-tabs-list.is-topbar .vesper-tabs-trigger.is-active { background: #111; color: white; box-shadow: 0 1px 2px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); }
+.vesper-tabs-list.is-topbar .vesper-tabs-trigger:hover:not(.is-active) { color: var(--vesper-text); background: rgba(255,255,255,0.06); }
+
+/* SECONDARY – second row in screenshot: Workspace / Basics 67 / Ornaments 1 ... */
+.vesper-tabs-list.is-secondary {
+  background: color-mix(in srgb, var(--vesper-surface-2) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vesper-border) 50%, transparent);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.vesper-tabs-list.is-secondary .vesper-tabs-trigger { border-radius: 999px; padding: 5px 12px; font-size: 12.5px; }
+.vesper-tabs-list.is-secondary .vesper-tabs-trigger.is-active { background: var(--vesper-bg); color: var(--vesper-text); box-shadow: var(--vesper-shadow-sm); border: 1px solid var(--vesper-border); }
+.vesper-tabs-list.is-secondary .vesper-tabs-count { background: var(--vesper-surface-3); font-size: 10.5px; }
+
+/* SEGMENTED – third row in screenshot: Default / Gothic / Luna / Nebula ... small filter */
+.vesper-tabs-list.is-segmented {
+  background: var(--vesper-surface-2);
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  padding: 2px;
+  gap: 0;
+  overflow: hidden;
+}
+.vesper-tabs-list.is-segmented .vesper-tabs-trigger { border-radius: calc(var(--vesper-radius-md) - 2px); padding: 5px 12px; font-size: 12.5px; border-right: 1px solid var(--vesper-border); margin-right: -1px; }
+.vesper-tabs-list.is-segmented .vesper-tabs-trigger:last-child { border-right: none; }
+.vesper-tabs-list.is-segmented .vesper-tabs-trigger.is-active { background: var(--vesper-surface-1); box-shadow: var(--vesper-shadow-sm); z-index: 1; }
+
+/* FLOATING – floating card-like tabs */
+.vesper-tabs-list.is-floating {
+  background: var(--vesper-surface-1);
+  border: 1px solid var(--vesper-border);
+  box-shadow: var(--vesper-shadow-md, 0 4px 12px rgba(0,0,0,0.15));
+  border-radius: 12px;
+  padding: 6px;
+  gap: 4px;
+}
+.vesper-tabs-list.is-floating .vesper-tabs-trigger.is-active { background: var(--vesper-accent); color: white; box-shadow: none; }
+
+/* Vertical */
+.vesper-tabs[data-orientation="vertical"] { flex-direction: row; align-items: flex-start; }
+.vesper-tabs-list[aria-orientation="vertical"] { flex-direction: column; align-items: stretch; overflow-x: visible; overflow-y: auto; max-width: none; }
+.vesper-tabs-list[aria-orientation="vertical"] .vesper-tabs-trigger.is-active { box-shadow: inset 2px 0 0 var(--vesper-accent), var(--vesper-shadow-sm); }
+.vesper-tabs[data-edge="end"] > .vesper-tabs-list[aria-orientation="vertical"] .vesper-tabs-trigger.is-active { box-shadow: inset -2px 0 0 var(--vesper-accent), var(--vesper-shadow-sm); }
+.vesper-tabs-list[aria-orientation="vertical"].is-underline, .vesper-tabs-list[aria-orientation="vertical"].is-line { border-bottom: none; border-right: 1px solid var(--vesper-border); gap: 0; }
+.vesper-tabs-list[aria-orientation="vertical"].is-underline .vesper-tabs-trigger, .vesper-tabs-list[aria-orientation="vertical"].is-line .vesper-tabs-trigger { border-bottom: none; border-right: 2px solid transparent; margin-bottom: 0; margin-right: -1px; padding: 10px 12px; }
+.vesper-tabs-list[aria-orientation="vertical"].is-underline .vesper-tabs-trigger.is-active, .vesper-tabs-list[aria-orientation="vertical"].is-line .vesper-tabs-trigger.is-active { border-right-color: var(--vesper-text); border-bottom-color: transparent; }
+
+/* Icon only */
+.vesper-tabs-trigger.is-icon { justify-content: center; width: var(--vesper-control-h); height: var(--vesper-control-h); padding: 0; }
+
+.vesper-tabs-demo-text { margin: 0; font-size: 12.5px; color: var(--vesper-text-dim); }
+.vesper-tabs-demo-input { margin-top: 8px; height: 30px; padding: 0 10px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); background: var(--vesper-field); color: var(--vesper-text); }

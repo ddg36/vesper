@@ -5,13 +5,13 @@
 #   FK with UNIQUE = one-to-one (no crow's foot)
 set -e
 VESPER=$(cd "$(dirname "$0")/../.." && pwd)
-DATA="${VESPER_DATA_DIR:-$VESPER/data}"
+DATA="${VESPER_DATA_DIR:-$VESPER/users}"
 SCHEMA="$DATA/db/schema.db"
 HTML="$DATA/db/diagram.html"
 
 mkdir -p "$DATA/db"
 rm -f "$SCHEMA" "$SCHEMA-wal" "$SCHEMA-shm"
-for f in "$VESPER/crate/migrations"/*.sql; do
+for f in "$VESPER/app/crate/migrations"/*.sql; do
   sqlite3 "$SCHEMA" < "$f"
 done
 
@@ -67,7 +67,7 @@ p{font-size:13px;color:#8b93a1;margin:0 0 12px}
 #canvas{overflow:auto}
 #canvas svg{max-width:none}
 </style></head>
-<body><h1>vesper · schema ($(ls "$VESPER/crate/migrations" | tr '\n' ' '))</h1>
+<body><h1>vesper · schema ($(ls "$VESPER/app/crate/migrations" | tr '\n' ' '))</h1>
 <p>Arrow: FK column → referenced column. Crow's foot = many · bar = one · circle + dashed line = optional FK · <b>?</b> = nullable</p>
 <div id="canvas">Loading…</div>
 <script type="text/plain" id="dot">

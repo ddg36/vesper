@@ -1,0 +1,513 @@
+
+> extensions\aihub\background.js:2708:function _vigiliaWatchParaOwner(owner = {}) {
+  extensions\aihub\background.js:2709:  for (const watch of _vigiliaCdpWatchers.values()) {
+  extensions\aihub\background.js:2710:    if (!watch?.controller?.signal?.aborted && _vigiliaMismoTarget(watch.owner, owner)) return watch;
+  extensions\aihub\background.js:2711:  }
+  extensions\aihub\background.js:2712:  return null;
+  extensions\aihub\background.js:2713:}
+  extensions\aihub\background.js:2714:
+  extensions\aihub\background.js:2715:function _vigiliaTextFingerprint(text) {
+  extensions\aihub\background.js:2716:  let hash = 5381;
+  extensions\aihub\background.js:2717:  const value = String(text || '');
+  extensions\aihub\background.js:2718:  for (let i = 0; i < value.length; i += 1) {
+  extensions\aihub\background.js:2719:    hash = ((hash * 33) ^ value.charCodeAt(i)) >>> 0;
+  extensions\aihub\background.js:2720:  }
+  extensions\aihub\background.js:2721:  return `${hash.toString(36)}-${value.length.toString(36)}`;
+  extensions\aihub\background.js:2722:}
+  extensions\aihub\background.js:2723:
+  extensions\aihub\background.js:2724:const _vigiliaPause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  extensions\aihub\background.js:2725:
+  extensions\aihub\background.js:2726:// Session memory is written from the CDP snapshot, not from provider DOM
+  extensions\aihub\background.js:2727:// observers. The iframe URL is the durable identity that Aurora must restore
+  extensions\aihub\background.js:2728:// after the extension/service worker reloads.
+  extensions\aihub\background.js:2729:const _vigiliaSessionUrlWrites = new Map();
+  extensions\aihub\background.js:2730:const _VIGILIA_SESSION_AUTH_RE = /\/(auth|login|signin|sign-in|logout|signup|onboarding)([/?#]|$)/i;
+  extensions\aihub\background.js:2731:
+  extensions\aihub\background.js:2732:async function _vigiliaPersistCdpSessionUrl(owner = {}, snapshot = {}) {
+  extensions\aihub\background.js:2733:  const rawUrl = String(snapshot?.href || '').trim();
+  extensions\aihub\background.js:2734:  if (!/^https?:\/\//i.test(rawUrl)) return false;
+  extensions\aihub\background.js:2735:  let parsed;
+  extensions\aihub\background.js:2736:  try { parsed = new URL(rawUrl); } catch (_) { return false; }
+  extensions\aihub\background.js:2737:  parsed.hash = '';
+  extensions\aihub\background.js:2738:  const path = parsed.pathname || '/';
+  extensions\aihub\background.js:2739:  if (_VIGILIA_SESSION_AUTH_RE.test(path) || path.split('/').filter(Boolean).length < 2) return false;
+  extensions\aihub\background.js:2740:  const surfaceRaw = String(owner.surface || snapshot?.context?.surface || '').trim();
+  extensions\aihub\background.js:2741:  const surface = surfaceRaw && surfaceRaw !== 'embedded-unknown'
+  extensions\aihub\background.js:2742:    ? surfaceRaw : (owner.paneId ? 'assistant-cloud' : 'llmcloud');
+  extensions\aihub\background.js:2743:  const paneId = String(owner.paneId || snapshot?.context?.paneId || '').trim();
+  extensions\aihub\background.js:2744:  const aiId = paneId ? `${surface}:${paneId}:${parsed.host}` : `${surface}:${parsed.host}`;
+  extensions\aihub\background.js:2745:  const url = parsed.toString();
+  extensions\aihub\background.js:2746:  if (_vigiliaSessionUrlWrites.get(aiId) === url) return false;
+  extensions\aihub\background.js:2747:  try {
+  extensions\aihub\background.js:2748:    await _ensureToken();
+  extensions\aihub\background.js:2749:    const response = await fetch(`${AURORA}/db/llm/history`, {
+  extensions\aihub\background.js:2750:      method: 'PUT', headers: _hdrs(),
+  extensions\aihub\background.js:2751:      body: JSON.stringify({ slot: 'sniffer', ai_id: aiId, url }),
+  extensions\aihub\background.js:2752:    });
+  extensions\aihub\background.js:2753:    if (!response.ok) throw new Error(`session history -> ${response.status}`);
+  extensions\aihub\background.js:2754:    _vigiliaSessionUrlWrites.set(aiId, url);
+  extensions\aihub\background.js:2755:    _bgMark('vigilia_cdp_session_url_saved', { aiId, url });
+  extensions\aihub\background.js:2756:    return true;
+  extensions\aihub\background.js:2757:  } catch (error) {
+  extensions\aihub\background.js:2758:    _bgMark('vigilia_cdp_session_url_save_failed', { aiId, error: error?.message || String(error) });
+  extensions\aihub\background.js:2759:    return false;
+  extensions\aihub\background.js:2760:  }
+  extensions\aihub\background.js:2761:}
+  extensions\aihub\background.js:2762:
+> extensions\aihub\background.js:2763:async function _vigiliaCdpSnapshot(owner) {
+  extensions\aihub\background.js:2764:  const target = _vigiliaCdpTarget(owner);
+  extensions\aihub\background.js:2765:  const snapshot = await globalThis.AuroraCdpDeliver.deliver({
+  extensions\aihub\background.js:2766:    ...target,
+  extensions\aihub\background.js:2767:    op: 'tool_snapshot',
+  extensions\aihub\background.js:2768:  });
+  extensions\aihub\background.js:2769:  // El watcher sólo puede considerar el último turno observado. Nunca se
+  extensions\aihub\background.js:2770:  // consulta search_tool_last aquí: esa operación recorre el historial y puede
+  extensions\aihub\background.js:2771:  // rescatar una tool vieja después de que el service worker se recarga.
+  extensions\aihub\background.js:2772:  // search_tool_last queda reservado para una acción explícita de reprocesado,
+  extensions\aihub\background.js:2773:  // no para la vigilancia automática.
+  extensions\aihub\background.js:2774:  return snapshot;
+  extensions\aihub\background.js:2775:}
+  extensions\aihub\background.js:2776:
+  extensions\aihub\background.js:2777:function _vigiliaJsonRepairFeedback(hallazgo = {}) {
+  extensions\aihub\background.js:2778:  const repair = hallazgo?.reparacion;
+  extensions\aihub\background.js:2779:  const envelope = repair?.envelope;
+  extensions\aihub\background.js:2780:  if (!hallazgo?.repairable || !envelope || envelope.tool !== 'aurora_tool_fix_json') {
+  extensions\aihub\background.js:2781:        return `[tool-request ERROR · ${hallazgo?.code || 'tool_json_invalid'}]\n${hallazgo?.error || 'invalid tool JSON'}\n\n`
+  extensions\aihub\background.js:2782:
+  extensions\aihub\background.js:2783:            + `[Aurora tool fix json · code=${hallazgo?.code || 'tool_json_invalid'}] `
+  extensions\aihub\background.js:2784:      + 'Do not repeat the malformed JSON. Re-emit the SAME complete call inside this envelope, '
+  extensions\aihub\background.js:2785:      + 'using args.call as a structured object (not a JSON string). For an open string or a '
+  extensions\aihub\background.js:2786:      + 'mutating tool, Aurora cannot invent missing text; restore the complete original value. '
+  extensions\aihub\background.js:2787:      + 'Do not change the tool or its arguments. Emit this as the last JSON '
+  extensions\aihub\background.js:2788:
+  extensions\aihub\background.js:2789:      + 'block of the VISIBLE message.\n\n'
+  extensions\aihub\background.js:2790:      + '```json\n{"tool":"aurora_tool_fix_json","args":{"call":{"tool":"<ORIGINAL_TOOL>","args":{}}}}\n```';
+  extensions\aihub\background.js:2791:  }
+  extensions\aihub\background.js:2792:  const json = JSON.stringify(envelope);
+  extensions\aihub\background.js:2793:    return `[tool-request ERROR · ${hallazgo.code || 'tool_json_incomplete'}]\n${hallazgo.error}\n\n`
+  extensions\aihub\background.js:2794:
+  extensions\aihub\background.js:2795:    + '[Aurora tool fix json]\n'
+  extensions\aihub\background.js:2796:    + 'Aurora found a complete structural repair candidate. Do not invent or alter the payload. '
+  extensions\aihub\background.js:2797:    + 'Emit this exact recovery envelope as the last JSON block; Aurora will validate the nested '
+  extensions\aihub\background.js:2798:    + 'JSON again and then execute the original tool once on this same pane.\n\n'
+  extensions\aihub\background.js:2799:    + '```json\n' + json + '\n```';
+  extensions\aihub\background.js:2800:}
+  extensions\aihub\background.js:2801:
+  extensions\aihub\background.js:2802:function _vigiliaUnwrapFixJson(hallazgo = {}) {
+  extensions\aihub\background.js:2803:  if (String(hallazgo?.tool || '') !== 'aurora_tool_fix_json') return hallazgo;
+  extensions\aihub\background.js:2804:  const fixArgs = hallazgo?.args && typeof hallazgo.args === 'object' && !Array.isArray(hallazgo.args)
+  extensions\aihub\background.js:2805:    ? hallazgo.args : {};
+  extensions\aihub\background.js:2806:  const fixExtra = Object.keys(fixArgs).filter(key => !['call', 'json'].includes(key));
+  extensions\aihub\background.js:2807:  if (fixExtra.length) {
+  extensions\aihub\background.js:2808:    return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: `aurora_tool_fix_json args no permitidos: ${fixExtra.join(', ')}` };
+  extensions\aihub\background.js:2809:  }
+  extensions\aihub\background.js:2810:  const structured = fixArgs.call && typeof fixArgs.call === 'object'
+  extensions\aihub\background.js:2811:    && !Array.isArray(fixArgs.call) ? fixArgs.call : null;
+  extensions\aihub\background.js:2812:  const raw = fixArgs.json;
+  extensions\aihub\background.js:2813:  if (structured && typeof raw === 'string' && raw.trim()) {
+  extensions\aihub\background.js:2814:    return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'aurora_tool_fix_json debe usar args.call o args.json, no ambos' };
+  extensions\aihub\background.js:2815:  }
+  extensions\aihub\background.js:2816:  if (!structured && (typeof raw !== 'string' || !raw.trim())) {
+  extensions\aihub\background.js:2817:
+  extensions\aihub\background.js:2818:        return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'aurora_tool_fix_json requiere args.call o args.json' };
+  extensions\aihub\background.js:2819:
+  extensions\aihub\background.js:2820:  }
+  extensions\aihub\background.js:2821:  let nested;
+  extensions\aihub\background.js:2822:  try { nested = structured || JSON.parse(raw); }
+  extensions\aihub\background.js:2823:  catch (error) {
+  extensions\aihub\background.js:2824:        return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: `aurora_tool_fix_json payload inválido: ${error.message}` };
+  extensions\aihub\background.js:2825:
+  extensions\aihub\background.js:2826:  }
+  extensions\aihub\background.js:2827:    if (!nested || typeof nested !== 'object' || Array.isArray(nested)
+  extensions\aihub\background.js:2828:      || String(nested.tool || '') === 'aurora_tool_fix_json') {
+  extensions\aihub\background.js:2829:    return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'aurora_tool_fix_json payload no es una tool ejecutable' };
+  extensions\aihub\background.js:2830:  }
+  extensions\aihub\background.js:2831:  if (Object.prototype.hasOwnProperty.call(nested, 'arguments')) {
+  extensions\aihub\background.js:2832:    if (Object.prototype.hasOwnProperty.call(nested, 'args')) {
+  extensions\aihub\background.js:2833:      return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'el payload contiene args y arguments; conserva solo args' };
+  extensions\aihub\background.js:2834:    }
+  extensions\aihub\background.js:2835:    const { arguments: args, ...rest } = nested;
+  extensions\aihub\background.js:2836:    nested = { ...rest, args };
+  extensions\aihub\background.js:2837:  }
+  extensions\aihub\background.js:2838:
+  extensions\aihub\background.js:2839:  if (nested.tool === 'multi_tool') {
+  extensions\aihub\background.js:2840:    const args = nested.args && typeof nested.args === 'object' ? nested.args : {};
+  extensions\aihub\background.js:2841:    const children = Array.isArray(args.tools) ? args.tools : args.children;
+  extensions\aihub\background.js:2842:    if (!Array.isArray(children)) {
+  extensions\aihub\background.js:2843:            return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'aurora_tool_fix_json multi_tool requiere args.tools o args.children' };
+  extensions\aihub\background.js:2844:
+  extensions\aihub\background.js:2845:    }
+  extensions\aihub\background.js:2846:    return { ...hallazgo, ...nested, args: { ...args, tools: children }, bruto: structured || raw,
+  extensions\aihub\background.js:2847:      fixJson: true, reparado: 'aurora_tool_fix_json' };
+  extensions\aihub\background.js:2848:  }
+  extensions\aihub\background.js:2849:  if (typeof nested.tool !== 'string' || !nested.tool.trim()
+  extensions\aihub\background.js:2850:      || !nested.args || typeof nested.args !== 'object' || Array.isArray(nested.args)) {
+  extensions\aihub\background.js:2851:        return { ...hallazgo, ok: false, code: 'tool_fix_invalid', error: 'aurora_tool_fix_json payload no cumple el contrato tool/args' };
+  extensions\aihub\background.js:2852:
+  extensions\aihub\background.js:2853:  }
+  extensions\aihub\background.js:2854:  return { ...hallazgo, ...nested, bruto: structured || raw, fixJson: true, reparado: 'aurora_tool_fix_json' };
+  extensions\aihub\background.js:2855:}
+  extensions\aihub\background.js:2856:
+> extensions\aihub\background.js:2857:async function _vigiliaMonitorCdp(watch) {
+  extensions\aihub\background.js:2858:  const { key, owner, sender, ciclo, controller } = watch;
+  extensions\aihub\background.js:2859:  const processed = new Set();
+  extensions\aihub\background.js:2860:  let lastSignature = '';
+  extensions\aihub\background.js:2861:  let stableReads = 0;
+  extensions\aihub\background.js:2862:  let lastHealthAt = 0;
+  extensions\aihub\background.js:2863:  // El evento START también puede venir del auto-retry de DeepSeek cuando el
+  extensions\aihub\background.js:2864:  // proveedor muestra "Server is busy". En ese instante el último turno del
+  extensions\aihub\background.js:2865:  // DOM sigue siendo la tool anterior: el baseline, no START por sí solo,
+  extensions\aihub\background.js:2866:  // decide si apareció material nuevo.
+  extensions\aihub\background.js:2867:  let waitingAfterDelivery = false;
+  extensions\aihub\background.js:2868:  let generationSeen = false;
+  extensions\aihub\background.js:2869:  // El primer estado pertenece al baseline del watcher, no a un ciclo nuevo.
+  extensions\aihub\background.js:2870:  let lastGenerating = null;
+  extensions\aihub\background.js:2871:  let waitStartedAt = Date.now();
+  extensions\aihub\background.js:2872:  const deadline = watch.persistent ? Infinity : Date.now() + 20 * 60 * 1000;
+  extensions\aihub\background.js:2873:
+  extensions\aihub\background.js:2874:  try {
+  extensions\aihub\background.js:2875:    while (!controller.signal.aborted && Date.now() < deadline) {
+  extensions\aihub\background.js:2876:      if (!_auroraRuntimeHealthy()) break;
+  extensions\aihub\background.js:2877:      const snapshot = await _vigiliaCdpSnapshot(owner).catch(error => ({
+  extensions\aihub\background.js:2878:        ok: false, error: error?.message || String(error),
+  extensions\aihub\background.js:2879:      }));
+  extensions\aihub\background.js:2880:      if (!snapshot?.ok) {
+  extensions\aihub\background.js:2881:        await _vigiliaPause(650);
+  extensions\aihub\background.js:2882:        continue;
+  extensions\aihub\background.js:2883:      }
+  extensions\aihub\background.js:2884:      void _vigiliaPersistCdpSessionUrl(owner, snapshot);
+  extensions\aihub\background.js:2885:      if (!_auroraRunAlive(watch)) break;
+  extensions\aihub\background.js:2886:      if (Date.now() - lastHealthAt >= _VIGILIA_STALE_HEALTH_INTERVAL_MS) {
+  extensions\aihub\background.js:2887:        lastHealthAt = Date.now();
+  extensions\aihub\background.js:2888:        const health = await globalThis.AuroraCdpDeliver.deliver({
+  extensions\aihub\background.js:2889:          ..._vigiliaCdpTarget(owner), op: 'provider_health',
+  extensions\aihub\background.js:2890:        }).catch(() => null);
+  extensions\aihub\background.js:2891:        if (health?.ok && health.staleCandidate) {
+  extensions\aihub\background.js:2892:          const recovery = await _vigiliaRecoverStaleProviderPane(owner, health);
+  extensions\aihub\background.js:2893:          if (recovery?.ok) {
+  extensions\aihub\background.js:2894:            waitingAfterDelivery = true;
+  extensions\aihub\background.js:2895:            waitStartedAt = Date.now();
+  extensions\aihub\background.js:2896:            stableReads = 0;
+  extensions\aihub\background.js:2897:            lastSignature = '';
+  extensions\aihub\background.js:2898:            await _vigiliaPause(900);
+  extensions\aihub\background.js:2899:            continue;
+  extensions\aihub\background.js:2900:          }
+  extensions\aihub\background.js:2901:        }
+  extensions\aihub\background.js:2902:      }
+  extensions\aihub\background.js:2903:      if (Number(snapshot.maximoInline) > 0) owner.maximoInline = Number(snapshot.maximoInline);
+  extensions\aihub\background.js:2904:      const generating = snapshot.generating === true;
+  extensions\aihub\background.js:2905:      if (lastGenerating === null) {
+  extensions\aihub\background.js:2906:        // Sembrar el estado evita aceptar un turno cuya generación ya terminó
+  extensions\aihub\background.js:2907:        // antes de que la extensión se recargara o restaurara el watcher.
+  extensions\aihub\background.js:2908:        lastGenerating = generating;
+  extensions\aihub\background.js:2909:        if (generating) {
+  extensions\aihub\background.js:2910:          // Una solicitud explícita de generación puede llegar justo después
+  extensions\aihub\background.js:2911:          // del borde observado por el relay. En ese caso el primer snapshot
+  extensions\aihub\background.js:2912:          // true pertenece al ciclo solicitado. Los watchers recuperados tras
+  extensions\aihub\background.js:2913:          // reload conservan la regla estricta false -> true.
+  extensions\aihub\background.js:2914:          if (watch.recovered !== true) generationSeen = true;
+  extensions\aihub\background.js:2915:          waitingAfterDelivery = false;
+  extensions\aihub\background.js:2916:          stableReads = 0;
+  extensions\aihub\background.js:2917:          lastSignature = '';
+  extensions\aihub\background.js:2918:          await _vigiliaPause(300);
+  extensions\aihub\background.js:2919:          continue;
+  extensions\aihub\background.js:2920:        }
+  extensions\aihub\background.js:2921:      }
+  extensions\aihub\background.js:2922:      if (generating) {
+  extensions\aihub\background.js:2923:        // Sólo false -> true observado por ESTE watcher autoriza el ciclo.
+  extensions\aihub\background.js:2924:        if (lastGenerating === false) generationSeen = true;
+  extensions\aihub\background.js:2925:        lastGenerating = true;
+  extensions\aihub\background.js:2926:        waitingAfterDelivery = false;
+  extensions\aihub\background.js:2927:        stableReads = 0;
+  extensions\aihub\background.js:2928:        lastSignature = '';
+  extensions\aihub\background.js:2929:        await _vigiliaPause(300);
+  extensions\aihub\background.js:2930:        continue;
+  extensions\aihub\background.js:2931:      }
+  extensions\aihub\background.js:2932:      lastGenerating = false;
+  extensions\aihub\background.js:2933:
+  extensions\aihub\background.js:2934:      const hallazgo = snapshot.hallazgo || { ok: false, error: null };
+  extensions\aihub\background.js:2935:      const material = String(hallazgo.bruto || snapshot.code || snapshot.text || '');
+  extensions\aihub\background.js:2936:      const currentIdentity = AuroraVigiliaCdpGuard.identity(snapshot);
+  extensions\aihub\background.js:2937:      const signature = currentIdentity.signature;
+  extensions\aihub\background.js:2938:      const advanced = AuroraVigiliaCdpGuard.advanced(currentIdentity, watch.baseline);
+  extensions\aihub\background.js:2939:      if (signature === lastSignature) stableReads += 1;
+  extensions\aihub\background.js:2940:      else { lastSignature = signature; stableReads = 1; }
+  extensions\aihub\background.js:2941:
+  extensions\aihub\background.js:2942:      if (!advanced || stableReads < 2) {
+  extensions\aihub\background.js:2943:        if ((!watch.persistent || watch.cycleScoped) && waitingAfterDelivery
+  extensions\aihub\background.js:2944:            && Date.now() - waitStartedAt > 90_000) break;
+  extensions\aihub\background.js:2945:        await _vigiliaPause(watch.persistent ? 700 : 350);
+  extensions\aihub\background.js:2946:        continue;
+  extensions\aihub\background.js:2947:      }
+  extensions\aihub\background.js:2948:
+  extensions\aihub\background.js:2949:      if (hallazgo.ok) {
+  extensions\aihub\background.js:2950:        if (!generationSeen) {
+  extensions\aihub\background.js:2951:          // El snapshot puede ser una tool histórica que quedó visible al
+  extensions\aihub\background.js:2952:          // restaurar el watcher. La marcamos como baseline, pero no la
+  extensions\aihub\background.js:2953:          // ejecutamos: falta observar generating=true en este ciclo.
+  extensions\aihub\background.js:2954:          if (watch.persistent) {
+  extensions\aihub\background.js:2955:            watch.baseline = {
+  extensions\aihub\background.js:2956:              turnId: currentIdentity.turnId,
+  extensions\aihub\background.js:2957:              turnIds: Array.isArray(snapshot.turnIds)
+  extensions\aihub\background.js:2958:                ? snapshot.turnIds.map(value => String(value || '')).filter(Boolean)
+  extensions\aihub\background.js:2959:                : (currentIdentity.turnId ? [currentIdentity.turnId] : []),
+  extensions\aihub\background.js:2960:              contentFingerprint: currentIdentity.contentFingerprint,
+  extensions\aihub\background.js:2961:            };
+  extensions\aihub\background.js:2962:            watch.lastSeenAt = Date.now();
+  extensions\aihub\background.js:2963:            void _auroraPersistSupervisorState().catch(() => {});
+  extensions\aihub\background.js:2964:          }
+  extensions\aihub\background.js:2965:          waitingAfterDelivery = false;
+  extensions\aihub\background.js:2966:          stableReads = 0;
+  extensions\aihub\background.js:2967:          lastSignature = '';
+  extensions\aihub\background.js:2968:          await _vigiliaPause(watch.persistent ? 700 : 350);
+  extensions\aihub\background.js:2969:          continue;
+  extensions\aihub\background.js:2970:        }
+  extensions\aihub\background.js:2971:        const ejecutable = _vigiliaUnwrapFixJson(hallazgo);
+  extensions\aihub\background.js:2972:        if (!ejecutable.ok) {
+  extensions\aihub\background.js:2973:          await _vigiliaPause(400);
+  extensions\aihub\background.js:2974:          continue;
+  extensions\aihub\background.js:2975:        }
+  extensions\aihub\background.js:2976:        const conversation = String(owner.conversacion || snapshot.conversation || '');
+  extensions\aihub\background.js:2977:        const anchor = String(snapshot.turnId || ciclo || 'cdp');
+  extensions\aihub\background.js:2978:        const requestId = `vigilia-${_vigiliaTextFingerprint(`${conversation}\n${anchor}\n${ejecutable.id || ''}\n${ejecutable.bruto || ''}`)}`;
+  extensions\aihub\background.js:2979:        if (processed.has(requestId) || !(await _vigiliaCdpGuard.claim(requestId))) {
+  extensions\aihub\background.js:2980:          waitingAfterDelivery = true;
+  extensions\aihub\background.js:2981:          await _vigiliaPause(450);
+  extensions\aihub\background.js:2982:          continue;
+  extensions\aihub\background.js:2983:        }
+  extensions\aihub\background.js:2984:        processed.add(requestId);
+  extensions\aihub\background.js:2985:        const request = {
+  extensions\aihub\background.js:2986:          type: 'VIGILIA_EJECUTAR',
+  extensions\aihub\background.js:2987:          id: requestId,
+  extensions\aihub\background.js:2988:          tool: ejecutable.tool,
+  extensions\aihub\background.js:2989:          args: ejecutable.args || {},
+  extensions\aihub\background.js:2990:          bruto: ejecutable.bruto || '',
+  extensions\aihub\background.js:2991:          origen: { ...owner, conversacion: conversation, ciclo },
+  extensions\aihub\background.js:2992:        };
+  extensions\aihub\background.js:2993:        const result = await _vigiliaExecuteRequest(request, sender, { deliverCdp: true, deliverImagesCdp: true });
+  extensions\aihub\background.js:2994:        if (!result?.deliveredByCdp) {
+  extensions\aihub\background.js:2995:          _bgMark('vigilia_cdp_delivery_failed', result?.cdpDelivery?.error || result?.error || 'unknown');
+  extensions\aihub\background.js:2996:          // Una tool fallida no debe matar el watcher persistente: el siguiente
+  extensions\aihub\background.js:2997:          // turno puede ser una nueva tool legítima y debe seguir observándose.
+  extensions\aihub\background.js:2998:          // No reejecutamos automáticamente la anterior porque pudo haberse
+  extensions\aihub\background.js:2999:          // ejecutado aunque su recibo CDP no regresara.
+  extensions\aihub\background.js:3000:          waitingAfterDelivery = true;
+  extensions\aihub\background.js:3001:          generationSeen = false;
+  extensions\aihub\background.js:3002:          lastGenerating = false;
+  extensions\aihub\background.js:3003:          waitStartedAt = Date.now();
+  extensions\aihub\background.js:3004:          stableReads = 0;
+  extensions\aihub\background.js:3005:          lastSignature = '';
+  extensions\aihub\background.js:3006:          await _vigiliaPause(900);
+  extensions\aihub\background.js:3007:          continue;
+  extensions\aihub\background.js:3008:        }
+  extensions\aihub\background.js:3009:        waitingAfterDelivery = true;
+  extensions\aihub\background.js:3010:        generationSeen = false;
+  extensions\aihub\background.js:3011:        lastGenerating = false;
+  extensions\aihub\background.js:3012:        waitStartedAt = Date.now();
+  extensions\aihub\background.js:3013:        stableReads = 0;
+  extensions\aihub\background.js:3014:        lastSignature = '';
+  extensions\aihub\background.js:3015:        await _vigiliaPause(400);
+  extensions\aihub\background.js:3016:        continue;
+  extensions\aihub\background.js:3017:      }
+  extensions\aihub\background.js:3018:
+  extensions\aihub\background.js:3019:      if (hallazgo.error) {
+  extensions\aihub\background.js:3020:        const invalidId = `vigilia-invalid-${_vigiliaTextFingerprint(signature)}`;
+  extensions\aihub\background.js:3021:        if (!processed.has(invalidId) && await _vigiliaCdpGuard.claim(invalidId)) {
+  extensions\aihub\background.js:3022:          processed.add(invalidId);
+  extensions\aihub\background.js:3023:          const feedback = _vigiliaJsonRepairFeedback(hallazgo);
+  extensions\aihub\background.js:3024:          const feedbackTarget = { ..._vigiliaCdpTarget(owner), text: feedback, requestId: invalidId, internal: true };
+  extensions\aihub\background.js:3025:          let delivery = await globalThis.AuroraCdpDeliver.deliverFeedback(feedbackTarget);
+  extensions\aihub\background.js:3026:          if (!delivery?.ok) {
+  extensions\aihub\background.js:3027:            // ChatGPT puede perder el primer insert/submit aunque el composer
+  extensions\aihub\background.js:3028:            // esté disponible. Reintentar el mismo recibo es seguro: el
+  extensions\aihub\background.js:3029:            // requestId y el receipt impiden duplicar un feedback confirmado.
+  extensions\aihub\background.js:3030:            await _vigiliaPause(650);
+  extensions\aihub\background.js:3031:            delivery = await globalThis.AuroraCdpDeliver.deliverFeedback(feedbackTarget);
+  extensions\aihub\background.js:3032:          }
+  extensions\aihub\background.js:3033:          if (!delivery?.ok) {
+  extensions\aihub\background.js:3034:
+  extensions\aihub\background.js:3035:            _bgMark('vigilia_cdp_feedback_failed', delivery?.error || 'unknown');
+  extensions\aihub\background.js:3036:            // El feedback fallido no autoriza a abandonar la vigilancia. El
+  extensions\aihub\background.js:3037:            // provider puede recuperarse y el siguiente turno debe seguir
+> extensions\aihub\background.js:3113:  const existing = _vigiliaWatchParaOwner(owner);
+  extensions\aihub\background.js:3114:  if (existing) {
+  extensions\aihub\background.js:3115:    if (msg.persistent === true) existing.persistent = true;
+  extensions\aihub\background.js:3116:    existing.lastSeenAt = Date.now();
+  extensions\aihub\background.js:3117:    return {
+  extensions\aihub\background.js:3118:      ok: true, owned: true, via: 'cdp', reused: true,
+  extensions\aihub\background.js:3119:      provider: existing.owner?.driver || existing.owner?.provider || null,
+  extensions\aihub\background.js:3120:      target: existing.owner?.tabId != null
+  extensions\aihub\background.js:3121:        ? `tab:${existing.owner.tabId}`
+  extensions\aihub\background.js:3122:        : String(existing.owner?.href || existing.owner?.paneId || ''),
+  extensions\aihub\background.js:3123:    };
+  extensions\aihub\background.js:3124:  }
+  extensions\aihub\background.js:3125:  const target = _vigiliaCdpTarget(owner);
+  extensions\aihub\background.js:3126:  if (!target.tabId && !target.targetUrl) {
+  extensions\aihub\background.js:3127:    return { ok: false, owned: false, error: 'missing CDP session identity' };
+  extensions\aihub\background.js:3128:  }
+  extensions\aihub\background.js:3129:  const probe = await _vigiliaCdpSnapshot(owner).catch(error => ({
+  extensions\aihub\background.js:3130:    ok: false, error: error?.message || String(error),
+  extensions\aihub\background.js:3131:  }));
+  extensions\aihub\background.js:3132:  if (!probe?.ok) return { ok: false, owned: false, error: probe?.error || 'CDP probe failed' };
+  extensions\aihub\background.js:3133:  // Persist the first authoritative CDP URL before the watcher loop starts;
+  extensions\aihub\background.js:3134:  // opening/showing a pane must restore memory even when no tool is running.
+  extensions\aihub\background.js:3135:  void _vigiliaPersistCdpSessionUrl(owner, probe);
+  extensions\aihub\background.js:3136:
+  extensions\aihub\background.js:3137:  const key = msg.endpointId
+  extensions\aihub\background.js:3138:    ? `endpoint:${String(msg.endpointId)}`
+  extensions\aihub\background.js:3139:    : _vigiliaSessionKey(msg, sender);
+  extensions\aihub\background.js:3140:  const previous = _vigiliaCdpWatchers.get(key);
+  extensions\aihub\background.js:3141:  previous?.controller?.abort?.();
+  extensions\aihub\background.js:3142:  const watch = {
+  extensions\aihub\background.js:3143:    key, owner, sender,
+  extensions\aihub\background.js:3144:    ciclo: String(msg.ciclo || ''),
+  extensions\aihub\background.js:3145:    endpointId: String(msg.endpointId || ''),
+  extensions\aihub\background.js:3146:    persistent: msg.persistent === true,
+  extensions\aihub\background.js:3147:    cycleScoped: msg.activation === 'generation_start',
+  extensions\aihub\background.js:3148:    recovered: msg.ciclo === 'background_recovery',
+  extensions\aihub\background.js:3149:    controller: new AbortController(),
+  extensions\aihub\background.js:3150:    epoch: _auroraSessionEpoch(owner),
+  extensions\aihub\background.js:3151:    startedAt: Date.now(),
+  extensions\aihub\background.js:3152:    lastSeenAt: Date.now(),
+  extensions\aihub\background.js:3153:    baseline: {
+  extensions\aihub\background.js:3154:      turnId: String(msg.baselineTurnId || probe.turnId || probe.turnCount || ''),
+  extensions\aihub\background.js:3155:      turnIds: (() => {
+  extensions\aihub\background.js:3156:        const published = Array.isArray(msg.baselineTurnIds)
+  extensions\aihub\background.js:3157:          ? msg.baselineTurnIds.map(value => String(value || '')).filter(Boolean)
+  extensions\aihub\background.js:3158:          : [];
+  extensions\aihub\background.js:3159:        if (published.length) return [...new Set(published)];
+  extensions\aihub\background.js:3160:        const probed = Array.isArray(probe.turnIds)
+  extensions\aihub\background.js:3161:          ? probe.turnIds.map(value => String(value || '')).filter(Boolean)
+  extensions\aihub\background.js:3162:          : [];
+  extensions\aihub\background.js:3163:        const fallback = String(probe.turnId || probe.turnCount || '');
+  extensions\aihub\background.js:3164:        return [...new Set(probed.length ? probed : (fallback ? [fallback] : []))];
+  extensions\aihub\background.js:3165:      })(),
+  extensions\aihub\background.js:3166:      toolId: String(msg.baselineToolId
+  extensions\aihub\background.js:3167:        || AuroraVigiliaCdpGuard.identity(probe).toolId || ''),
+  extensions\aihub\background.js:3168:      contentFingerprint: String(msg.baselineFingerprint
+  extensions\aihub\background.js:3169:        || AuroraVigiliaCdpGuard.identity(probe).contentFingerprint),
+  extensions\aihub\background.js:3170:    },
+  extensions\aihub\background.js:3171:  };
+  extensions\aihub\background.js:3172:  _vigiliaCdpWatchers.set(key, watch);
+  extensions\aihub\background.js:3173:  _auroraRecoveredWatchers.delete(key);
+  extensions\aihub\background.js:3174:  if (watch.persistent) void _auroraPersistSupervisorState().catch(() => {});
+  extensions\aihub\background.js:3175:  void _vigiliaShowCdpWatchIndicator(owner, `Aurora: capturando ${String(owner.driver || owner.provider || '')}`)
+  extensions\aihub\background.js:3176:    .then(indicator => {
+  extensions\aihub\background.js:3177:      if (!indicator?.ok) _bgMark('vigilia_cdp_watch_indicator_error', indicator?.error || 'unknown');
+  extensions\aihub\background.js:3178:    }).catch(error => _bgMark('vigilia_cdp_watch_indicator_error', error?.message || String(error)));
+  extensions\aihub\background.js:3179:  void _vigiliaMonitorCdp(watch).catch(error => {
+  extensions\aihub\background.js:3180:    _bgMark('vigilia_cdp_watch_error', error?.message || String(error));
+  extensions\aihub\background.js:3181:  });
+  extensions\aihub\background.js:3182:  return {
+  extensions\aihub\background.js:3183:    ok: true, owned: true, via: 'cdp',
+  extensions\aihub\background.js:3184:    provider: probe.provider || owner.driver || null,
+  extensions\aihub\background.js:3185:    target: target.tabId ? `tab:${target.tabId}` : target.targetUrl,
+  extensions\aihub\background.js:3186:  };
+  extensions\aihub\background.js:3187:}
+  extensions\aihub\background.js:3188:
+  extensions\aihub\background.js:3189:async function _vigiliaEnsureEndpointWatch(endpoint, sender = {}) {
+  extensions\aihub\background.js:3190:  // Endpoint heartbeats are passive identity bookkeeping. They must never be
+  extensions\aihub\background.js:3191:  // allowed to open a debugger session while the provider is idle.
+  extensions\aihub\background.js:3192:  void sender;
+  extensions\aihub\background.js:3193:  if (_auroraSessionStopped(endpoint || {})) {
+  extensions\aihub\background.js:3194:    return { ok: false, stopped: true, error: 'aurora_session_stopped' };
+  extensions\aihub\background.js:3195:  }
+  extensions\aihub\background.js:3196:  return { ok: false, ignored: true, reason: 'generation_cycle_required' };
+  extensions\aihub\background.js:3197:}
+  extensions\aihub\background.js:3198:
+  extensions\aihub\background.js:3199:function _vigiliaStopCdpWatch(watch, reason = 'stopped', { release = true } = {}) {
+  extensions\aihub\background.js:3200:  if (!watch) return false;
+  extensions\aihub\background.js:3201:  try { watch.controller.abort(new DOMException(reason, 'AbortError')); } catch (_) {}
+  extensions\aihub\background.js:3202:  if (_vigiliaCdpWatchers.get(watch.key) === watch) _vigiliaCdpWatchers.delete(watch.key);
+  extensions\aihub\background.js:3203:  const preserveCheckpoint = watch.persistent && reason === 'aurora_server_offline';
+  extensions\aihub\background.js:3204:  if (preserveCheckpoint) {
+  extensions\aihub\background.js:3205:    const serial = _auroraSerializableWatch(watch);
+  extensions\aihub\background.js:3206:    if (serial) _auroraRecoveredWatchers.set(String(watch.key || _auroraSessionKey(watch.owner || {})), serial);
+  extensions\aihub\background.js:3207:  } else {
+  extensions\aihub\background.js:3208:    _auroraRecoveredWatchers.delete(String(watch.key || ''));
+  extensions\aihub\background.js:3209:  }
+  extensions\aihub\background.js:3210:  if (watch.persistent) void _auroraPersistSupervisorState().catch(() => {});
+  extensions\aihub\background.js:3211:  // También limpiar cuando el stop ya quitó el watcher del mapa: en ese caso
+  extensions\aihub\background.js:3212:  // el finally del monitor no puede asumir que todavía es el propietario.
+  extensions\aihub\background.js:3213:  void _vigiliaClearCdpWatchIndicator(watch.owner || {}).catch(() => {});
+  extensions\aihub\background.js:3214:  if (release && globalThis.AuroraCdpDeliver?.soltar) {
+  extensions\aihub\background.js:3215:    const target = _vigiliaCdpTarget(watch.owner || {});
+  extensions\aihub\background.js:3216:    void globalThis.AuroraCdpDeliver.soltar(target.urlFragment, { tabId: target.tabId, paneId: target.paneId }).catch(() => {});
+  extensions\aihub\background.js:3217:  }
+  extensions\aihub\background.js:3218:  return true;
+  extensions\aihub\background.js:3219:}
+  extensions\aihub\background.js:3220:function _vigiliaStopWatchForEndpoint(sender = {}, channelId = '', reason = 'endpoint_release') {
+  extensions\aihub\background.js:3221:  const channel = String(channelId || '');
+  extensions\aihub\background.js:3222:  const tabId = Number.isInteger(sender?.tab?.id) ? sender.tab.id : null;
+  extensions\aihub\background.js:3223:  const frameId = Number(sender?.frameId || 0);
+  extensions\aihub\background.js:3224:  for (const watch of _vigiliaCdpWatchers.values()) {
+  extensions\aihub\background.js:3225:    if (!watch || watch.controller?.signal?.aborted) continue;
+  extensions\aihub\background.js:3226:    // En panes embebidos paneId y channelId son identidades distintas. Un
+  extensions\aihub\background.js:3227:    // release publica channelId, así que no debe compararse contra paneId.
+  extensions\aihub\background.js:3228:    if (channel) {
+  extensions\aihub\background.js:3229:      if (String(watch.owner?.channelId || '') !== channel) continue;
+  extensions\aihub\background.js:3230:      return _vigiliaStopCdpWatch(watch, reason);
+  extensions\aihub\background.js:3231:    }
+  extensions\aihub\background.js:3232:    if (tabId === null || watch.owner?.tabId !== tabId) continue;
+  extensions\aihub\background.js:3233:    if (Number(watch.owner?.frameId || 0) !== frameId) continue;
+  extensions\aihub\background.js:3234:    return _vigiliaStopCdpWatch(watch, reason);
+  extensions\aihub\background.js:3235:  }
+  extensions\aihub\background.js:3236:  return false;
+  extensions\aihub\background.js:3237:}
+  extensions\aihub\background.js:3238:function _vigiliaStopAllCdpWatchers(reason = 'stopped') {
+  extensions\aihub\background.js:3239:  for (const watch of [..._vigiliaCdpWatchers.values()]) _vigiliaStopCdpWatch(watch, reason);
+  extensions\aihub\background.js:3240:}
+  extensions\aihub\background.js:3241:
+  extensions\aihub\background.js:3242:async function _auroraStopSession(owner = {}, reason = 'user_stop') {
+  extensions\aihub\background.js:3243:  // Invalida primero. Cualquier callback viejo que vuelva después del abort ve
+  extensions\aihub\background.js:3244:  // un epoch distinto y queda impedido de entregar resultado/feedback.
+  extensions\aihub\background.js:3245:  const { key, epoch } = _auroraMarkSessionStopped(owner, reason);
+  extensions\aihub\background.js:3246:  let executions = 0, cloudRuns = 0, watchers = 0;
+  extensions\aihub\background.js:3247:  const backendIds = [];
+  extensions\aihub\background.js:3248:
+  extensions\aihub\background.js:3249:  for (const [runKey, run] of [..._vigiliaExecutions.entries()]) {
+  extensions\aihub\background.js:3250:    if (!_auroraSameSession(run.owner || {}, owner)) continue;
+  extensions\aihub\background.js:3251:    executions += 1;
+  extensions\aihub\background.js:3252:    backendIds.push(...(run.requestIds || [run.requestId]).filter(Boolean));
+  extensions\aihub\background.js:3253:    try { run.controller.abort(new DOMException(reason, 'AbortError')); } catch (_) {}
+  extensions\aihub\background.js:3254:    if (_vigiliaExecutions.get(runKey) === run) _vigiliaExecutions.delete(runKey);
+  extensions\aihub\background.js:3255:    _vigiliaRecordRecentHistory(run, 'cancelled', { update: reason });
+  extensions\aihub\background.js:3256:  }
+  extensions\aihub\background.js:3257:
+  extensions\aihub\background.js:3258:  for (const [requestId, run] of [..._cloudAskRuns.entries()]) {
+  extensions\aihub\background.js:3259:    if (!_auroraSameSession(run.owner || {}, owner)) continue;
+  extensions\aihub\background.js:3260:    cloudRuns += 1;
+  extensions\aihub\background.js:3261:    try { run.controller.abort(new DOMException(reason, 'AbortError')); } catch (_) {}
+  extensions\aihub\background.js:3262:    if (_cloudAskRuns.get(requestId) === run) _cloudAskRuns.delete(requestId);
+  extensions\aihub\background.js:3263:  }
+  extensions\aihub\background.js:3264:
+  extensions\aihub\background.js:3265:  for (const watch of [..._vigiliaCdpWatchers.values()]) {
+  extensions\aihub\background.js:3266:    if (!_auroraSameSession(watch.owner || {}, owner)) continue;
+  extensions\aihub\background.js:3267:    watchers += 1;
+  extensions\aihub\background.js:3268:    _vigiliaStopCdpWatch(watch, reason, { release: false });
+  extensions\aihub\background.js:3269:  }
+  extensions\aihub\background.js:3270:
+  extensions\aihub\background.js:3271:  for (const [requestId, run] of [..._auroraRecoveredCloudRuns.entries()]) {
+  extensions\aihub\background.js:3272:    if (_auroraSameSession(run?.owner || {}, owner)) _auroraRecoveredCloudRuns.delete(requestId);
+  extensions\aihub\background.js:3273:  }
+  extensions\aihub\background.js:3274:  for (const [watchKey, saved] of [..._auroraRecoveredWatchers.entries()]) {
+  extensions\aihub\background.js:3275:    if (_auroraSameSession(saved?.owner || {}, owner)) _auroraRecoveredWatchers.delete(watchKey);
+  extensions\aihub\background.js:3276:  }
+  extensions\aihub\background.js:3277:  await _auroraPersistSupervisorState().catch(() => {});
+  extensions\aihub\background.js:3278:
+  extensions\aihub\background.js:3279:  _vigiliaSteeringState.delete(_vigiliaSteeringKey(owner));
+  extensions\aihub\background.js:3280:  _vigiliaPauseState.delete(_vigiliaPauseKey(owner));
+  extensions\aihub\background.js:3281:  _vigiliaMultipartDeliveries.delete(_vigiliaMultipartKey(owner));
+  extensions\aihub\background.js:3282:
+  extensions\aihub\background.js:3283:  if (backendIds.length) await _vigiliaCancelBackend([...new Set(backendIds)]).catch(() => null);
+  extensions\aihub\background.js:3284:
+  extensions\aihub\background.js:3285:  const target = _vigiliaCdpTarget(owner);
+  extensions\aihub\background.js:3286:  let providerStop = null;
+  extensions\aihub\background.js:3287:  if (target.tabId || target.targetUrl) {
+  extensions\aihub\background.js:3288:    providerStop = await globalThis.AuroraCdpDeliver.deliver({ ...target, op: 'stop' })
+  extensions\aihub\background.js:3289:      .catch(error => ({ ok: false, error: error?.message || String(error) }));
+  extensions\aihub\background.js:3290:    await globalThis.AuroraCdpDeliver.soltar(target.urlFragment, {
+  extensions\aihub\background.js:3291:      tabId: target.tabId, paneId: target.paneId,
+  extensions\aihub\background.js:3292:    }).catch(() => null);
+  extensions\aihub\background.js:3293:  }
+

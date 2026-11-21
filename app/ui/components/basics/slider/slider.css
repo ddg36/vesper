@@ -1,0 +1,115 @@
+/* A hairline horizon, a crimson fill lit like a candle, and a small round
+   thumb. The thumb element is a wider, invisible hit area; the dot is its
+   ::before, so a skin can redraw it without touching the value bubble. */
+.vesper-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.vesper-slider-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  background: var(--vesper-border-strong);
+}
+
+/* Finials at both ends of the line. */
+.vesper-slider-track::before,
+.vesper-slider-track::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--vesper-border-strong);
+  transform: translate(-50%, -50%);
+}
+.vesper-slider-track::before { left: 0; }
+.vesper-slider-track::after { left: 100%; }
+
+.vesper-slider-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--vesper-accent);
+  box-shadow: 0 0 6px var(--vesper-edge-glow), 0 0 2px color-mix(in srgb, var(--vesper-accent) 60%, transparent);
+}
+
+.vesper-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  outline: none;
+}
+
+.vesper-slider-thumb::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--vesper-accent);
+  border: 1px solid color-mix(in srgb, var(--vesper-accent) 45%, var(--vesper-text));
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--vesper-bg);
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease), box-shadow var(--vesper-duration) var(--vesper-ease);
+}
+
+.vesper-slider-thumb:hover::before,
+.vesper-slider-thumb.is-active::before {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 2px var(--vesper-bg), 0 0 10px color-mix(in srgb, var(--vesper-accent) 70%, transparent);
+}
+
+.vesper-slider-thumb.is-active {
+  cursor: grabbing;
+}
+
+.vesper-slider-thumb:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--vesper-bg), 0 0 0 3px var(--vesper-text-dim);
+}
+
+/* The value, over the thumb while it is hovered, dragged, wheeled or focused from the keyboard. It floats in its
+   own layer (FloatingPanel), so no bar that clips its content can cut it. */
+.vesper-slider-bubble {
+  padding: 1px 6px;
+  border: 1px solid var(--vesper-edge-dim);
+  border-radius: 2px;
+  background: var(--vesper-bg);
+  color: var(--vesper-text);
+  font: 500 10.5px/1.5 var(--vesper-font-mono);
+  letter-spacing: .04em;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: var(--vesper-layer-tooltip);
+  overflow: visible !important;
+}
+
+.vesper-slider.is-disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.vesper-slider.is-disabled .vesper-slider-thumb {
+  cursor: not-allowed;
+}
+
+.vesper-slider.is-disabled .vesper-slider-thumb::before {
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 2px var(--vesper-bg);
+}
+
+
+.vesper-slider-demo-label {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--vesper-text-dim);
+}

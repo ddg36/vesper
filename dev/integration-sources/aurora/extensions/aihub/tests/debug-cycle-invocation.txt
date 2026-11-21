@@ -1,0 +1,38 @@
+
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:30:  }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:31:
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:32:  function crearCiclo({
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:33:    driver, sensor, lector, validar, escritor, cliente, memoria, bitacora,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:34:    conversacion = () => location.pathname,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:35:    tope = Infinity,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:36:    pausa = null,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:52:    }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:53:
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:54:    function alEmpezar(ciclo = {}) {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:55:      marcarActividad(false);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:56:      cerrarRescate();
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:57:      cancelarEsperaTurno?.('empezó otro ciclo');
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:58:      cancelarEsperaTurno = null;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:126:    }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:127:
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:128:    async function alTerminar(_driver, ciclo = {}) {
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:129:      vtrace('alTerminar_llamado', { cicloId: ciclo?.id || null, ocupado, entregas });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:130:      if (ocupado) { log('ignorado', { motivo: 'ya hay una corrida en curso' }); return; }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:131:      if (entregas >= tope) { log('ignorado', { motivo: 'tope alcanzado', tope }); return; }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:132:
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:133:      const actual = cicloActual?.id === ciclo.id
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:277:          return;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:278:        }
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:279:        const steering = await escritor.enviarAlTerminar?.();
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:280:        log('sin_tool', { chars: leido.texto.length, steering: steering || null });
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:281:        marcarTurno(leido.turno);
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:282:        return;
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:283:      }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:431:      ? { generando: () => false, armado: () => false, desarmar: () => 'cdp_authoritative', dispose() {} }
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:432:      : sensor.crear(driver, {
+> extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:433:          alEmpezar, alTerminar, alCancelar,
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:434:          alIgnorar: info => log('ignorado', info),
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:435:          alQuieto: () => {
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:436:            const ahora = Date.now();
+  extensions\aihub\content-scripts\vigilia\ciclo\ciclo.js:437:            if (ahora - ultimaRevisionQuieto < QUIETO_MIN_INTERVALO_MS) return;
+

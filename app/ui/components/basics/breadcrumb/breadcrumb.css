@@ -1,0 +1,52 @@
+.vesper-breadcrumb-list {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  font: var(--vesper-type-caption);
+}
+.vesper-breadcrumb-item,
+.vesper-breadcrumb-separator {
+  flex: none;
+}
+
+.vesper-breadcrumb-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vesper-breadcrumb-link {
+  color: var(--vesper-text-dim);
+  text-decoration: none;
+  transition: color var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-breadcrumb-link:hover {
+  color: var(--vesper-accent);
+  text-decoration: underline;
+}
+
+.vesper-breadcrumb-page {
+  color: var(--vesper-accent);
+  font-weight: 600;
+}
+
+.vesper-breadcrumb-separator {
+  display: flex;
+  align-items: center;
+  color: var(--vesper-accent);
+  opacity: .6;
+}
+
+.vesper-breadcrumb-ellipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vesper-text-dim);
+  font-weight: 700;
+  letter-spacing: .05em;
+}

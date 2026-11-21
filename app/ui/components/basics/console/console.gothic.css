@@ -1,0 +1,13 @@
+/* Gothic: square (the skin's radius), an accent hairline doubled inside the
+   frame, the prompt in the skin's serif. */
+[data-skin="gothic"] .vesper-console {
+  border-color: color-mix(in srgb, var(--vesper-accent) 40%, transparent);
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3px color-mix(in srgb, var(--vesper-accent) 30%, transparent);
+}
+[data-skin="gothic"] .vesper-console-prompt { font-family: var(--skin-font-display); }
+/* Its ANSI: blood reds, old gold, moss, bone whites. */
+[data-skin="gothic"] .vesper-console {
+  --vesper-ansi-1: #c21d3a; --vesper-ansi-9: #e8405c; --vesper-ansi-2: #7f9a5b; --vesper-ansi-10: #a4c27c;
+  --vesper-ansi-3: #c9a227; --vesper-ansi-11: #e6c35c; --vesper-ansi-5: #9b2d62; --vesper-ansi-13: #c9508a;
+  --vesper-ansi-7: #e8dcc8; --vesper-ansi-15: #fff6e6;
+}

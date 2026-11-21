@@ -1,0 +1,14 @@
+/* Pulse rings: an aura around the person's messages and rings of energy
+   spreading from the one being written (and from the composer on focus). */
+[data-skin=pulse-rings] :is([data-surface=message], [data-surface=composer]) { border-radius: 10px; transition: box-shadow .3s; }
+[data-skin=pulse-rings] [data-surface=message][data-role=user] {
+  border-color: color-mix(in srgb, var(--vesper-accent) 35%, transparent);
+  box-shadow: 0 0 16px -6px color-mix(in srgb, var(--vesper-accent) 55%, transparent);
+}
+[data-skin=pulse-rings] [data-surface=message][data-live] { animation: vesper-skin-pulse 1.6s ease-out infinite; }
+[data-skin=pulse-rings] [data-surface=composer]:focus-within { animation: vesper-skin-pulse 1.6s ease-out 1; }
+[data-skin=pulse-rings] [data-surface=message] [data-part=role] { color: color-mix(in srgb, var(--vesper-accent) 65%, var(--vesper-text-muted)); }
+@keyframes vesper-skin-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vesper-accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}

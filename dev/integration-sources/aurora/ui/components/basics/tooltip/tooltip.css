@@ -1,0 +1,37 @@
+.au-tooltip-root {
+  position: relative;
+  display: inline-block;
+}
+
+.au-tooltip-trigger {
+  display: inline-flex;
+  outline: none;
+}
+
+.au-tooltip-content {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 5px 9px;
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-text);
+  color: var(--aurora-bg);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: au-tooltip-fade-in 0.12s var(--aurora-ease);
+}
+
+@keyframes au-tooltip-fade-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(2px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.au-tooltip-top {
+  bottom: calc(100% + 6px);
+}
+
+.au-tooltip-bottom {
+  top: calc(100% + 6px);
+}

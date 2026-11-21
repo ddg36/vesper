@@ -1,0 +1,103 @@
+/* Vesper UI — entry point */
+
+@import './tokens.css';
+
+/* Basics components */
+@import '../components/basics/accordion/accordion.css';
+@import '../components/basics/alert/alert.css';
+@import '../components/basics/alert-dialog/alert-dialog.css';
+@import '../components/basics/aspect-ratio/aspect-ratio.css';
+@import '../components/basics/avatar/avatar.css';
+@import '../components/basics/badge/badge.css';
+@import '../components/basics/breadcrumb/breadcrumb.css';
+@import '../components/basics/button/button.css';
+@import '../components/basics/button-group/button-group.css';
+@import '../components/basics/calendar/calendar.css';
+@import '../components/basics/card/card.css';
+@import '../components/basics/carousel/carousel.css';
+@import '../components/basics/chart/chart.css';
+@import '../components/basics/checkbox/checkbox.css';
+@import '../components/basics/collapsible/collapsible.css';
+@import '../components/basics/combobox/combobox.css';
+@import '../components/basics/command/command.css';
+@import '../components/basics/context-menu/context-menu.css';
+@import '../components/basics/data-table/data-table.css';
+@import '../components/basics/date-picker/date-picker.css';
+@import '../components/basics/dialog/dialog.css';
+@import '../components/basics/drawer/drawer.css';
+@import '../components/basics/dropdown-menu/dropdown-menu.css';
+@import '../components/basics/empty/empty.css';
+@import '../components/basics/field/field.css';
+@import '../components/basics/flyout-menu/flyout-menu.css';
+@import '../components/basics/hover-card/hover-card.css';
+@import '../components/basics/input/input.css';
+@import '../components/basics/input-group/input-group.css';
+@import '../components/basics/input-otp/input-otp.css';
+@import '../components/basics/item/item.css';
+@import '../components/basics/kbd/kbd.css';
+@import '../components/basics/label/label.css';
+@import '../components/basics/menubar/menubar.css';
+@import '../components/basics/native-select/native-select.css';
+@import '../components/basics/navigation-menu/navigation-menu.css';
+@import '../components/basics/pagination/pagination.css';
+@import '../components/basics/piano-roll/piano-roll.css';
+@import '../components/basics/popover/popover.css';
+@import '../components/basics/progress/progress.css';
+@import '../components/basics/radio-group/radio-group.css';
+@import '../components/basics/resizable/resizable.css';
+@import '../components/basics/scroll-area/scroll-area.css';
+@import '../components/basics/select/select.css';
+@import '../components/basics/separator/separator.css';
+@import '../components/basics/sheet/sheet.css';
+@import '../components/basics/sidebar/sidebar.css';
+@import '../components/basics/skeleton/skeleton.css';
+@import '../components/basics/slider/slider.css';
+@import '../components/basics/sonner/sonner.css';
+@import '../components/basics/spinner/spinner.css';
+@import '../components/basics/switch/switch.css';
+@import '../components/basics/table/table.css';
+@import '../components/basics/tabs/tabs.css';
+@import '../components/basics/textarea/textarea.css';
+@import '../components/basics/toggle/toggle.css';
+@import '../components/basics/toggle-group/toggle-group.css';
+@import '../components/basics/tooltip/tooltip.css';
+@import '../components/basics/typography/typography.css';
+@import '../components/basics/waveform/waveform.css';
+
+/* Global reset */
+*, *::before, *::after { box-sizing: border-box; }
+
+::selection {
+  color: var(--vesper-text);
+  background: color-mix(in srgb, var(--vesper-accent) 32%, transparent);
+}
+
+body {
+  font-size: var(--vesper-font-md);
+  line-height: var(--vesper-leading);
+  background: var(--vesper-bg);
+}
+
+/* Fields */
+input, select, textarea {
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-field);
+  color: var(--vesper-text);
+  font-size: var(--vesper-font-sm);
+}
+input::placeholder, textarea::placeholder { color: var(--vesper-text-dim); opacity: .72; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--vesper-accent);
+  background: var(--vesper-surface-1);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

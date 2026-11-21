@@ -1,0 +1,35 @@
+.au-data-table-checkbox-cell {
+  width: 36px;
+}
+
+.au-data-table-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.au-data-table-sort-icon-idle {
+  opacity: 0.35;
+}
+
+.au-data-table-sort-icon-asc {
+  color: var(--aurora-accent);
+}
+
+.au-data-table-sort-icon-desc {
+  color: var(--aurora-accent);
+  transform: rotate(180deg);
+}
+
+.au-data-table-summary {
+  margin: 0;
+  font-size: 12px;
+  color: var(--aurora-text-dim);
+}

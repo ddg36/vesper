@@ -1,0 +1,1023 @@
+/* ai-chat / chat sub-feature. Global font inheritance - uses basics/fonts/fonts.css, never owns fonts */
+.vesper-ai-chat { height: 100%; min-width: 0; }
+.vesper-ai-chat-root, .vesper-ai-chat-body { min-width: 0; min-height: 0; }
+.vesper-ai-chat-body > .vesper-chat-deck { flex: 1 1 0; min-width: 0; }
+.vesper-chat { min-width: 0; min-height: 0; width: 100%; container: vesper-chat / inline-size; }
+.vesper-chat-deck-slot { flex: 1 1 0; }
+
+.vesper-chat-header { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-header select { flex: 1; max-width: 420px; }
+/* One toolbar for all chat widths. Icon groups replace duplicated
+   desktop/mobile rows while keeping every command discoverable by tooltip. */
+.vesper-chat-toolbar {
+  display: flex; flex: 0 0 auto; width: 100%; min-width: 0;
+  min-height: 36px; padding: 3px 8px;
+  border-bottom: 1px solid var(--vesper-border);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; white-space: nowrap;
+}
+.vesper-chat-toolbar-group {
+  display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px;
+  padding-right: 8px; margin-right: 4px;
+  border-right: 1px solid var(--vesper-border);
+}
+.vesper-chat-toolbar-group:last-child { padding-right: 0; margin-right: 0; border-right: 0; }
+.vesper-chat-toolbar .vesper-button {
+  flex: 0 0 auto; width: 30px; min-width: 30px; height: 28px; padding: 0;
+}
+/* Keep messages close to the edges without sacrificing readability. */
+.vesper-chat-transcript { padding: 8px; }
+.vesper-chat-transcript { position: relative; }
+
+/* CHAT TEXT - inherits globally from Vesper font system */
+.vesper-chat-text {
+ white-space: pre-wrap;
+ overflow-wrap: anywhere;
+ font: var(--vesper-type-body);
+ color: var(--vesper-text-dynamic);
+ font-weight: var(--vesper-weight-dynamic);
+ line-height: inherit;
+}
+/* FIX: cursiva se nota ahora - dim + italic, bold con vesper */
+.vesper-chat-text :where(em, i) {
+ font-style: italic;
+ font-weight: 400;
+ color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim));
+}
+.vesper-chat-text :where(strong, b) {
+ font-weight: var(--vesper-weight-dynamic-bold, 700);
+ color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+.vesper-chat-text :where(em strong, strong em, i strong, strong i, b em, em b) {
+ font-weight: 700;
+ font-style: italic;
+ color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+/* mismo fix para Markdown dentro del chat transcript */
+.vesper-md :where(em, i) {
+ font-style: italic !important;
+ color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim)) !important;
+}
+.vesper-md :where(strong, b) {
+ color: var(--vesper-text-dynamic-bold, var(--vesper-accent)) !important;
+}
+.vesper-chat-text.is-folded { max-height: 11em; overflow: hidden;
+ mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5em), transparent); }
+.vesper-chat-to-bottom { position: sticky; bottom: var(--vesper-space-2); align-self: center; }
+
+/* Delivery and thinking states belong in the author header, not a second
+   row below message text. Long errors truncate without stretching bubbles. */
+.vesper-chat-pending-message { opacity: .9; }
+.vesper-chat-pending-message .vesper-message-header { flex-wrap: nowrap; }
+.vesper-chat-header-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  color: var(--vesper-text-dim); font-size: inherit;
+}
+.vesper-chat-header-status > .vesper-spinner { flex-shrink: 0; }
+.vesper-chat-header-status-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-chat-header-status.is-failed { color: var(--vesper-error); }
+.vesper-chat-pending-message .vesper-message-header > .vesper-button { flex: none; }
+.vesper-chat-alert { margin: 0 var(--vesper-space-4); }
+/* Keep only a hairline outside the rounded composer: the editor itself
+   already supplies its border, surface and internal control spacing. */
+.vesper-chat-composer { padding: 0 1px 1px; border-top: 0; min-width: 0; }
+
+.vesper-composer-slash { font-family: var(--vesper-font-mono); font-weight: 600; }
+.vesper-composer-idle { color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); padding: 0 var(--vesper-space-1); }
+/* The chat's clock (PulseClock): a ring that empties until the chat goes cold. */
+.vesper-pulse { cursor: default; }
+.vesper-pulse-ring { transform: rotate(-90deg); flex: none; }
+.vesper-pulse-track { fill: none; stroke: var(--vesper-border); stroke-width: 2; }
+.vesper-pulse-fill { fill: none; stroke: var(--vesper-accent); stroke-width: 2; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.vesper-pulse.is-low.vesper-pulse-fill,.vesper-pulse.is-stale.vesper-pulse-fill { stroke: var(--vesper-warning); }
+.vesper-pulse-trail { height: 20px; align-items: flex-end; gap: 2px; }
+.vesper-pulse-trail-bar { width: 4px; border-radius: 1px; background: var(--vesper-accent); }
+.vesper-pulse-trail-bar.is-broken { background: var(--vesper-warning); }
+.vesper-pulse.is-stale,.vesper-pulse-stale { color: var(--vesper-warning); }
+.vesper-pulse.is-down.vesper-pulse-fill { stroke: var(--vesper-error); }
+.vesper-pulse.is-down,.vesper-pulse-down,.vesper-canvas-mark-errors { color: var(--vesper-error); }
+.vesper-pulse-card { top: auto; bottom: calc(100% + 8px); width: min(300px, 90vw); font-size: var(--vesper-font-sm); }
+.vesper-composer-model { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-composer-budget { padding: 2px 8px; font-size: 12px; color: var(--vesper-text-muted); justify-content: space-between; }
+.vesper-composer-budget.vesper-input { width: 80px; }
+.vesper-composer-dim { color: var(--vesper-text-dim); margin-left: 6px; }
+.vesper-composer-menu { min-width: 240px; max-height: 60vh; overflow-y: auto; }
+.vesper-composer-modes { width: min(340px, 92vw); gap: var(--vesper-space-1); }
+.vesper-composer-effort { padding: var(--vesper-space-2); }
+.vesper-composer-reasoning { white-space: nowrap; }
+.vesper-composer-reasoning-menu { width: min(350px, 92vw); padding: var(--vesper-space-3); }
+
+.vesper-providers { width: min(940px, 96vw); max-width: 940px; max-height: 90vh; overflow-y: auto; }
+.vesper-providers-content { min-width: 0; }
+.vesper-providers-configured { padding: var(--vesper-space-3); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-providers-configured .vesper-button { max-width: 100%; flex-wrap: wrap; }
+.vesper-providers-alphabet { max-width: 100%; min-width: 0; }
+.vesper-providers-alphabet .vesper-providers-options { flex-wrap: nowrap; }
+.vesper-providers-browser { min-height: 320px; min-width: 0; }
+.vesper-providers-sidebar { width: 190px; flex-shrink: 0; }
+.vesper-providers-options { display: flex; flex-wrap: wrap; }
+.vesper-providers-results { min-width: 0; max-height: 53vh; }
+.vesper-providers-result { min-width: 0; }
+.vesper-providers-detail { padding: var(--vesper-space-2) var(--vesper-space-3); }
+.vesper-providers-empty { padding: var(--vesper-space-4); }
+.vesper-providers-custom { min-height: 260px; }
+@media (max-width: 670px) {
+  .vesper-providers-browser { flex-direction: column; }
+  .vesper-providers-sidebar { width: 100%; }
+  .vesper-providers-results { width: 100%; max-height: 38vh; }
+}
+.vesper-chat-note-picker { max-height: 40vh; }
+.vesper-chat-note-new { margin-top: var(--vesper-space-2); }
+.vesper-slash-menu { max-height: 260px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-surface); margin: 0 var(--vesper-space-3); }
+.vesper-chat-panel { width: min(720px, 92vw); }
+.vesper-chat-panel-body { max-height: 65vh; overflow-y: auto; }
+
+/* Pi instructions: a file picker and a proper editor, without compressing the
+   textarea when a status appears. Scoped to this dialog only. */
+.vesper-dialog-content.vesper-instructions-dialog {
+ width: min(940px, calc(100vw - 32px));
+ max-width: min(940px, calc(100vw - 32px));
+ max-height: calc(100dvh - 32px);
+ padding: 22px;
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+ overflow: hidden;
+}
+.vesper-chat-panel-body.vesper-instructions-body {
+ height: min(510px, calc(100dvh - 145px));
+ max-height: none;
+ min-height: 0;
+ overflow: hidden;
+ gap: 12px;
+}
+.vesper-instructions-intro {
+ margin: 0;
+ color: var(--vesper-text-dim);
+ font-size: 12px;
+ line-height: 1.45;
+ flex: none;
+}
+.vesper-instructions-layout {
+ display: grid;
+ grid-template-columns: 250px minmax(0, 1fr);
+ gap: 18px;
+ flex: 1 1 auto;
+ min-height: 0;
+ min-width: 0;
+}
+.vesper-instructions-files {
+ display: flex;
+ flex-direction: column;
+ min-height: 0;
+ min-width: 0;
+ padding: 10px;
+ border: 1px solid var(--vesper-border);
+ border-radius: var(--vesper-radius-md);
+ background: var(--vesper-surface-2);
+}
+.vesper-instructions-list-heading {
+ flex: none;
+ padding: 3px 8px 10px;
+ font-size: 11px;
+ font-weight: 600;
+ letter-spacing: .035em;
+ color: var(--vesper-text-dim);
+}
+.vesper-instructions-list {
+ flex: 1;
+ min-height: 0;
+ overflow-y: auto;
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+}
+.vesper-instructions-file {
+ width: 100%;
+ min-width: 0;
+ appearance: none;
+ display: flex;
+ flex-direction: column;
+ text-align: left;
+ gap: 5px;
+ padding: 10px;
+ color: var(--vesper-text);
+ background: transparent;
+ border: 1px solid transparent;
+ border-left: 2px solid transparent;
+ border-radius: var(--vesper-radius-sm);
+ font: inherit;
+ cursor: pointer;
+ transition: background-color 120ms ease, border-color 120ms ease;
+}
+.vesper-instructions-file:hover:not(:disabled) { background: var(--vesper-surface-hover); }
+.vesper-instructions-file.is-active {
+ background: color-mix(in srgb, var(--vesper-accent) 9%, var(--vesper-surface-1));
+ border-color: color-mix(in srgb, var(--vesper-accent) 20%, transparent);
+ border-left-color: var(--vesper-accent);
+}
+.vesper-instructions-file:focus-visible {
+ outline: 2px solid var(--vesper-accent);
+ outline-offset: -2px;
+}
+.vesper-instructions-file:disabled { cursor: default; }
+.vesper-instructions-file-main {
+ display: flex;
+ align-items: center;
+ gap: 7px;
+ min-width: 0;
+ width: 100%;
+}
+.vesper-instructions-file-name {
+ min-width: 0;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ font-size: 12.5px;
+ font-weight: 550;
+}
+.vesper-instructions-file.is-active .vesper-instructions-file-name { color: var(--vesper-accent); }
+.vesper-instructions-new {
+ flex: none;
+ font-size: 10px;
+ font-weight: 500;
+ color: var(--vesper-text-dim);
+ border: 1px solid var(--vesper-border);
+ border-radius: 4px;
+ padding: 0 5px;
+ line-height: 17px;
+}
+.vesper-instructions-file-path {
+ display: block;
+ width: 100%;
+ min-width: 0;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ font: 11px/1.4 var(--vesper-font-mono);
+ color: var(--vesper-text-muted);
+}
+.vesper-instructions-editor {
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+ min-height: 0;
+ min-width: 0;
+}
+.vesper-instructions-editor-top {
+ display: flex;
+ align-items: start;
+ justify-content: space-between;
+ gap: 12px;
+ min-width: 0;
+}
+.vesper-instructions-heading { min-width: 0; }
+.vesper-instructions-heading h4 {
+ margin: 0 0 5px;
+ font-size: 15px;
+ font-weight: 600;
+}
+.vesper-instructions-path {
+ display: block;
+ max-width: 100%;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+ color: var(--vesper-text-dim);
+ font: 11px/1.4 var(--vesper-font-mono);
+}
+.vesper-instructions-state {
+ flex: none;
+ padding: 4px 7px;
+ border: 1px solid var(--vesper-border);
+ border-radius: var(--vesper-radius-sm);
+ color: var(--vesper-text-dim);
+ font-size: 10.5px;
+ white-space: nowrap;
+}
+.vesper-instructions-state.is-new { border-style: dashed; }
+.vesper-instructions-editor .vesper-instructions-textarea {
+ flex: 1 1 auto;
+ box-sizing: border-box;
+ width: 100%;
+ min-height: 190px;
+ padding: 12px 14px;
+ border-radius: var(--vesper-radius-md);
+ font: 13px/1.55 var(--vesper-font-mono);
+ resize: vertical;
+}
+.vesper-instructions-editor-footnote {
+ flex: none;
+ margin: -5px 0 0;
+ color: var(--vesper-text-dim);
+ font-size: 11px;
+}
+.vesper-instructions-actions {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ min-width: 0;
+ padding-top: 10px;
+ border-top: 1px solid var(--vesper-border);
+}
+.vesper-instructions-actions > .vesper-button { flex: none; }
+.vesper-instructions-feedback {
+ flex: 1 1 auto;
+ min-width: 0;
+ color: var(--vesper-text-dim);
+ font-size: 12px;
+ line-height: 1.35;
+}
+.vesper-instructions-confirmation {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ color: var(--vesper-success);
+}
+.vesper-instructions-confirmation svg { flex: none; }
+.vesper-instructions-error {
+ display: flex;
+ gap: 7px;
+ align-items: flex-start;
+ color: var(--vesper-error);
+ font-size: 12px;
+ overflow-wrap: anywhere;
+}
+.vesper-instructions-error svg { flex: none; }
+.vesper-instructions-placeholder {
+ display: grid;
+ place-items: center;
+ flex: 1 1 auto;
+ min-height: 180px;
+ color: var(--vesper-text-dim);
+ font-size: 13px;
+ text-align: center;
+}
+@media (max-width: 700px) {
+ .vesper-dialog-content.vesper-instructions-dialog {
+  width: min(100%, calc(100vw - 24px));
+  max-width: min(100%, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+ }
+ .vesper-chat-panel-body.vesper-instructions-body {
+  height: auto;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+ }
+ .vesper-instructions-layout { display: flex; flex-direction: column; overflow: visible; gap: 12px; }
+ .vesper-instructions-files { flex: none; max-height: 188px; }
+ .vesper-instructions-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-y: auto; }
+ .vesper-instructions-file { padding: 8px; }
+ .vesper-instructions-editor { flex: none; }
+ .vesper-instructions-editor .vesper-instructions-textarea {
+  flex: none;
+  height: min(240px, 35dvh);
+  min-height: 175px;
+ }
+}
+@media (max-width: 420px) {
+ .vesper-instructions-list { grid-template-columns: minmax(0, 1fr); }
+ .vesper-instructions-files { max-height: 160px; }
+ .vesper-instructions-editor-top { flex-wrap: wrap; gap: 8px; }
+}
+
+
+.vesper-tree-indent { flex: 0 0 auto; }
+.vesper-chat-panel.is-leaf { outline: 1px solid var(--vesper-accent); }
+.vesper-chat-mermaid { overflow-x: auto; padding: var(--vesper-space-2) 0; }
+.vesper-chat-mermaid svg { max-width: 100%; height: auto; }
+.vesper-folder-browser { width: min(560px, 92vw); }
+.vesper-folder-list { max-height: 50vh; }
+.vesper-pi-sessions-path { overflow-wrap: anywhere; font-family: var(--vesper-font-mono); }
+
+/* Canvas: a code block beside the conversation. */
+.vesper-chat-split { flex: 1; min-height: 0; }
+.vesper-chat-split > * { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The chat composer belongs below the transcript, not below the whole dock.
+   Canvas and other workspace panels now use the full column height. */
+.vesper-chat-conversation { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; }
+.vesper-chat-conversation > .vesper-chat-transcript,
+.vesper-chat-conversation > .vesper-vn { flex: 1 1 0; min-height: 0; }
+.vesper-chat-conversation > .vesper-chat-composer { flex: 0 0 auto; }
+
+
+/* Image conversations: references have their own resizable desktop column,
+   never reduce the transcript's vertical reading space. */
+.vesper-chat-visual-split {
+  flex: 1 1 0; min-width: 0; min-height: 0;
+  border-radius: 10px 10px 22px 22px;
+}
+.vesper-chat-visual-split > .vesper-resizable-panel {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+}
+.vesper-chat-visual-sidebar {
+  flex: 1 1 0; min-width: 0; min-height: 0; height: 100%;
+}
+.vesper-chat-visual-sidebar > .vesper-visual-references {
+  flex: 1 1 0; min-height: 0; max-height: none; width: 100%;
+  border-radius: 0; border: 0; border-left: 1px solid var(--vesper-border);
+}
+.vesper-chat-visual-sidebar .vesper-visual-toolbar { flex-wrap: wrap; }
+.vesper-chat-visual-sidebar .vesper-visual-hint { display: none; }
+.vesper-chat-visual-sidebar .vesper-visual-item { grid-template-columns: minmax(0, 1fr); }
+.vesper-chat-visual-sidebar .vesper-visual-compare img { height: 124px; }
+/* Small screens and the existing Canvas dock retain access through a compact
+   trigger; the full controls live in a portaled popover, not in the composer. */
+.vesper-chat-visual-compact { min-width: 0; min-height: 30px; }
+.vesper-chat-visual-popover {
+  width: min(430px, calc(100vw - 24px)); max-height: min(68vh, 550px);
+  overflow-y: auto; padding: 0;
+}
+.vesper-chat-visual-popover > .vesper-visual-references {
+  max-height: none; min-height: 0; border: 0;
+}
+.vesper-chat-visual-popover .vesper-visual-toolbar { flex-wrap: wrap; }
+
+/* Chat workspace docking: basics own visual primitives, module owns layout. */
+.vesper-chat-workspace-launcher { flex: none; }
+.vesper-chat-workspace-panel { min-width: 0; min-height: 0; height: 100%; }
+.vesper-chat-workspace-toolbar { flex: none; min-width: 0; padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-workspace-toolbar .vesper-tabs { min-width: 0; }
+.vesper-chat-workspace-toolbar .vesper-tabs-list { flex-wrap: wrap; }
+.vesper-chat-workspace-body { min-height: 0; min-width: 0; }
+.vesper-chat-workspace-content { min-height: 0; min-width: 0; }
+.vesper-chat-workspace-content[hidden] { display: none; }
+.vesper-chat-workspace-scroll { min-width: 0; min-height: 0; padding: var(--vesper-space-2); }
+.vesper-chat-workspace-file { min-width: 0; overflow-wrap: anywhere; }
+.vesper-chat-workspace-body > .vesper-terminal { min-height: 0; min-width: 0; }
+
+/* Images: thumbnails in messages and attachments; the lightbox shows them big. */
+/* Promoted generation results are real assistant message content, beneath its text. */
+.vesper-chat-generated-images { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--vesper-space-2); min-width: 0; }
+/* The shared Image primitive defaults to a tiny 120 × 80 card. Generated
+   art is full message content, so give it a readable portrait/landscape-safe
+   viewport and preserve its real aspect ratio with object-fit: contain. */
+.vesper-chat-generated-images .vesper-image.is-default.vesper-chat-image {
+  flex: 0 1 360px;
+  width: min(100%, 360px);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+  max-height: min(65vh, 480px);
+}
+.vesper-chat-generated-images .vesper-chat-image .vesper-image-src { object-fit: contain; }
+.vesper-chat-image { max-width: min(100%, 360px); max-height: 280px; border-radius: var(--vesper-radius-md); border: 1px solid var(--vesper-border); cursor: zoom-in; object-fit: contain; align-self: flex-start; }
+[data-role=user] >.vesper-chat-image { align-self: flex-end; }
+.vesper-chat-attachment-thumb { width: 20px; height: 20px; object-fit: cover; border-radius: var(--vesper-radius-xs); cursor: zoom-in; vertical-align: middle; }
+
+/* Composer: queued messages, preview, the big editor. */
+.vesper-chat-queue { padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-chat-queue-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vesper-text-muted); font-size: var(--vesper-font-sm); }
+.vesper-chat-preview { max-height: 40vh; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); }
+.vesper-draft-editor { width: min(960px, 94vw); }
+.vesper-chat-activity { font-size: var(--vesper-font-xs); }
+.vesper-chat-activity-item { flex: 0 0 auto; font-family: var(--vesper-font-mono); gap: 4px; }
+.vesper-chat-activity-item.is-done { color: var(--vesper-success); }
+.vesper-chat-activity-item.is-error { color: var(--vesper-error); }
+.vesper-chat-activity-detail { width: min(520px, 92vw); }
+
+/* One compact activity dock replaces the two full tool rows above the
+   composer and the duplicate animated Pi status chip. The PulseClock ring
+   remains separate: it describes cache/connection health, not tool timings. */
+.vesper-composer-secondary .vesper-button.vesper-activity-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  width: auto;
+  max-width: min(256px, calc(100vw - 32px));
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill);
+  background: var(--vesper-surface-1);
+  color: var(--vesper-text-muted);
+}
+.vesper-composer-secondary .vesper-button.vesper-activity-dock:hover {
+  color: var(--vesper-text);
+  border-color: var(--vesper-border-strong);
+}
+.vesper-composer-secondary .vesper-button.vesper-activity-dock.is-running {
+  border-color: color-mix(in srgb, var(--vesper-warning) 45%, var(--vesper-border));
+}
+.vesper-activity-clock { display: inline-flex; gap: 4px; align-items: center; min-width: 0; white-space: nowrap; }
+.vesper-activity-clock > .vesper-icon, .vesper-activity-clock > .vesper-spinner { flex: none; }
+.vesper-activity-timing { font: var(--vesper-type-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vesper-activity-separator { flex: none; width: 1px; height: 13px; background: var(--vesper-border-strong); }
+.vesper-activity-clock.is-tool { color: var(--vesper-text-muted); }
+.vesper-activity-dock.is-running .vesper-activity-clock.is-tool { color: var(--vesper-warning); }
+/* Tool identity is now conveyed by its reusable SVG in the compact row;
+   names remain available in tooltips, accessibility labels and the log. */
+.vesper-activity-dock .vesper-activity-tool-name { display: none; }
+.vesper-activity-tool-icon { flex: none; opacity: .95; }
+.vesper-activity-history-row .vesper-activity-tool-icon { color: var(--vesper-text-muted); }
+.vesper-activity-tool-name { min-width: 0; max-width: 58px; overflow: hidden; text-overflow: ellipsis; font: var(--vesper-type-xs); }
+.vesper-activity-more { font: var(--vesper-type-xs); color: var(--vesper-text-dim); }
+.vesper-activity-popover {
+  width: min(440px, calc(100vw - 22px));
+  max-height: min(72vh, 620px);
+  overflow: auto;
+  padding: 10px;
+  font-size: var(--vesper-font-sm);
+}
+.vesper-activity-popover-title { min-width: 0; }
+.vesper-activity-popover-times { display: flex; flex-wrap: wrap; gap: 10px; color: var(--vesper-text-muted); font-size: var(--vesper-font-xs); }
+.vesper-activity-popover-times > span { display: inline-flex; align-items: center; gap: 5px; }
+.vesper-activity-popover-times strong { color: var(--vesper-text); font-variant-numeric: tabular-nums; }
+.vesper-activity-run-list { display: flex; flex-direction: column; gap: 1px; max-height: 250px; overflow-y: auto; min-height: 0; }
+.vesper-activity-run-list > [role="listitem"] { min-width: 0; }
+.vesper-activity-history-row.vesper-button {
+  width: 100%; height: 30px; min-height: 30px;
+  display: flex; align-items: center; gap: 8px;
+  justify-content: flex-start; padding: 0 7px;
+  border-radius: var(--vesper-radius-sm);
+  font-family: var(--vesper-font-mono);
+  font-size: var(--vesper-font-xs);
+}
+.vesper-activity-history-row.is-running { color: var(--vesper-warning); }
+.vesper-activity-history-row.is-error { color: var(--vesper-error); }
+.vesper-activity-history-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.vesper-activity-history-duration { flex: none; font-variant-numeric: tabular-nums; }
+.vesper-activity-detail { min-height: 0; max-height: 240px; overflow: auto; border-top: 1px solid var(--vesper-border); padding-top: 8px; }
+.vesper-activity-empty, .vesper-activity-footnote { color: var(--vesper-text-dim); font-size: var(--vesper-font-xs); padding: 6px; }
+@container vesper-chat (max-width: 420px) {
+  .vesper-activity-tool-name { max-width: 35px; }
+  .vesper-composer-secondary .vesper-button.vesper-activity-dock { gap: 4px; padding-inline: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-activity-dock.is-running { animation: none; }
+}
+
+/* Session deck: several chats mounted, one tab each. */
+.vesper-chat-deck,.vesper-chat-deck-slot { min-height: 0; min-width: 0; }
+.vesper-chat-deck[hidden],.vesper-chat-deck-slot[hidden] { display: none; }
+.vesper-chat-deck-tabs { padding: var(--vesper-space-1) var(--vesper-space-2) 0; border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-deck-tab { flex: 0 0 auto; max-width: 220px; border-bottom: 2px solid transparent; }
+.vesper-chat-deck-tab > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vesper-chat-deck-tab.is-active { border-bottom-color: var(--vesper-accent); }
+.vesper-chat-deck-slots { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.vesper-chat-deck-slots.is-grid {
+ display: grid; gap: 1px; background: var(--vesper-divider);
+ grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); grid-auto-rows: minmax(0, 1fr);
+}
+.vesper-chat-deck-slots.is-grid >.vesper-chat-deck-slot { background: var(--vesper-bg); outline-offset: -1px; }
+.vesper-chat-deck-slots.is-grid >.vesper-chat-deck-slot.is-active { outline: 1px solid var(--vesper-accent); }
+
+.vesper-tool-image { display: block; max-width: min(100%, 420px); margin-top: var(--vesper-space-2); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-tool-image-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  max-width: min(100%, 420px);
+}
+
+.vesper-tool-image-button:hover .vesper-tool-image,
+.vesper-tool-image-button:focus-visible .vesper-tool-image {
+  border-color: var(--vesper-accent);
+}
+
+.vesper-canvas-mark-line { align-self: center; color: var(--vesper-text-dim); font-size: var(--vesper-font-sm); padding: var(--vesper-space-1) var(--vesper-space-2); border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-pill); }
+.vesper-select-bar {
+ position: fixed; z-index: var(--vesper-layer-popup); transform: translate(-50%, -100%); display: flex; align-items: center; gap: 2px; padding: 3px;
+ background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); box-shadow: var(--vesper-shadow-md);
+}
+.vesper-select-bar.is-below { transform: translate(-50%, 0); }
+.vesper-mission { flex: none; max-height: 42vh; overflow-y: auto; padding: var(--vesper-space-2) var(--vesper-space-3); border-bottom: 1px solid var(--vesper-border); }
+.vesper-mission-progress { width: 120px; }
+.vesper-mission-step { padding: 2px 0 2px var(--vesper-space-2); border-left: 2px solid var(--vesper-border); }
+.vesper-mission-step.is-doing { border-left-color: var(--vesper-accent); }
+.vesper-mission-step.is-done { border-left-color: var(--vesper-success); }
+.vesper-mission-step.is-blocked { border-left-color: var(--vesper-error); }
+.vesper-mission-status { min-width: 7em; }
+.vesper-avatar-slot { padding: 4px 0; border-bottom: 1px solid var(--vesper-divider); }
+.vesper-avatar-slot >.vesper-stack { flex: 1 1 8em; min-width: 8em; }
+.vesper-avatar-slot input[type=file] { flex: 0 1 13em; min-width: 0; max-width: 13em; }
+
+.vesper-dialog-content.vesper-image-editor { max-width: min(1280px, 96vw); height: 88vh; display: flex; flex-direction: column; }
+.vesper-image-editor-board { min-height: 0; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; }
+.vesper-chat-attachment-draw { margin-left: -4px; }
+.vesper-chat-attachment-cost { font-size: 11px; color: var(--vesper-text-dim); }
+.vesper-dialog-content.vesper-restore-dialog { max-width: min(860px, 94vw); }
+
+.vesper-split-diff { max-height: 48vh; overflow: auto; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md);
+ background: #050505; font-family: var(--vesper-font-mono); font-size: 12px; }
+.vesper-split-file { padding: 6px 10px; color: var(--vesper-text); background: rgba(255, 255, 255,.06); position: sticky; top: 0; z-index: 1; }
+.vesper-split-head { padding: 4px 10px; color: var(--vesper-text-dim); border-top: 1px solid var(--vesper-border); }
+.vesper-split-hunk.is-picked { box-shadow: inset 3px 0 0 var(--vesper-accent); }
+.vesper-split-row { display: grid; grid-template-columns: 1fr 1fr; }
+.vesper-split-row code { padding: 1px 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9ccd3; min-height: 1.4em; }
+.vesper-split-row code + code { border-left: 1px solid var(--vesper-border); }
+.vesper-split-row.is-same code { color: #7f848e; }
+.vesper-split-row code.is-gone { color: #ff8a93; background: rgba(224, 108, 117,.12); }
+.vesper-split-row code.is-back { color: #b5e890; background: rgba(152, 195, 121,.12); }
+
+.vesper-time-dots { }
+.vesper-time-dot { flex: none; box-sizing: border-box; width: 12px; height: 12px; min-width: 0; min-height: 0; line-height: 0; padding: 0; border: 0;
+ border-radius: 50%; cursor: pointer; background: var(--vesper-accent); opacity:.55; appearance: none; }
+.vesper-time-dot.is-tool { background: #61afef; width: 8px; height: 8px; }
+.vesper-time-dot.is-restore { background: var(--vesper-text-dim); width: 8px; height: 8px; opacity:.35; }
+.vesper-time-dot.is-here { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--vesper-accent) 35%, transparent); }
+.vesper-time-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.vesper-tank { font-size: 11px; color: var(--vesper-text-dim); }
+.vesper-tank-bar { height: 6px; border-radius: 3px; overflow: hidden; background: var(--vesper-surface-2); }
+.vesper-tank-now { background: color-mix(in srgb, var(--vesper-accent) 70%, transparent); }
+.vesper-tank-adding { background: repeating-linear-gradient(45deg, var(--vesper-accent) 0 4px, transparent 4px 7px); }
+.vesper-tank.is-tight.vesper-tank-now { background: #e5a524; }
+.vesper-tank.is-tight.vesper-tank-adding { background: repeating-linear-gradient(45deg, #e5a524 0 4px, transparent 4px 7px); }
+.vesper-tank.is-over.vesper-tank-now,.vesper-tank.is-over.vesper-tank-adding { background: var(--vesper-error); }
+.vesper-tank.is-over.vesper-tank-label { color: var(--vesper-error); }
+
+.vesper-review { padding: 8px 12px; border: 1px solid color-mix(in srgb, #e5a524 45%, var(--vesper-border)); border-radius: var(--vesper-radius-md);
+ background: color-mix(in srgb, #e5a524 6%, transparent); max-height: 30vh; overflow: auto; }
+.vesper-review.is-ok { border-color: color-mix(in srgb, var(--vesper-success) 45%, var(--vesper-border)); background: color-mix(in srgb, var(--vesper-success) 6%, transparent); }
+/* An optional background review failure should not take a full message row.
+   It does not mean Pi's tool or code change failed. */
+.vesper-review.is-error { padding: 4px 8px; background: color-mix(in srgb, var(--vesper-warning) 4%, transparent); }
+.vesper-review.is-error > .vesper-row { flex-wrap: wrap; row-gap: 2px; }
+.vesper-review-ok { color: var(--vesper-success); font-weight: 600; }
+.vesper-review-auto { font-size: 12px; color: var(--vesper-text-dim); }
+
+.vesper-ghost { margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--vesper-border); }
+.vesper-ghost.is-pass { border-left-color: color-mix(in srgb, #3fb950 70%, transparent); }
+.vesper-ghost.is-fail { border-left-color: color-mix(in srgb, #f85149 70%, transparent); }
+.vesper-ghost >.vesper-button { align-self: flex-start; }
+
+.vesper-duel-dialog { width: min(560px, calc(100vw - 32px)); }
+.vesper-duel-dialog.is-compare { width: min(1400px, calc(100vw - 32px)); }
+.vesper-duel-models { max-height: 260px; overflow: auto; }
+.vesper-duel-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; max-height: 70vh; overflow: auto; }
+.vesper-duel-column { min-width: 0; padding: 8px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); }
+.vesper-duel-column.is-here { border-color: var(--vesper-accent, var(--vesper-border)); }
+.vesper-duel-column.vesper-md-code { max-height: 55vh; overflow: auto; }
+
+.vesper-loop { padding: 4px 10px; font-size: 12px; color: var(--vesper-text-muted); }
+.vesper-loop.is-done { color: var(--vesper-success); }
+.vesper-loop-bars { height: 16px; }
+.vesper-loop-bars > span { width: 5px; border-radius: 1px; background: currentColor; opacity:.75; }
+
+.vesper-pi-status { font-size: var(--vesper-font-xs); color: var(--vesper-text-muted); padding: 2px 6px; border-radius: var(--vesper-radius-pill); background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); }
+.vesper-pi-status.is-thinking { border-color: color-mix(in srgb, var(--vesper-accent) 50%, transparent); color: var(--vesper-accent); }
+.vesper-pi-status.is-running,.vesper-pi-status.is-compiling { border-color: #e5a524; color: #e5a524; animation: vesper-pulse-border 1.2s infinite alternate; }
+.vesper-pi-status.is-waiting_input { border-color: var(--vesper-warning); color: var(--vesper-warning); }
+.vesper-pi-status.is-error { border-color: var(--vesper-error); color: var(--vesper-error); }
+.vesper-pi-status-elapsed { font-variant-numeric: tabular-nums; }
+
+.vesper-active-tools,.vesper-active-tools-bar { padding: 4px 0; gap: 6px; }
+.vesper-active-tools-elapsed { font-size: 11px; color: var(--vesper-text-dim); font-variant-numeric: tabular-nums; }
+.vesper-active-tools-elapsed.is-running { color: #e5a524; }
+.vesper-active-tools-item { animation: vesper-slide-in.2s ease; }
+.vesper-active-tools-item.is-running { border-color: #e5a524!important; color: #e5a524; animation: vesper-running-pulse 1s infinite alternate, vesper-slide-in.2s ease; }
+.vesper-active-tools-item.is-thinking { border-style: dashed; }
+
+.vesper-md-caret { display: inline-block; width: 2px; height: 1.15em; background: var(--vesper-accent); margin-left: 1px; vertical-align: text-bottom; animation: vesper-caret-blink 0.9s steps(1) infinite; }
+.vesper-md-caret.is-thinking { background: var(--vesper-text-dim); width: 8px; border-radius: 2px; animation: vesper-caret-blink 0.6s steps(1) infinite, vesper-thinking-dot 1.2s infinite; }
+.vesper-thinking-content { position: relative; }
+.vesper-thinking-content.is-streaming::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--vesper-accent), transparent); animation: vesper-thinking-bar 1.2s linear infinite; }
+
+.vesper-chat-activity-item.is-running { background: color-mix(in srgb, #e5a524 12%, transparent); border: 1px solid color-mix(in srgb, #e5a524 30%, transparent); animation: vesper-running-pulse 1s infinite alternate; }
+.vesper-collapsible-line.is-running { border-left: 2px solid #e5a524; animation: vesper-pulse-border 1s infinite alternate; }
+.vesper-collapsible-line.is-running.vesper-collapsible-trigger { color: #e5a524; }
+
+.vesper-turn-timer { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--vesper-text-dim); padding: 2px 6px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-pill); }
+
+@keyframes vesper-caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes vesper-pulse-border { from { border-color: color-mix(in srgb, #e5a524 20%, var(--vesper-border)); } to { border-color: #e5a524; } }
+@keyframes vesper-running-pulse { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes vesper-slide-in { from { transform: translateY(4px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes vesper-thinking-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes vesper-thinking-dot { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* Full-width view keeps all labels; icon-only is opt-in for narrow chat
+   containers, never a global change to basic buttons/popovers. */
+.vesper-compact-only-icon { display: none; }
+.vesper-composer-extra { max-width: 560px; }
+.vesper-workspace-picker { max-height: 50vh; overflow-y: auto; }
+
+.vesper-chat-draft-with-images { margin: 4px 0; }
+.vesper-chat-draft-with-images.vesper-code-editor { background: transparent; }
+.vesper-chat-attachments-inline { max-width: 100%; }
+.vesper-chat-attachment-inline { transition: all 0.15s ease; }
+.vesper-chat-attachment-inline:hover { border-color: var(--vesper-accent)!important; }
+.vesper-chat-attachment-inline img { cursor: zoom-in; }
+.vesper-inline-preview { max-width: 100%; }
+.vesper-prose-inline-wrap { margin: 2px 0; }
+
+.vesper-chat-draft-with-images textarea { min-height: 36px; }
+
+.vesper-chat-composer-textarea { width: 100%; }
+.vesper-chat-composer.vesper-textarea-wrapper { width: 100%; min-height: 44px; }
+/* Textarea basics own the reading material, Chat only owns its geometry. */
+.vesper-chat-composer.vesper-textarea-wrapper.is-composer { border-radius: var(--vesper-radius-md); }
+.vesper-chat-draft-with-images { display: contents; }
+
+/* Chat/Characters navigation belongs below New chat, inside the sidebar. */
+.vesper-chat-sidebar-modes { width: 100%; min-width: 0; flex: none; border-bottom: 1px solid var(--vesper-border); }
+.vesper-chat-sidebar-modes .vesper-tabs-list { width: 100%; min-width: 0; }
+.vesper-chat-sidebar-modes.is-collapsed { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; }
+/* One inline compositor: growing editor | model, brain, permissions, send.
+   Extras remain in one wheel-scroll row beneath, with shared edge fades. */
+.vesper-composer-layout {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  background: var(--vesper-reading-surface);
+  border: 1px solid var(--vesper-border);
+  border-radius: 22px;
+  transition: border-color var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-composer-layout:focus-within { border-color: var(--vesper-accent); }
+/* Keep the rich text draft mounted while recording, then restore it after STT. */
+.vesper-composer-standard { display: contents; }
+.vesper-composer-standard.is-concealed { display: none; }
+.vesper-composer-main {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  min-width: 0;
+  width: 100%;
+  gap: 4px;
+}
+.vesper-composer-editor {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
+}
+.vesper-composer-editor > .vesper-chat-composer-textarea {
+  width: 100%;
+  min-width: 0;
+}
+.vesper-composer-editor .vesper-inline-editor.vesper-textarea,
+.vesper-composer-editor .vesper-inline-editor.vesper-textarea:focus {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.vesper-composer-primary-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px 5px 0;
+}
+.vesper-composer-primary-actions .vesper-button {
+  width: 31px;
+  height: 32px;
+  min-width: 31px;
+  padding: 0;
+  justify-content: center;
+}
+.vesper-composer-primary-actions .vesper-compact-label { display: none; }
+.vesper-composer-send { display: flex; flex: none; align-items: center; gap: 3px; }
+/* Translate and Dictate sit beside Send; right-click opens their menus. */
+.vesper-composer-send button[aria-disabled="true"] { opacity: .45; }
+.vesper-composer-send .vesper-dictation {
+  flex: none;
+  min-width: 31px;
+  width: 31px;
+  height: 32px;
+  padding: 0;
+}
+.vesper-composer-primary-actions .vesper-composer-send > button[type="submit"] {
+  min-width: 39px;
+  width: 39px;
+  height: 39px;
+}
+/* A running agent swaps the same 39px Send slot to a red SVG Stop
+   only while the composer is empty. Drafts turn that slot back into Send. */
+.vesper-composer-primary-actions .vesper-composer-send .vesper-composer-stop-primary {
+  flex: none;
+  width: 39px;
+  min-width: 39px;
+  height: 39px;
+  padding: 0;
+  border-color: var(--vesper-error);
+  background: color-mix(in srgb, var(--vesper-error) 13%, var(--vesper-surface-1));
+  color: var(--vesper-error);
+}
+.vesper-composer-primary-actions .vesper-composer-send .vesper-composer-stop-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vesper-error) 22%, var(--vesper-surface-1));
+}
+.vesper-composer-stop-label { white-space: nowrap; }
+.vesper-composer-secondary {
+  border-radius: 0 0 21px 21px;
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 42px;
+  padding: 3px 7px;
+  border-top: 1px solid var(--vesper-border);
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+}
+.vesper-composer-secondary > * { flex-shrink: 0; }
+.vesper-composer-secondary .vesper-button {
+  min-width: 30px;
+  max-width: 34px;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+.vesper-composer-secondary .vesper-compact-label,
+.vesper-composer-secondary .vesper-pi-status-label,
+.vesper-composer-secondary .vesper-pi-status-elapsed,
+.vesper-composer-secondary .vesper-pulse-label,
+.vesper-composer-secondary .vesper-pulse-tools { display: none; }
+.vesper-composer-secondary .vesper-compact-only-icon { display: inline-flex; align-items: center; }
+.vesper-composer-secondary .vesper-composer-idle,
+.vesper-composer-secondary .vesper-pi-status {
+  display: inline-flex;
+  flex: none;
+  min-width: 30px;
+  max-width: 34px;
+  height: 30px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+}
+.vesper-composer-secondary .vesper-chat-workspace-launcher { flex-shrink: 0; }
+
+/* One source-aware Pi status + last measured context. Kept separate from the
+   Pulse/Cache clock: cache TTL is not remaining model context. */
+.vesper-composer-secondary .vesper-button.vesper-status-context-trigger {
+  width: auto;
+  min-width: 100px;
+  max-width: 134px;
+  height: 30px;
+  padding: 0 7px;
+  background: color-mix(in srgb, var(--vesper-success) 7%, var(--vesper-surface-1));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+.vesper-status-context-trigger:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: 1px; }
+.vesper-status-context-led {
+  display: inline-block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vesper-text-dim);
+}
+.vesper-status-context-led.is-ready { background: var(--vesper-success); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vesper-success) 15%, transparent); }
+.vesper-status-context-led.is-thinking { background: var(--vesper-accent); }
+.vesper-status-context-led.is-running,
+.vesper-status-context-led.is-compiling,
+.vesper-status-context-led.is-waiting_input { background: var(--vesper-warning); }
+.vesper-status-context-led.is-error { background: var(--vesper-error); }
+.vesper-status-context-trigger.is-thinking .vesper-status-context-led,
+.vesper-status-context-trigger.is-running .vesper-status-context-led,
+.vesper-status-context-trigger.is-compiling .vesper-status-context-led,
+.vesper-status-context-trigger.is-waiting_input .vesper-status-context-led {
+  animation: vesper-context-breathe 1.5s ease-in-out infinite;
+}
+@keyframes vesper-context-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent); opacity: .8; }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent); opacity: 1; }
+}
+.vesper-status-context-ring { flex: none; transform: rotate(-90deg); }
+.vesper-status-context-track { fill: none; stroke: var(--vesper-border-strong); stroke-width: 2.2; }
+.vesper-status-context-fill { fill: none; stroke: var(--vesper-success); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dashoffset .2s ease; }
+.is-context-tight .vesper-status-context-fill { stroke: var(--vesper-warning); }
+.is-context-critical .vesper-status-context-fill { stroke: var(--vesper-error); }
+.vesper-status-context-amount { font-size: var(--vesper-font-xs); white-space: nowrap; color: var(--vesper-text); }
+.vesper-status-context-amount strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.vesper-status-context-trigger.is-context-critical { border-color: color-mix(in srgb, var(--vesper-error) 50%, var(--vesper-border)); }
+.vesper-status-context-card {
+  width: min(310px, calc(100vw - 30px));
+  max-height: min(420px, calc(100dvh - 30px));
+  overflow: auto;
+  font-size: var(--vesper-font-sm);
+  white-space: normal;
+}
+.vesper-status-context-model { color: var(--vesper-text-muted); overflow-wrap: anywhere; }
+.vesper-status-context-muted { color: var(--vesper-text-dim); line-height: 1.35; }
+.vesper-status-context-divider { height: 1px; background: var(--vesper-border); margin: 2px 0; }
+.vesper-status-context-progress { width: 100%; height: 5px; border-radius: 5px; overflow: hidden; background: var(--vesper-border); }
+.vesper-status-context-progress > span { display: block; height: 100%; background: var(--vesper-success); border-radius: inherit; }
+.vesper-status-context-progress > span.is-tight { background: var(--vesper-warning); }
+.vesper-status-context-progress > span.is-critical { background: var(--vesper-error); }
+@container vesper-chat (max-width: 740px) {
+  .vesper-composer-secondary .vesper-button.vesper-status-context-trigger {
+    min-width: 96px; max-width: 126px; width: auto; padding: 0 5px; gap: 4px;
+  }
+}
+@container vesper-chat (max-width: 390px) {
+  .vesper-composer-secondary .vesper-button.vesper-status-context-trigger { min-width: 84px; max-width: 115px; }
+  .vesper-status-context-ring { width: 15px; height: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-status-context-trigger .vesper-status-context-led { animation: none; }
+  .vesper-status-context-fill { transition: none; }
+}
+
+/* Codex account limits live beside (never inside) Pi's context tokens.
+   Each is an independent measurement, with no extra toolbar row. */
+.vesper-composer-secondary .vesper-button.vesper-codex-quota-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-width: 118px;
+  max-width: 155px;
+  height: 30px;
+  padding: 0 7px;
+  white-space: nowrap;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill);
+  color: var(--vesper-text-muted);
+  background: color-mix(in srgb, var(--vesper-success) 5%, var(--vesper-surface-1));
+}
+.vesper-codex-quota-trigger:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: 1px; }
+.vesper-codex-quota-trigger.is-low { border-color: var(--vesper-warning); color: var(--vesper-warning); }
+.vesper-codex-quota-trigger.is-critical { border-color: var(--vesper-error); color: var(--vesper-error); }
+.vesper-codex-quota-trigger .vesper-icon,
+.vesper-codex-quota-trigger .vesper-spinner { flex: none; }
+.vesper-codex-quota-main { display: inline-flex; gap: 5px; align-items: center; font-size: var(--vesper-font-xs); font-variant-numeric: tabular-nums; }
+.vesper-codex-quota-main strong { font-weight: 650; color: var(--vesper-text); }
+.vesper-codex-quota-separator { color: var(--vesper-text-dim); }
+.vesper-codex-quota-card {
+  width: min(352px, calc(100vw - 24px));
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  white-space: normal;
+  font-size: var(--vesper-font-sm);
+}
+.vesper-codex-quota-window { padding: 6px 0; min-width: 0; }
+.vesper-codex-quota-value { font-variant-numeric: tabular-nums; color: var(--vesper-success); }
+.vesper-codex-quota-window.is-low .vesper-codex-quota-value { color: var(--vesper-warning); }
+.vesper-codex-quota-window.is-critical .vesper-codex-quota-value { color: var(--vesper-error); }
+.vesper-codex-quota-progress { width: 100%; height: 6px; border-radius: 5px; overflow: hidden; background: var(--vesper-border); }
+.vesper-codex-quota-progress > span { display: block; height: 100%; background: var(--vesper-success); border-radius: inherit; }
+.vesper-codex-quota-window.is-low .vesper-codex-quota-progress > span { background: var(--vesper-warning); }
+.vesper-codex-quota-window.is-critical .vesper-codex-quota-progress > span { background: var(--vesper-error); }
+.vesper-codex-quota-detail, .vesper-codex-quota-muted { color: var(--vesper-text-dim); font-size: var(--vesper-font-xs); line-height: 1.4; }
+.vesper-codex-quota-detail { flex-wrap: wrap; }
+.vesper-codex-quota-warning { color: var(--vesper-error); }
+@container vesper-chat (max-width: 440px) {
+  .vesper-composer-secondary .vesper-button.vesper-codex-quota-trigger { min-width: 110px; gap: 3px; padding: 0 5px; }
+  .vesper-codex-quota-main { gap: 3px; }
+}
+
+/* Chat and Canvas share the same composer. The second horizontal tool page
+   carries compact Canvas context and commands, not another input row. */
+.vesper-canvas-composer-tools { display: inline-flex; align-items: center; gap: 3px; flex: none; min-width: 0; }
+.vesper-chat-canvas-anchor {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  max-width: 142px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: var(--vesper-font-xs) var(--vesper-font-mono);
+  color: var(--vesper-text-dim);
+}
+.vesper-chat-canvas-anchor .vesper-icon { color: var(--vesper-accent); flex: none; }
+.vesper-composer-secondary > .vesper-canvas-composer-tools { animation: vesper-canvas-tools-in 120ms ease-out; }
+@keyframes vesper-canvas-tools-in { from { opacity: .65; transform: translateX(7px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .vesper-composer-secondary > .vesper-canvas-composer-tools { animation: none; } }
+@container vesper-chat (max-width: 740px) {
+  .vesper-chat { min-width: 0; max-width: 100%; }
+  .vesper-chat-header { display: none; }
+  .vesper-chat-toolbar { padding-inline: 5px; }
+  .vesper-chat-transcript { padding: 6px; }
+  .vesper-chat-composer {
+    min-width: 0;
+    padding: 0 max(1px, env(safe-area-inset-right))
+      max(1px, env(safe-area-inset-bottom)) max(1px, env(safe-area-inset-left));
+  }
+}
+@container vesper-chat (max-width: 390px) {
+  .vesper-composer-primary-actions { gap: 1px; padding-right: 3px; }
+  .vesper-composer-primary-actions .vesper-button { width: 28px; min-width: 28px; }
+  .vesper-composer-send .vesper-dictation { width: 28px; min-width: 28px; }
+  .vesper-composer-primary-actions .vesper-composer-send > button[type="submit"] { width: 36px; min-width: 36px; }
+  .vesper-composer-primary-actions .vesper-composer-send .vesper-composer-stop-primary {
+    min-width: 36px;
+    width: 36px;
+  }
+}

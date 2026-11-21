@@ -1,0 +1,33 @@
+.vesper-surface {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--vesper-bg);
+}
+
+.vesper-surface.has-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--vesper-text) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--vesper-text) 8%, transparent) 1px, transparent 1px);
+}
+
+.vesper-surface-zoom {
+  min-width: 4ch;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-surface-demo {
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+}
+
+.vesper-surface-demo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--vesper-text);
+}

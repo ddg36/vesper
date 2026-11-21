@@ -1,0 +1,253 @@
+/*
+ * COLLAPSIBLE BLOCK — VARIANTES DISPONIBLES:
+ *
+ *  variant="quiet"   →  CABEZA FLOTANTE (position:absolute)
+ *                        El head flota arriba-derecha en hover.
+ *                        PUEDE TAPAR contenido debajo.
+ *                        Usar para: texto, listas, notas.
+ *
+ *  variant="overlay" →  CABEZA ANIMADA INLINE (sin float)
+ *                        El head se queda en flujo normal.
+ *                        Acciones aparecen con slide-in en hover.
+ *                        NUNCA tapa contenido.
+ *                        Usar para: drawing, canvas, bloques visuales.
+ */
+
+.vesper-collapsible {
+  display: flex;
+  flex-direction: column;
+}
+
+.vesper-collapsible-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--vesper-text-dim);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vesper-collapsible-trigger:hover:not(:disabled) {
+  color: var(--vesper-accent);
+}
+
+.vesper-collapsible-chevron {
+  transition: transform var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-collapsible-trigger[aria-expanded="true"] .vesper-collapsible-chevron {
+  transform: rotate(180deg);
+}
+
+/* A › before the label turns down a quarter when open. */
+.vesper-collapsible-trigger[aria-expanded="true"] .vesper-collapsible-chevron.is-start {
+  transform: rotate(90deg);
+}
+
+.vesper-collapsible-content-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--vesper-duration) var(--vesper-ease);
+}
+
+.vesper-collapsible-content-wrap[data-state="open"] {
+  grid-template-rows: 1fr;
+}
+
+.vesper-collapsible-content {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.vesper-collapsible-demo {
+  padding: 12px 14px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-bg);
+}
+
+.vesper-collapsible-demo-header { font-size: 13px; color: var(--vesper-text); margin-bottom: 4px; }
+
+.vesper-collapsible-demo-item {
+  padding: 6px 0;
+  border-top: 1px solid var(--vesper-border);
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-dim);
+  font-family: var(--vesper-font-mono);
+}
+
+.vesper-collapsible-faq .vesper-collapsible-trigger {
+  font-size: 13px;
+  color: var(--vesper-text);
+}
+
+.vesper-collapsible-demo-text {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--vesper-text-dim);
+  line-height: 1.5;
+}
+
+/* The line variant: one quiet line with a rail on its left colored by its
+   tone; it opens to its detail (more lines may nest inside). */
+.vesper-collapsible-line {
+  border-left: 2px solid var(--vesper-border);
+  padding-left: var(--vesper-space-2);
+  color: var(--vesper-text-dim);
+  font-size: var(--vesper-font-sm);
+}
+.vesper-collapsible-line.is-running { border-left-color: var(--vesper-warning); }
+.vesper-collapsible-line.is-success { border-left-color: var(--vesper-success); }
+.vesper-collapsible-line.is-error { border-left-color: var(--vesper-error); background: color-mix(in srgb, var(--vesper-error) 6%, transparent); }
+.vesper-collapsible-line-head { width: 100%; min-width: 0; min-height: 0; padding: 3px var(--vesper-space-1); border-radius: var(--vesper-radius-xs); font-weight: 500; white-space: nowrap; text-align: left; }
+.vesper-collapsible-line-label { flex: none; font: var(--vesper-type-caption-mono); font-weight: 700; color: var(--vesper-text-muted); }
+/* Tool identity and execution result are separate glyphs; both stay visible. */
+.vesper-collapsible-line-tool-icon { flex: none; color: var(--vesper-text-muted); opacity: .9; }
+.vesper-collapsible-line-about { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--vesper-type-caption-mono); font-weight: 400; color: var(--vesper-text-dim); }
+.vesper-collapsible-line.is-success > .vesper-collapsible-trigger .vesper-collapsible-line-mark { color: var(--vesper-success); }
+.vesper-collapsible-line.is-error > .vesper-collapsible-trigger :is(.vesper-collapsible-line-mark, .vesper-collapsible-line-label) { color: var(--vesper-error); }
+.vesper-collapsible-line-body { padding: var(--vesper-space-1) 0 var(--vesper-space-2) var(--vesper-space-1); overflow-wrap: anywhere; }
+/* A long output scrolls inside the detail instead of stretching the page. */
+.vesper-collapsible-line-body .vesper-md-code pre { max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+/* The aside kind (a model's thinking): no rail, a plain word, the detail on
+   a soft ground that scrolls by itself. */
+.vesper-collapsible-line.is-aside { border-left-color: transparent; padding-left: 0; background: none; }
+.vesper-collapsible-line.is-aside > .vesper-collapsible-trigger .vesper-collapsible-line-label { font-family: inherit; font-weight: 600; color: var(--vesper-text-dim); }
+.vesper-collapsible-line.is-aside > .vesper-collapsible-content-wrap > .vesper-collapsible-content > .vesper-collapsible-line-body {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: var(--vesper-space-1);
+  padding: var(--vesper-space-2) var(--vesper-space-3);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-surface-1);
+  color: var(--vesper-text-dim);
+  white-space: pre-wrap;
+}
+
+/* The block variant (Aurora's note block): a card, a rail on its left
+   colored by its kind — text the accent, lists and tasks success, views
+   (tables, boards, toggles) info, media and code warning. */
+.vesper-collapsible-block {
+  position: relative;
+  border: 1px solid var(--vesper-border);
+  border-left: 3px solid var(--vesper-accent);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-surface);
+  overflow: clip;
+}
+.vesper-collapsible-block.is-list { border-left-color: var(--vesper-success); }
+.vesper-collapsible-block.is-view { border-left-color: var(--vesper-info); }
+.vesper-collapsible-block.is-media { border-left-color: var(--vesper-warning); }
+/* Where a dragged block lands. */
+.vesper-collapsible-block.is-drop-before { box-shadow: 0 -3px 0 var(--vesper-accent); }
+.vesper-collapsible-block.is-drop-after { box-shadow: 0 3px 0 var(--vesper-accent); }
+.vesper-collapsible-block-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vesper-space-1);
+  min-width: 0;
+  padding: 2px var(--vesper-space-1);
+  border-bottom: 1px solid color-mix(in srgb, var(--vesper-border) 55%, transparent);
+}
+.vesper-collapsible-block[data-state="closed"] > .vesper-collapsible-block-head { border-bottom-color: transparent; }
+.vesper-collapsible-block-fold { flex: none; gap: 2px; padding: 2px 3px; border-radius: var(--vesper-radius-xs); color: var(--vesper-text-muted); }
+.vesper-collapsible-block-number { min-width: 1.4em; text-align: right; font: var(--vesper-type-xs); font-variant-numeric: tabular-nums; opacity: .7; }
+.vesper-collapsible-block-type {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  font: var(--vesper-type-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--vesper-text-muted);
+}
+.vesper-collapsible-block-type-controls { display: inline-flex; align-items: center; flex: none; min-width: 0; }
+.vesper-collapsible-block.is-list > .vesper-collapsible-block-head .vesper-collapsible-block-type { color: var(--vesper-success); }
+.vesper-collapsible-block.is-view > .vesper-collapsible-block-head .vesper-collapsible-block-type { color: var(--vesper-info); }
+.vesper-collapsible-block.is-media > .vesper-collapsible-block-head .vesper-collapsible-block-type { color: var(--vesper-warning); }
+.vesper-collapsible-block-title {
+  flex: 1 1 0; min-width: 4em; padding: 1px 4px; border: 0; border-radius: var(--vesper-radius-xs);
+  background: transparent; color: var(--vesper-text); font: var(--vesper-type-body-sm); outline: none;
+}
+.vesper-collapsible-block-title:focus { background: var(--vesper-surface-hover); }
+.vesper-collapsible-block-title.is-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Semantic heading level belongs to an existing optional block title.
+   It changes the reading/Markdown hierarchy, never the editor's title size. */
+.vesper-collapsible-block-title-controls { display: inline-flex; align-items: center; flex: none; }
+.vesper-block-heading-level.vesper-native-select { width: 58px; }
+.vesper-block-heading-level.vesper-native-select select { height: 24px; padding: 0 17px 0 6px; font-size: 11px; font-weight: 650; }
+.vesper-block-heading-level .vesper-native-select-icon { right: 3px; width: 11px; height: 11px; }
+.vesper-collapsible-block-actions { flex: 0 1 auto; margin-left: auto; }
+.vesper-collapsible-block-head:not(:hover):not(:focus-within) > .vesper-collapsible-block-actions { opacity: .45; }
+.vesper-collapsible-block-body { padding: var(--vesper-space-1) var(--vesper-space-2) var(--vesper-space-2); }
+/* Folded: one line of what it holds, which opens it again. */
+.vesper-collapsible-block-peek {
+  display: none; width: 100%; padding: 4px var(--vesper-space-3); justify-content: flex-start;
+  font-weight: 400; color: var(--vesper-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+}
+.vesper-collapsible-block[data-state="closed"] > .vesper-collapsible-block-peek { display: flex; }
+
+/* ── VARIANT 1: quiet ── FLOATING HEAD ──
+   Head flota con position:absolute arriba-derecha en hover.
+   Puede tapar contenido si hay dibujo justo debajo.
+   Ideal para texto donde no importa cubrir líneas. */
+.vesper-collapsible-block.is-quiet {
+  --rail: var(--vesper-accent);
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--rail) 40%, transparent);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  transition: border-color .12s;
+}
+.vesper-collapsible-block.is-quiet.is-list { --rail: var(--vesper-success); }
+.vesper-collapsible-block.is-quiet.is-view { --rail: var(--vesper-info); }
+.vesper-collapsible-block.is-quiet.is-media { --rail: var(--vesper-warning); }
+.vesper-collapsible-block.is-quiet:hover, .vesper-collapsible-block.is-quiet:focus-within { border-left-color: var(--rail); }
+.vesper-collapsible-block.is-quiet > .vesper-collapsible-block-body { padding: 2px var(--vesper-space-2); }
+.vesper-collapsible-block.is-quiet > .vesper-collapsible-block-head > .vesper-collapsible-block-actions { opacity: 1; }
+@media (hover: hover) {
+  .vesper-collapsible-block.is-quiet > .vesper-collapsible-block-head {
+    position: absolute; top: -10px; right: 0; z-index: 2; max-width: 100%;
+    border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm);
+    background: var(--vesper-bg); box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    opacity: 0; pointer-events: none; transition: opacity .12s;
+  }
+  .vesper-collapsible-block.is-quiet:hover > .vesper-collapsible-block-head,
+  .vesper-collapsible-block.is-quiet:focus-within > .vesper-collapsible-block-head { opacity: 1; pointer-events: auto; }
+  .vesper-collapsible-block.is-quiet > .vesper-collapsible-block-head > .vesper-collapsible-block-title { flex: 0 1 14em; }
+}
+/* A quiet block's own title, kept in sight while its head is hidden. */
+.vesper-collapsible-block-caption { display: none; padding: 2px var(--vesper-space-2) 0; font-size: 11px; font-weight: 600; color: var(--vesper-text-muted); }
+@media (hover: hover) { .vesper-collapsible-block.is-quiet > .vesper-collapsible-block-caption { display: block; } }
+
+/* ── VARIANT 2: overlay ── ANIMATED INLINE HEAD (NO FLOAT) ──
+   Head se queda en flujo normal (sin position:absolute).
+   Acciones ocultas → aparecen con slide-in suave en hover.
+   NUNCA tapa contenido porque no flota fuera del bloque.
+   Ideal para drawing/canvas donde hay contenido justo debajo. */
+.vesper-collapsible-block.is-overlay {
+  --rail: var(--vesper-accent);
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--rail) 40%, transparent);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  transition: border-color .12s;
+}
+.vesper-collapsible-block.is-overlay.is-list { --rail: var(--vesper-success); }
+.vesper-collapsible-block.is-overlay.is-view { --rail: var(--vesper-info); }
+.vesper-collapsible-block.is-overlay.is-media { --rail: var(--vesper-warning); }
+.vesper-collapsible-block.is-overlay:hover, .vesper-collapsible-block.is-overlay:focus-within { border-left-color: var(--rail); }
+.vesper-collapsible-block.is-overlay > .vesper-collapsible-block-body { padding: 2px var(--vesper-space-2); }
+.vesper-collapsible-block.is-overlay > .vesper-collapsible-block-head > .vesper-collapsible-block-actions {
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity .15s ease, transform .15s ease;
+}
+.vesper-collapsible-block.is-overlay:hover > .vesper-collapsible-block-head > .vesper-collapsible-block-actions,
+.vesper-collapsible-block.is-overlay:focus-within > .vesper-collapsible-block-head > .vesper-collapsible-block-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+.vesper-collapsible-block.is-overlay > .vesper-collapsible-block-head > .vesper-collapsible-block-title { flex: 0 1 14em; }
+

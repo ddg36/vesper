@@ -1,0 +1,97 @@
+{
+  "v": 1,
+  "blocks": [
+    {
+      "id": "bmv2szsjm0",
+      "kind": "frame",
+      "type": "frame",
+      "x": 40,
+      "y": 40,
+      "w": 375,
+      "h": 812,
+      "props": {
+        "label": "Phone"
+      }
+    },
+    {
+      "id": "bmv2szsjm1",
+      "kind": "block",
+      "type": "typography",
+      "x": 72,
+      "y": 96,
+      "props": {
+        "text": "Welcome back",
+        "tone": "large"
+      }
+    },
+    {
+      "id": "bmv2szsjm3",
+      "kind": "block",
+      "type": "typography",
+      "x": 72,
+      "y": 132,
+      "props": {
+        "text": "Sign in to continue.",
+        "tone": "muted"
+      }
+    },
+    {
+      "id": "bmv2szsjm5",
+      "kind": "block",
+      "type": "input",
+      "x": 72,
+      "y": 180,
+      "props": {
+        "placeholder": "Email",
+        "type": "email"
+      },
+      "w": 311
+    },
+    {
+      "id": "bmv2szsjm7",
+      "kind": "block",
+      "type": "input",
+      "x": 72,
+      "y": 228,
+      "props": {
+        "placeholder": "Password",
+        "type": "password"
+      },
+      "w": 311
+    },
+    {
+      "id": "bmv2szsjm9",
+      "kind": "block",
+      "type": "checkbox",
+      "x": 72,
+      "y": 280,
+      "props": {
+        "label": "Remember me",
+        "checked": true
+      }
+    },
+    {
+      "id": "bmv2szsjmb",
+      "kind": "block",
+      "type": "button",
+      "x": 72,
+      "y": 324,
+      "props": {
+        "text": "Sign in",
+        "variant": "primary"
+      },
+      "w": 311
+    },
+    {
+      "id": "bmv2szsjmd",
+      "kind": "block",
+      "type": "badge",
+      "x": 72,
+      "y": 380,
+      "props": {
+        "text": "Beta",
+        "variant": "outline"
+      }
+    }
+  ]
+}

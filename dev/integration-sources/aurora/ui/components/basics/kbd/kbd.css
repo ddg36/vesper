@@ -1,0 +1,22 @@
+.au-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text-dim);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1;
+}
+
+.au-kbd-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}

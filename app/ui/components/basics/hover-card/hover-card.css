@@ -1,0 +1,28 @@
+.vesper-hover-card-root {
+  position: relative;
+  display: inline-block;
+}
+
+.vesper-hover-card-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.vesper-hover-card-content {
+  position: absolute;
+  z-index: var(--vesper-layer-popup);
+  top: calc(100% + 8px);
+  left: 0;
+  width: 260px;
+  padding: 14px;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+  box-shadow: var(--vesper-shadow-md);
+  animation: vesper-hover-card-in 0.14s var(--vesper-ease);
+}
+
+@keyframes vesper-hover-card-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

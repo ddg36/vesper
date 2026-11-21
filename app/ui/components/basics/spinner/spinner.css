@@ -1,0 +1,17 @@
+.vesper-spinner {
+  animation: vesper-spinner-spin 0.7s linear infinite;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vesper-spinner { animation-duration: 1.6s; }
+}
+
+@keyframes vesper-spinner-spin {
+  to { transform: rotate(360deg); }
+}
+
+.vesper-spinner-demo-row { margin-left: 8px; }
+
+/* With a label: a wait with a name, in the accent. */
+.vesper-spinner-labeled { display: inline-flex; align-items: center; gap: var(--vesper-space-2); color: var(--vesper-accent); font-size: var(--vesper-font-sm); }

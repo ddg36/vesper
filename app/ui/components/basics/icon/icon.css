@@ -1,0 +1,4 @@
+/* An icon in running text sits on the text's middle, not on its baseline
+   (where it looked a step higher than the words); in a flex row (a button,
+   an item) it keeps its size instead of shrinking. */
+.vesper-icon { flex: none; vertical-align: -0.2em; }

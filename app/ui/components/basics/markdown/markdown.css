@@ -1,0 +1,64 @@
+/* MARKDOWN - global inheritance from basics/fonts/fonts.css - never own fonts */
+.vesper-md {
+ display: flex;
+ flex-direction: column;
+ gap: var(--vesper-space-2);
+ min-width: 0;
+ font: var(--vesper-type-body);
+ color: var(--vesper-text-dynamic);
+ font-weight: var(--vesper-weight-dynamic);
+}
+.vesper-md > * { margin: 0; }
+.vesper-md .vesper-typo-list li > div > .vesper-typo-p { margin: 0; }
+/* Ensure nested narrative elements inherit, not override */
+.vesper-md :where(p, li, span, div) {
+ font: inherit;
+ color: inherit;
+}
+/* FIX: solo bold lleva vesper accent */
+.vesper-md :where(strong, b) {
+ font-weight: var(--vesper-weight-dynamic-bold, 700);
+ color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+/* FIX: cursiva un poco mas oscura - se nota ahora */
+.vesper-md :where(em, i) {
+ font-style: italic;
+ font-weight: 400;
+ color: var(--vesper-text-dynamic-italic, var(--vesper-text-dim));
+}
+/* *** bold + cursiva - vesper accent */
+.vesper-md :where(em strong, strong em, i strong, strong i, b em, em b, b i, i b) {
+ font-weight: 700;
+ font-style: italic;
+ color: var(--vesper-text-dynamic-bold, var(--vesper-accent));
+}
+.vesper-md-task { list-style: none; display: flex; gap: var(--vesper-space-2); align-items: flex-start; margin-left: -20px; }
+.vesper-md-code { border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; }
+.vesper-md-code-bar { display: flex; justify-content: space-between; align-items: center; padding: 0 var(--vesper-space-2);
+ font-size: 12px; color: var(--vesper-text-dim); background: var(--vesper-surface-2); }
+.vesper-md-code-actions { display: inline-flex; align-items: center; gap: 2px; }
+.vesper-md-code pre { margin: 0; padding: var(--vesper-space-2) var(--vesper-space-3); overflow-x: auto; font-size: 13px; font-family: var(--vesper-font-mono); }
+
+.vesper-md-code .is-add { color: var(--vesper-success); }
+.vesper-md-code .is-del { color: var(--vesper-error); }
+
+:root, [data-theme-mode=dark] { --vesper-hl-str: #98c379; --vesper-hl-num: #d19a66; --vesper-hl-cm: #7f848e; --vesper-hl-fn: #61afef; --vesper-hl-tag: #e06c75; --vesper-hl-attr: #d19a66; --vesper-hl-key: #e5c07b; }
+[data-theme-mode=light] { --vesper-hl-str: #3f7d20; --vesper-hl-num: #b35900; --vesper-hl-cm: #8a8f98; --vesper-hl-fn: #1f6fc5; --vesper-hl-tag: #c2185b; --vesper-hl-attr: #b35900; --vesper-hl-key: #9a6700; }
+.vesper-hl-kw { color: color-mix(in srgb, var(--vesper-accent) 75%, var(--vesper-text)); }
+.vesper-hl-str { color: var(--vesper-hl-str); }
+.vesper-hl-num { color: var(--vesper-hl-num); }
+.vesper-hl-cm { color: var(--vesper-hl-cm); font-style: italic; }
+.vesper-hl-fn { color: var(--vesper-hl-fn); }
+.vesper-hl-tag { color: var(--vesper-hl-tag); }
+.vesper-hl-attr { color: var(--vesper-hl-attr); }
+.vesper-hl-key { color: var(--vesper-hl-key); }
+
+.vesper-md-code-bar { container-type: inline-size; }
+@container (max-width: 420px) { .vesper-md-code-label { display: none; } }
+
+.vesper-md-caret { display: inline-block; width: .5em; height: 1.05em; margin-left: 2px; vertical-align: text-bottom; background: var(--vesper-accent); animation: vesper-md-caret 1s steps(1) infinite; }
+@keyframes vesper-md-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .vesper-md-caret { animation: none; opacity: .6; } }
+
+.vesper-md-code.is-error pre { color: var(--vesper-error); }
+.vesper-md-preview { display: block; width: 100%; min-height: 220px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: #fff; }

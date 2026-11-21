@@ -1,0 +1,19 @@
+/* Workspaces: deliberately flat. No shadows, blur, animated surfaces  */ {
+  margin: 0 14px 8px;
+  border: 1px solid var(--aurora-divider);
+  border-radius: 7px;
+  background: transparent;
+}
+
+.home-session-profile-option-group button.is-selected {
+  border-color: var(--aurora-accent);
+  color: var(--aurora-accent);
+}
+
+.home-session-profile-option-group.is-colors button.is-selected i {
+  border-color: var(--choice-color, var(--aurora-accent));
+}
+
+@media (max-width: 520px) {
+  .home-session-profile-open .au-icon { margin: 0; }
+}

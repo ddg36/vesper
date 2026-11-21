@@ -1,0 +1,9 @@
+/* UI/GLOBALS/SHELL-LAYOUT — reglas globales que Twind no puede expresar
+   (selectores sin clase, aplicados a un tag directamente). */
+
+iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}

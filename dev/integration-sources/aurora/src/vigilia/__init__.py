@@ -1,0 +1,7 @@
+
+from .debug_capture import DEBUG_CAPTURE_ROUTES
+from .router import VIGILIA_ROUTES
+
+VIGILIA_ROUTES = VIGILIA_ROUTES + DEBUG_CAPTURE_ROUTES
+
+__all__ = ["VIGILIA_ROUTES"]

@@ -1,0 +1,45 @@
+.vesper-crop-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-md);
+  background: repeating-conic-gradient(var(--vesper-surface-2) 0 25%, var(--vesper-surface-1) 0 50%) 0 0 / 16px 16px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.vesper-crop-frame:active {
+  cursor: grabbing;
+}
+
+.vesper-crop-frame:focus-visible {
+  outline: none;
+  box-shadow: var(--vesper-focus-ring);
+}
+
+.vesper-crop-frame.is-round {
+  border-radius: var(--vesper-radius-pill);
+}
+
+.vesper-crop-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.vesper-crop-thirds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255, 255, 255, .28) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .28) 66.66%, transparent calc(66.66% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255, 255, 255, .28) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255, 255, 255, .28) 66.66%, transparent calc(66.66% + .5px));
+}
+
+.vesper-crop-zoom {
+  flex: 1;
+}

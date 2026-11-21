@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "extensions": [
+    {
+      "id": "aihub",
+      "source": "local",
+      "path": "aihub",
+      "manifest": "aihub/manifest.json",
+      "kind": "mv3-sidepanel-server",
+      "status": "active",
+      "notes": "Side panel de Aurora y puente Chromium para proveedores Cloud."
+    },
+    {
+      "id": "suno-fix",
+      "source": "local",
+      "path": "suno-fix",
+      "manifest": "suno-fix/manifest.json",
+      "kind": "mv3-tab-audio-dsp",
+      "status": "experimental",
+      "notes": "Procesa el bus de audio completo de suno.com mediante tabCapture y un documento offscreen."
+    }
+  ],
+  "nonExtensionSources": [
+    {
+      "id": "pi",
+      "source": "local",
+      "path": "pi",
+      "kind": "tool-contract",
+      "status": "active"
+    }
+  ]
+}

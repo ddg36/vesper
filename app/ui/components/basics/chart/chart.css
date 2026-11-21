@@ -1,0 +1,144 @@
+.vesper-chart-container {
+  width: 100%;
+  position: relative;
+}
+
+/* .vesper-chart (rendered by BarChart) must NEVER be able to grow
+   .vesper-chart-container -- otherwise, ResizeObserver measures, the content
+   grows to fill the measured size, fires again with a larger number, infinite
+   loop. Taking it out of the flow with position:absolute makes it
+   structurally impossible, regardless of what content is added later. */
+.vesper-chart-container > .vesper-chart {
+  position: absolute;
+  inset: 0;
+}
+
+.vesper-chart-demo {
+  min-height: 260px;
+  padding: 16px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-surface-1);
+}
+
+.vesper-chart {
+  position: relative;
+  width: 100%;
+}
+
+.vesper-chart-grid-line {
+  stroke: var(--vesper-border);
+  stroke-width: 1;
+}
+
+.vesper-chart-bar {
+  transition: opacity var(--vesper-duration-fast) var(--vesper-ease);
+}
+
+.vesper-chart-bar-hover {
+  opacity: 0.72;
+}
+
+.vesper-chart-tick {
+  fill: var(--vesper-text-muted);
+  font: var(--vesper-type-xs);
+}
+
+.vesper-chart-tooltip-wrap {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.vesper-chart-tooltip {
+  min-width: 130px;
+  padding: 8px 10px;
+  border: 1px solid var(--vesper-border-strong);
+  border-radius: var(--vesper-radius-sm);
+  background: var(--vesper-bg);
+  box-shadow: var(--vesper-shadow-md);
+}
+
+.vesper-chart-tooltip-label {
+  margin-bottom: 4px;
+  font: var(--vesper-type-caption);
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-chart-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vesper-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-dim);
+}
+
+.vesper-chart-tooltip-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.vesper-chart-tooltip-indicator-dot {
+  border-radius: 999px;
+}
+
+.vesper-chart-tooltip-indicator-line {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+
+.vesper-chart-tooltip-indicator-dashed {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+  background: none !important;
+  border-top: 2px dashed;
+}
+
+.vesper-chart-tooltip-name {
+  flex: 1;
+}
+
+.vesper-chart-tooltip-value {
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-chart-legend-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.vesper-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.vesper-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-dim);
+}
+
+.vesper-chart-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}

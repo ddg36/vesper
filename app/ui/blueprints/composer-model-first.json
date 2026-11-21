@@ -1,0 +1,17 @@
+{
+  "title": "Composer: model first",
+  "about": "Place the model selector first in the composer row, before the message editor.",
+  "page": "/",
+  "edits": [
+    {
+      "file": "ui/src/modules/ai-chat/view/chat/ComposerBar.tsx",
+      "old": "   <Row gap={1} align=\"end\" className=\"vesper-composer-main\">",
+      "new": "   <Row gap={1} align=\"end\" className=\"vesper-composer-main\">\r\n     <ModelPicker chat={chat} models={models} onPick={onPickModel} router={router} onRouter={onRouter} />"
+    },
+    {
+      "file": "ui/src/modules/ai-chat/view/chat/ComposerBar.tsx",
+      "old": "       <ModelPicker chat={chat} models={models} onPick={onPickModel} router={router} onRouter={onRouter} />",
+      "new": ""
+    }
+  ]
+}

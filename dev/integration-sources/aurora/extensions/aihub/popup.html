@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aurora Hub</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 260px; background: #0b0b0f; color: #f5f5f7; font: 13px system-ui, sans-serif; }
+    body { padding: 14px; }
+    h1 { margin: 0; font-size: 15px; letter-spacing: .01em; }
+    .version { margin: 3px 0 14px; color: #9292a1; font-size: 11px; }
+    button { width: 100%; border: 1px solid rgba(255,255,255,.14); border-radius: 7px; padding: 9px 10px; margin-top: 8px; color: #f5f5f7; background: #17171d; cursor: pointer; text-align: left; }
+    button:hover { background: #24242c; }
+    button.primary { border-color: rgba(116, 170, 255, .5); background: #183054; }
+    button.primary:hover { background: #20416f; }
+    .setting { display:flex; align-items:center; gap:10px; padding:10px 2px; border-top:1px solid rgba(255,255,255,.12); margin-top:12px; }
+    .setting label { flex:1; cursor:pointer; }
+    .setting small { display:block; color:#9292a1; font-size:11px; margin-top:3px; }
+    .setting input { width:18px; height:18px; accent-color:#83b5ff; }
+    .destination { margin-top: 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; padding: 11px; background: #151820; }
+    .destination[hidden] { display: none; }
+    .destination > strong { display: block; margin-bottom: 8px; font-size: 12px; }
+    .destination label { display: flex; gap: 8px; align-items: flex-start; margin-top: 9px; cursor: pointer; line-height: 1.35; }
+    .destination input { accent-color: #83b5ff; margin-top: 2px; }
+    .destination small { display: block; font-size: 11px; color: #a7a9b7; }
+    .input-form { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
+    .input-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .input-form input { width: 100%; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; padding: 10px; color: #fff; background: #151820; font: 12px system-ui,sans-serif; }
+    .input-form small { color: #a7a9b7; display: block; margin-top: 5px; line-height: 1.4; }
+    .input-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    button:disabled { opacity: .55; cursor: default; }
+    .status { min-height: 16px; margin-top: 11px; color: #8f8fa0; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>Aurora Hub</h1>
+  <div id="version" class="version">Extensión activa</div>
+  <button id="open" class="primary" type="button">Abrir Aurora</button>
+  <button id="reload" type="button">Recargar extensión</button>
+  <button id="vesper-link" type="button">Vincular Vesper Desktop · :7785</button>
+  <button id="mcp-workspace-toggle" type="button" aria-controls="mcp-workspace" aria-expanded="false" data-workspace-message="mcp_workspace_title"></button>
+  <form id="mcp-workspace" class="input-form" hidden>
+    <fieldset id="mcp-workspace-fields" disabled>
+      <label for="mcp-workspace-path" data-workspace-message="mcp_workspace_path"></label>
+      <input id="mcp-workspace-path" type="text" autocomplete="off" spellcheck="false" required>
+      <button type="submit" class="primary" data-workspace-message="mcp_workspace_save"></button>
+      <button id="mcp-workspace-reset" type="button" data-workspace-message="mcp_workspace_reset"></button>
+    </fieldset>
+    <div id="mcp-workspace-status" class="status" role="status"></div>
+  </form>
+  <div class="setting">
+    <label for="choose-download">Interceptar descargas del navegador<small>Opcional: al pulsar Descargar en una web, Aurora intenta ofrecer Laptop o PC. Para pegar un enlace manualmente, no hace falta activar esto.</small></label>
+    <input type="checkbox" id="choose-download" aria-label="Activar selector de descargas">
+  </div>
+  <fieldset id="download-destinations" class="destination" hidden>
+    <strong>¿Dónde guardar los archivos?</strong>
+    <label><input type="radio" name="download-destination" value="ask" checked><span><b>Preguntar en cada descarga</b><small>Elegir entre laptop y PC al pulsar «Descargar con Aurora».</small></span></label>
+    <label><input type="radio" name="download-destination" value="local"><span><b>Laptop · Windows</b><small>Abrir el diálogo «Guardar como» en esta laptop.</small></span></label>
+    <label><input type="radio" name="download-destination" value="remote"><span><b>PC · SSH (192.168.100.7)</b><small>Explorar carpetas de la PC y descargar directamente allí.</small></span></label>
+  </fieldset>
+  <div class="input-form">
+    <label for="paste-download-url">Descargar con Aurora · Pegar enlace</label>
+    <input id="paste-download-url" type="url" placeholder="https://.../modelo.safetensors" autocomplete="off" spellcheck="false">
+    <small>Enlace directo al archivo (no la página del modelo). Después eliges Laptop Windows o PC SSH y la carpeta.</small>
+    <button id="paste-download-open" type="button" class="primary">Elegir equipo y carpeta…</button>
+  </div>
+  <button id="download-manager" type="button">Gestor de descargas · Progreso y cola</button>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

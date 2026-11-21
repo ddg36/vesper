@@ -1,0 +1,93 @@
+.vesper-flyout-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.vesper-flyout-trigger {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* Same visual pattern as .vesper-dropdown-menu-content and .flyout-floating-panel
+   (ui/modules/music/music.css): pure black background + thick accent border --
+   the border is what provides contrast against --vesper-bg, not the background. */
+.vesper-flyout-content {
+  /* Without this it stays in the "auto" layer -- loses hit-test against any
+     ancestor with explicit z-index (e.g. #root of the guest iframe usually has
+     z-index:10), even though it's position:fixed and renders fine on top: it
+     shows but doesn't receive mouse events. Same level as
+     .vesper-dropdown-menu-content (dropdown-menu.css). */
+  z-index: var(--vesper-layer-popup);
+  min-width: 220px;
+  padding: 4px;
+  border: 2px solid color-mix(in srgb, var(--vesper-accent) 92%, var(--vesper-border));
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vesper-accent) 28%, transparent), var(--vesper-shadow-lg);
+  animation: vesper-flyout-in 0.12s var(--vesper-ease);
+}
+
+@keyframes vesper-flyout-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.vesper-flyout-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.vesper-flyout-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--vesper-radius-sm);
+  font: var(--vesper-type-body-sm);
+  color: var(--vesper-text);
+  cursor: pointer;
+}
+
+.vesper-flyout-row:hover,
+.vesper-flyout-folder.is-open {
+  background: var(--vesper-surface-hover);
+}
+
+.vesper-flyout-row-icon {
+  flex: none;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-flyout-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vesper-flyout-row-meta {
+  flex: none;
+  font: var(--vesper-type-caption-mono);
+  color: var(--vesper-text-muted);
+}
+
+.vesper-flyout-row-arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--vesper-text-dim);
+}
+
+.vesper-flyout-folder.is-open .vesper-flyout-row-arrow {
+  color: var(--vesper-accent);
+}
+
+.vesper-flyout-empty {
+  padding: 10px;
+  font: var(--vesper-type-caption);
+  color: var(--vesper-text-muted);
+  text-align: center;
+}
+
+/* fill: a whole view, the root panel as wide as its area. */
+.vesper-flyout-menu.is-fill { display: block; width: 100%; }

@@ -1,0 +1,26 @@
+[Desktop Entry]
+Name=Vesper Git Status
+Comment=Ver estado git: que falta, cambios, TODOs
+Type=Application
+Exec=bash -c "/media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/git-dashboard/status.sh"
+Icon=/media/almacen/deml/Downloads/core_instruction/aurora/vesper/packaging/vesper.png
+Terminal=true
+Categories=Development;
+Path=/media/almacen/deml/Downloads/core_instruction/aurora/vesper
+Actions=Status;Log;Diff;Build;
+
+[Desktop Action Status]
+Name=📊 Full Status Dashboard
+Exec=bash -c "/media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/git-dashboard/status.sh"
+
+[Desktop Action Log]
+Name=📜 Log completo
+Exec=bash -c "cd /media/almacen/deml/Downloads/core_instruction/aurora/vesper && git log --oneline --graph --all -40 --decorate; read -p 'Enter...'"
+
+[Desktop Action Diff]
+Name=📝 Diff detallado
+Exec=bash -c "cd /media/almacen/deml/Downloads/core_instruction/aurora/vesper && git diff --stat; git diff | less"
+
+[Desktop Action Build]
+Name=🔨 Build AppImage
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py; read -p 'Enter...'"

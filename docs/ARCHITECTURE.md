@@ -1,338 +1,340 @@
 # vesper architecture
 
-Companion to [`handoff-claude.md`](handoff-claude.md), which holds the rules,
-the current status and the database overview. This file describes the
-structure: which module owns what, and how tabs mirror between Rust and TSX.
+**Local-first AI workspace.** One Rust binary (axum + SQLite) + Preact/TSX frontend + Pi coding agent.  
+Companion to handoff-claude.md (rules, status, DB). This file defines structure: module ownership and the Rust/TSX mirror.
+
+Related integration notes: [Aurora–Vesper bridge status](AURORA_VESPER_BRIDGE_STATUS.md) and the [Colab emergency provider](ai-chat/COLAB_EMERGENCY_PROVIDER.md).
+
+## Non-negotiable rules
+
+- **Rust backend only** (no Python/Node in server).
+- **TSX frontend only** (Preact).
+- **English everywhere** (code, comments, DB, commits). User-visible text through i18n.
+- **Pi owns content & extensibility** (sessions, skills, SYSTEM.md in `~/.pi/agent`).
+- **Server = source of truth**. Owned data (`users.id` CASCADE).
+- **Airbag** for optional features. Secure defaults (loopback, ask-when-in-doubt).
+- **Minimal code**. Cross-platform. No Aurora shape copying.
+
+## Architecture (one-liner)
+
+Clients → HTTP/WS/SSE → vesper binary → Pi (JSONL RPC) + SQLite  
+Chat history comes straight from Pi’s `.jsonl`. Tools go through permission gate.
 
 ## Languages
 
 | Language | Role | Where |
 |---|---|---|
-| **Rust** | The whole backend: HTTP/WS, database, processes, PTY, audio, tools | `crate/` |
-| **TypeScript (TSX, Preact)** | The whole frontend | `ui/` |
-| **SQL** | Schema, as sqlx migrations | `crate/migrations/` |
-| **TypeScript (Pi extension)** | Code that must run *inside* Pi (it imports Pi's own package) | `pi-extension/` (loaded with `--extension`: control channel, native login, permission hook) |
+| **Rust** | Full backend (HTTP/WS, DB, processes, PTY, audio, tools) | `app/crate/` |
+| **TypeScript (TSX, Preact)** | Full frontend | `app/ui/` |
+| **SQL** | Schema via sqlx migrations | `app/crate/migrations/` |
+| **TypeScript (Pi extension)** | Code that runs inside Pi | `app/pi-extension/` |
 
-No Python and no plain JavaScript anywhere in vesper. Everything is written in
-English; user-visible text goes through i18n. Until the basics get i18n,
-every string they show is English: defaults, `title`/`aria-label`,
-placeholders and demo content. One accepted exception until
-ported: `extensions/` (Aurora's browser extensions, plain JS, handoff §11.3).
+No Python. No plain JavaScript. English only. User-visible text through i18n. Exception until ported: `extensions/` (Aurora browser extensions).
 
-## Backend modules (`crate/src/`)
+## Backend modules (`app/crate/src/`)
 
-Two kinds of modules:
+Two kinds:
 
-- **Backend-only (no tab):** `api`, `core`, `db`, `pi`, `terminal`, `audio`,
-  `tools`, `extension` (the browser extension's command channel), `mcp`
-  (client of the person's MCP servers), `llm`, `agentic`. They serve every tab.
-- **Features (visible tabs):** `features/<tab>/`, one per UI tab, each loaded
-  through the airbag (`try_load_feature`): if its `init` fails, the tab is
-  listed in `BROKEN_FEATURES` and vesper keeps running.
+- **Backend-only (no tab):** `api`, `core`, `db`, `pi`, `terminal`, `audio`, `tools`, `extension`, `mcp`, `llm`, `agentic`.
+- **Features (tabs):** `features/<tab>/`, loaded through airbag. Failed init → listed in `BROKEN_FEATURES`, vesper keeps running.
 
-| Module | Owns |
-|---|---|
-| **Cross-cutting** | |
-| `api/` | Router: `/health`, auth, pairing, appearance, approvals, `/api/events` (SSE), `/api/permissions/*` (check, approvals, rules), `/api/notifications`, `/api/tools`; mounts `features::router()`; `Caller` / `System` extractors, host guard, WebSocket Origin guard. |
-| `state.rs` | `AppState { db, pi, system_token_hash, hub }`, cloned into every route. |
-| `db/` | Pool + migrations. The schema lives only in `crate/migrations/`. |
-| **core/** | |
-| `core/paths` | Data layout (`VESPER_DATA_DIR`), listen address, how Pi reaches vesper, Pi's own home (`pi_home`: `~/.pi/agent`), each user's default workspace and a chat's folder (`workspace(user, chat)`). |
-| `core/auth` | System token, profiles, login, pairing. |
-| `core/sessions` | Client sessions, hashed tokens, token → `Caller`. |
-| `core/permissions` | The one permission system: resolve a request against the user's rules (most specific wins, deny wins ties), decide without asking (`decide`) or open an approval, remember answers as rules, the risk of Pi's tools and of client commands, confirm dialogs as requests, the rules the Settings screen edits. When the rules say ask, the chat's mode (manual / edit / auto / bypass; the chat's own or the person's default) may allow it; "always" remembers the tool at that risk in that chat. |
-| `core/appearance` | The person's appearance (theme, day/night, background, skin) and the theme catalog (built-in + own); served by `api/appearance.rs` (`GET/PUT /api/appearance`, `GET /api/appearance/themes`), live as `appearance_changed`. The shell paints it (`ui/src/appearance.ts`): a theme sets only `--vesper-accent`; every other shade derives from it in `tokens.css`, day and night. The scene behind the page is `complex/backgrounds/Backdrop.tsx`, following `<html data-background>`; `backgrounds.ts` finds every scene folder by itself. A scene is `complex/backgrounds/<id>/<Name>.tsx` exporting `<Name>({ mode })`, colored from `scene.css`'s tokens (its own ground per mode, never the page's), and its demo is one line: `<SceneFrame scene={Name} />` (resizable frame with its own day/night toggle). |
-| `core/approvals`, `core/notifications` | DB-backed approvals (TTL, caps) and notification center rows. |
-| `core/hub` | Live per-user events for every device (`/api/events`). |
-| `core/chats` | Chats (title, pinned, draft, archived, mode, folder) and the Pi session file each one points at (a path in Pi's home). |
-| `core/tasks`, `core/audit` | Runtime task records, audit log. |
-| `core/shell`, `core/config` | Shell command guard rails (destructive / blocked). |
-| `core/discovery` | Finding `pi`, `node`, other binaries on every platform. |
-| **Engines (no tab)** | |
-| `pi/` | One Pi child speaking RPC (`process`), launch spec (Pi's own home, the chat's folder as cwd), `PiManager` lanes per (user, chat) with a watcher each (confirm rules, notifications, usage, idle), the idle reaper and trust restarts, `usage` (`pi_usage` rows). `reload_all` after an instructions change. |
-| `terminal/` | PTY engine (portable-pty: Linux, macOS, Windows ConPTY): spawn, output reader, write, resize, kill, exit code. |
-| `audio/` | Shared rodio engine, behind the `music` cargo feature. |
-| `tools/` | Built-in tool registry (`web.search`, `web.fetch`, `notes.list/read/search/append` today; handlers get a `ToolCtx`): schema validation, one permission gate (scope `tool`, the real resource), `tool_runs` with `request_id` replay; served by `api/tools.rs`, exposed to Pi by `pi-extension/tools.ts`. |
-| `llm/` | One-shot completions from a local OpenAI-compatible model listed in Pi's own `models.json` (read, never written). |
-| `agentic/` (planned) | Agent loops. |
-| **Features (tabs)** | |
-| `features/ai_chat/chat` | The chat tab's backend: `/api/ai-chat/chats` (+ `:id` rename / pin / draft / archive), `/api/ai-chat/ws` (bridge: attach chats, forward Pi events untranslated, allowlisted Pi commands, multi-device dialogs), on the `pi` engine. Also: `/chats/:id/entries` (history straight from Pi's `.jsonl`), `/mode` (the person's default), `/workspaces`, `/folders`, `/sessions?chat=` (Pi's sessions of the chat's folder). Also `DELETE /chats/:id` (archived only, with Pi's file), `/chats/:id/name` (Pi's `set_session_name`), `/chats/:id/run` (the Canvas' ▶, through the permission gate), `/pi-sessions/entries` (read a session without a chat row). Pi Sessions (`chat/pi_sessions.rs`, opened from the chat list's footer): `/pi-sessions` (every `.jsonl` under Pi's `sessions/` grouped by its header's `cwd`, headers only; DELETE = the file and its chat, no question asked), `/pi-sessions/open` (the session's chat, or a new one in its folder). |
-| `features/terminal` | The terminal tab's backend: per-user live sessions + their records (history, reopen), `/api/terminal/ws`, on the `terminal` engine. |
-| `features/scratchpad` | The scratchpad tab's backend: notes and blocks (`store.rs`), `/api/scratchpad/*`, live `note_changed`; Pi reaches it through the `notes.*` tools. |
-| `features/music` | Music tab (always built; the `music` cargo feature gates only the rodio engine). |
-| `features/<tab>` (rest) | Placeholders pointing at their Aurora origin (map below). |
-| **Outside `crate/`** | |
-| `pi-extension/` | TypeScript loaded inside every vesper Pi: `/vesper-session-control` channel (login, settings, resources, models, tree, export, trust, reload), the `tool_call` permission hook, and vesper's tools as native Pi tools (`tools.ts`). |
+### Cross-cutting
+- **api/** — Router: `/health`, auth, pairing, appearance, approvals, `/api/events` (SSE), permissions, notifications, tools. Mounts `features::router()`. Caller/System extractors, host/WS Origin guards.
+- **state.rs** — `AppState { db, pi, system_token_hash, hub }`.
+- **db/** — Pool + migrations only.
+
+### core/
+- **paths** — Data layout, listen address, Pi home (`~/.pi/agent`), workspaces.
+- **auth / sessions** — System token, profiles, login, pairing, hashed tokens → Caller.
+- **permissions** — Single resolver (most specific wins, deny wins ties). Scopes: pi/tool/mcp/browser/forge. Chat modes (manual/edit/auto/bypass) answer only “ask” cases. Remembered rules per chat.
+- **appearance** — Theme, day/night, skin, background. Accent drives all derived tokens.
+- **approvals / notifications / hub** — DB-backed, live per-user SSE.
+- **chats** — Title, pin, draft, archive, mode, folder → Pi session file.
+- **Pi compatibility** — [Pi model/auth API compatibility and Windows/WSL credential homes](ai-chat/PI_COMPATIBILITY.md); Pi internals evolve between releases, so keep adapters and test against the installed binary.
+- **tasks / audit / shell / config / discovery** — Runtime records, guard rails, binary finding.
+
+### Engines (no tab)
+- **pi/** — Lanes per (user, chat), RPC, watcher, idle reaper, usage, trust restart.
+- **terminal/** — Portable PTY (Linux/macOS/Windows ConPTY).
+- **audio/** — rodio (gated by cargo feature).
+- **tools/** — Registry, schema validation, permission gate, `tool_runs` with replay. `codex.image_generate` uses only Codex's subscription-backed built-in `image_gen` (never an API-key fallback); its isolated job asks for a raster without shell file-copy commands. After Codex exits, Vesper imports a PNG exclusively from that invocation's matching Codex session under `CODEX_HOME/generated_images/<session-id>` (Windows Codex launched from WSL resolves the Windows profile), then saves it in Vesper's file store. CLI failures distinguish path/auth/quota/tool/permission/network problems without emitting prompts or credentials.
+- **llm/** — One-shot local OpenAI-compatible completions from Pi’s models.json.
+- **agentic/** — Planned agent loops.
+
+### Features (tabs)
+- **ai_chat/chat** — Full chat backend + WS bridge, entries from Pi `.jsonl`, run, Pi Sessions. Versioned visual references belong to the chat in SQLite (`0031_visual_references.sql`, `chat/visual_references.rs`), with revision-checked updates and SSE refresh across devices. The client imports legacy IndexedDB images once; Pi still receives the displayed raster and explicit change/exclusion metadata.
+- **ai_chat/characters** — SillyTavern's characters on the Pi chat: characters, groups, personas, lorebooks, tags, chat binding (Author's Note, language), the turn's prompt for Pi, Data Bank (FTS5), cards from the web (`docs/ai-chat/CHARACTERS.md`).
+- **terminal** — Live sessions + history.
+- **scratchpad** — Notes/blocks + live events. A drawing's text grid is edited by Pi by coordinates (`notes.grid`; its pure rules are `tools/grid.rs`, the Rust twin of `dotgrid.ts`), and `notes.read` says which row a drawing starts at.
+  Text remains the primary exchange format for drawing blocks: the canvas stores blank
+  cells as spaces and `basics/textarea` paints non-editable dot guides behind
+  those cells. **Copy with dots** serializes one visible marker per empty cell
+  in a monospaced Markdown fence (`Vesper Grid`), preserving full row/column
+  positions when pasted into a text-only AI. The marker is chosen outside the
+  drawing's characters so that literal middots remain ink. Pasting a labeled
+  Vesper Grid back into the Dot Grid restores its spaces and rows; ordinary
+  pasted text (including dots) stays literal. `Copy with coordinates` and
+  `Copy structure` remain available, and `notes.grid`/`notes.read` continue to
+  use the unmodified text storage. `dotgrid.test.ts` checks the export/import
+  round trip and confirms that no visible markers are stored in the grid.
+- **music** — Library and playback; always built, rodio gated.
+- **comfyui/music** — Music / Audio generator, driven through ComfyUI with Rust routes under `/api/comfyui/music/`. Legacy `/api/suno-integration/` routes remain temporarily compatible.
+- Remaining tabs are placeholders pointing at Aurora origin.
+
+### Outside app/crate/
+- **dev/packaging/** — The single source of installer and release tooling. Build a new versioned `Vesper-Setup-<version>-x64.exe` for Windows updates. The same installer handles fresh installs and upgrades, with `%LOCALAPPDATA%\Programs\Vesper` as the default installation directory. The Vesper update feed points to that installer and verifies its published SHA-256. Generated releases belong in `tmp/releases/`. See the [Windows release workflow](../dev/packaging/windows/README.md).
+- **dev/packaging/windows/scripts/** — Windows launch, supervision, tunnel and installer shutdown scripts. Packaging stages them into the installed `tools/` directory; they are not application source under `app/`.
+- **dev/integration-sources/** — Source snapshots for Aurora Hub, the legacy Aurora and MCP gateway, and Gemini development integrations. The Windows release build reads `dev/integration-sources/manifest.json` to verify the Aurora Hub files it packages.
+- **Aurora Hub** — The browser extension. Its pairing and browser bridge live in `dev/integration-sources/aurora/extensions/aihub/`, and Vesper's Rust transport lives in `app/crate/src/extension/`. Windows releases include a separate `Aurora-Hub-<version>.zip` built from that source. Install or reload that extension in the browser independently of the Vesper EXE update. The paired extension can set a per-profile MCP workspace through Vesper's main API. Rust validates and stores the directory, and Pi loads the project's `AGENTS.md` from its workspace at startup.
+- **users/** — Private repository runtime state: databases, secrets, files, workspaces, profiles, backups and development logs. Git-ignored and never part of a release payload. `VESPER_DATA_DIR` can override the backend default; installed desktop applications retain the OS app-data directory.
+- **dev/** — Vite, development entry points, previews, checks and build tooling. Vesper application source stays in `app/`, external integration sources in `dev/integration-sources/`, and persistent development user state in `users/`.
+- **tmp/** — Disposable build outputs, isolated runtime snapshots and archived repair residue. Git-ignored and never part of a release payload.
+- **tmp/build/rust/** — Cargo's default target directory, configured in `.cargo/config.toml`; Rust dependencies, binaries and incremental caches stay outside `app/crate/`. Development tools stay in `dev/`, while `app/crate/` retains source, migrations, workflow assets and desktop build inputs.
+- **dev/mobile/** — the Android app: this same backend as an executable inside an APK, and the same UI in a WebView, all local to the phone (its own database, scratchpad, home, settings). `api/pc.rs` links a phone to a PC: the AI routes (chat, Pi, images, ComfyUI, the permission gate) are forwarded there with the PC session the phone holds, and the PC's live events replay into the phone's hub. See `dev/mobile/README.md`.
+- **app/pi-extension/** — Control channel, permission hook, native tools inside every Pi; characters (prompt, depth notes, speaker turns, sampling); agents' lanes (`claims.ts`).
 
 ## The mirror rule
 
-`crate/src/features/<tab>/` mirrors `ui/src/modules/<tab>/` (snake_case in
-Rust, kebab-case in TSX, same base name).
+`app/crate/src/features/<tab>/` ↔ `app/ui/src/modules/<tab>/` (snake_case ↔ kebab-case).
 
 ```
-ui/src/modules/<tab>/
-├── scripts/            UI state hooks (*.ts); heavy logic goes to Rust
-│   └── <sub>/          one folder per sub-feature
-└── view/               Preact components (*.tsx) built from components/basics
-    └── <sub>/
+app/ui/src/modules/<tab>/
+├── scripts/          # UI state (heavy logic stays in Rust)
+└── view/             # Preact components from basics/
 
-crate/src/features/<tab>/
-├── mod.rs              impl Feature (id, name, init, routes)
-└── <sub>/mod.rs        sub-feature with its own airbag
+app/crate/src/features/<tab>/
+├── mod.rs            # Feature trait (id, name, init, routes)
+└── <sub>/            # Sub-feature with own airbag
 ```
 
-**Rules that keep the mirror honest:**
+### Rules that keep the mirror honest
+- Tab code lives only inside its tab on both sides.
+- Feature routes under `/api/<tab-kebab>/` returned by `Feature::routes()`.
+- Engines have no tab. Tabs are built on engines.
+- UI shell (`main.tsx`, `App.tsx`, `api.ts`, `socket.ts`, `events.ts`, `appearance.ts`, `i18n.ts`) holds only shared pieces.
+- **Views are built exclusively from `app/ui/components/basics/`**. No raw HTML where a basic exists. Layout uses `Stack`/`Row`/`Grid`/`Screen` with explicit `w`/`h` (`hug`/`fill`/fixed) + `overflow`. Floating elements use `--vesper-layer-*` tokens + Portal/FloatingPanel.
+- **Zero invented props or inline styles**. Every prop must exist in the real basic (`Button.tsx`, `Card.tsx`, `Item.tsx`, `Input.tsx`, `InputGroup.tsx`, `Badge.tsx`, `Icon.tsx`, `Layout.tsx`). Check `button.css`/`badge.css`/`card.css`/`item.css` for valid `variant` values (`default` `secondary` `destructive` `outline` `blue` `green` `sky` `purple` `red`). `ItemMedia icon="..."` is the only way to show an icon (svg from `icon/` folder), never emoji or custom divs. `TypographyMuted` for secondary text, `Spacer` for fill, `Row as="form"` for forms. No `style={}` inventado — if it is not `w`/`h`/`minW`/`maxW` from Layout, it does not exist.
+- **Reuse first → variant → new basic last**. Everything visual lives in `app/ui/components/`; a module only passes data and wires events. Four homes there:
+  - `basics/`: one reusable piece with one job (a button, a slider, the `board` surface). A thing two places need goes here once, never copied: `board/` owns pan, zoom, the grid and `visibleArea`; its maths is `board.ts`.
+  - `complex/`: backgrounds, skins, ornaments (theme decoration).
+  - `demo_uistudio/`: visuals assembled by hand from basics, shown in the UI Studio gallery (the editors in `toolkits/`, the views of ai-chat and scratchpad). No API calls: data in as props, events out.
+  - **A module holds no `demo.tsx`**: a demo is a visual, so it lives in `demo_uistudio/` (the ones of ai-chat, scratchpad and settings are there, importing the views they show) and the gallery reads only `components/`. What two tabs need goes to `components/` (the drawing model is `demo_uistudio/toolkits/model.ts`) or, when it knows the app, to `app/ui/src/shared/`.
+  - `app/ui/src/shared/`: what two or more tabs need and is neither a basic nor one tab's logic: the drawing board with voice and chat (`Drawing.tsx`), the `DrawingBlock` (a board or the dot grid, which lives in `demo_uistudio/toolkits/`), the `constructor/`, `dictation.ts` and `edits.ts`, each with its own CSS (`drawing.css`, `constructor/constructor.css`). A tab may import another tab's scripts (shared data and state) or embed its main view on purpose (the scratchpad's note chat, the settings' console preview, the footer's sprint disc); a view or style that two tabs share lives here, not inside one of them.
+  - `demo_constructor/`: what the UI Studio Constructor builds (no code). Each folder: `layout.json` (a tree: a container's blocks nested in `children`) and a `demo.tsx` that draws it with `Rendered`. The Constructor saves and opens them through the dev server (`dev/layouts.ts`, same Origin rule as the blueprints).
+  - A basic joins the Constructor with a `meta.tsx` next to it (starting props, the fields that edit them, how it is drawn, `container` if it takes blocks). `demo_constructor/registry.ts` finds them by itself: there is no list to keep.
+  - A basic never imports a higher home. When a basic needs one (every `Lightbox` should open the image editor), the app registers it at start: `main.tsx` passes `deferLightboxEditor(() => import(...))` to `setLightboxEditor`. The editor code loads on first opening; the basic shows the image and closing controls during loading, and falls back to `PlainLightbox` if loading fails. Once loaded, every image opens with the image bar and the wrench that shows or hides the drawing tools. Remove the registration and the plain lightbox comes back.
+  - **Image viewer standard:** All image-opening paths use the basics in `components/basics/lightbox/`: `LightboxBar` owns the Copy and Compare controls, `CompareCurtain` owns the before/after interaction, `clipboard.ts` handles PNG clipboard writes and feedback, and `compare.ts` owns compositing and zoom-aware divider mapping. The registered editor, fallback `PlainLightbox`, and `basics/image/ImageViewer` reuse these; no tab should duplicate their controls or clipboard logic. The clipboard copies original, edited, or the exact divided composition chosen in the viewer, without the toolbar.
+  - `demo_uistudio/toolkits/`: `model.ts` (the drawing's data and geometry, no UI), `export.ts` (PNG, download, colors), `toolkits.tsx` (the editors), `ImageLightbox.tsx`, and the dot grid: `dotgrid.ts` (its engine, pure and tested), `DotGrid.tsx` (the editor: select any cells, a key or a shape fills them; rulers, named regions, ready-made pieces, copies with coordinates or as structure, a picture or the block's sketch turned into shaded text) with `dotgrid.css`; its look as a textarea is `basics/textarea` (`is-grid`). `ui-studio/scripts/drawing.ts` only re-exports the model.
+- Skins are `[data-skin]` scopes. Ornaments are one-color SVGs used by skins.
+- Chat actions = icon-only buttons. Right-click = vesper’s own menu system.
+- **Local voice dictation.** `app/ui/src/shared/dictation.ts` captures a complete mono PCM WAV at 16 kHz and preflights the selected model before opening the microphone. `app/crate/src/features/ai_chat/voice/` decodes the WAV in memory and runs Moonshine V2 inference in Rust with Candle on a blocking thread. Accurate uses Spanish Small Streaming or English Medium Streaming. Fast uses Tiny Streaming in either language. The first use of each model downloads its pinned files into the Vesper data directory under `voice/moonshine` and verifies their SHA-256 hashes. The installer carries the inference code, and the user cache holds the weights. Vesper keeps one model warm and reports its name after a successful inference probe. An inference error leaves the recording available in browser memory for retry with either profile.
+- **Chat activity dock:** `ComposerBar` hosts one compact `ToolActivity` in the footer instead of the old stacked tool strip and duplicate Pi-status clock. It displays elapsed turn time and the current tool’s independently measured time; click for a bounded, scrollable tool timeline and specialized run details. `scripts/chat/toolTimeline.ts` merges live timing events with persisted Pi tool calls/results, treating missing historical durations as unknown rather than fabricating them. `PulseClock` remains the separate cache/connection-health control. The conversation's inline tool calls remain the authoritative full record.
+- **Codex subscription quota:** `ComposerBar` shows `CodexQuotaIndicator` alongside Pi’s independent context meter only for `openai-codex` models. Backend `GET /api/ai-chat/codex-usage` uses the locally authenticated Codex app-server JSON-RPC `account/rateLimits/read`, converts reported consumption into remaining percentage for the 5-hour and weekly windows, returns reset dates and caches successful reads for two minutes. It never reads or returns OAuth tokens or account IDs. Missing data is unknown, not 100% free; manual refresh is available.
+- Aurora UI code is never ported; only intent is read.
 
-- **Code of a tab lives in its tab, on both sides.** If
-  `ui/src/modules/<tab>/scripts/<sub>/` talks to the backend, the Rust side
-  of that conversation is in `crate/src/features/<tab>/<sub>/`, not in
-  `api/` or `core/`. Example: the chat UI (`ai-chat/{scripts,view}/chat/`)
-  ⇄ `features/ai_chat/chat/` (routes + WebSocket bridge).
-- **Routes of a feature live under `/api/<tab-kebab>/`** and are returned by
-  `Feature::routes()`. `features::router()` inits each feature through the
-  airbag and mounts only the ones that came up; a feature that fails
-  (e.g. `ai_chat.chat` without the Pi CLI) is listed in `/health` →
-  `broken_features` and its routes are absent.
-- **Engine modules have no tab** (`pi`, `terminal`, `audio`, `core`, `db`,
-  `api`, `tools`, `llm`, `agentic`). A tab is built on an engine: the chat
-  tab on `pi` (processes, lanes), the terminal tab on `terminal` (PTY).
-  `api/` keeps only cross-cutting routes (`/health`, auth, pairing,
-  appearance, approvals, `/api/events`, `/api/permissions`).
-- **The UI shell mirrors the engines, not a tab**: `ui/src/{main.tsx,
-  App.tsx, api.ts, socket.ts, events.ts, appearance.ts, i18n.ts, locales/,
-  app.css}` hold only what every module
-  shares (login gate, frame placement, `api()` fetch helper, the
-  `ModuleSocket` shape, strings). A
-  module's socket, state and CSS live in its own folder.
-- **Views are built from `ui/components/basics/`.** No raw HTML where a
-  basic exists (tabs → `Tabs`, pickable rows → `Item`, empty states →
-  `Empty`, errors → `Alert`, states/labels → `Badge`, collapsibles →
-  `Accordion`, text → `Typography`, layout → `Layout`: `Stack` (column),
-  `Row` (row, `wrap`, `justify`), `Grid` (auto-fit columns), `Spacer`,
-  gaps as spacing tokens `gap={2}`; `grow` takes the free room and may
-  shrink, `Row scroll` / `Stack scroll` scroll instead of poking out; a
-  module's CSS keeps only what is not layout — padding, borders, colors).
-  **A module's CSS never reaches inside a basic** (`.my-tab .vesper-card-header
-  {…}`): what the basic lacks goes into the basic, or it breaks silently
-  when the basic changes. `node dev/check.mjs layout` opens every tab at
-  390 / 820 / 1280 px and fails on anything that scrolls sideways or pokes
-  out of the window. If a basic lacks something (Item had
-  no click/active state), fix the basic, don't route around it. Raw
-  elements only for what no basic covers (xterm's host `div`; the terminal
-  tab's close / edit controls inside a `TabsTrigger`, a `div role="tab"`
-  so it may hold them). Each basic
-  is `<name>/<Name>.tsx` + its own `<name>.css` (imported by the TSX) +
-  `demo.tsx` (exports `Demo`, only the showcase). The gallery lives in
-  the **UI Studio tab** (`ui-studio/view/gallery/`, same files as the app,
-  live): it finds every `demo.tsx` under `ui/components/` (not `_shared/`)
-  and `ui/src/modules/` by itself (`import.meta.glob` in
-  `ui-studio/scripts/gallery.ts`), one section per demo, a demo that throws
-  shows its error in its own section. A new component, generic or
-  module-specific, just adds its `demo.tsx`. The UI Studio's sections:
-  Workspace, then Basics, Ornaments, Backgrounds, Skins, Blueprints and one
-  per module with demos; Day / Night and the skin there apply to the gallery
-  area only (`data-theme-mode` / `data-skin` scope a part, tokens.css).
-- **Skins are `[data-skin="<id>"]` scopes.** On `<html>` a skin dresses the
-  whole app; on any element, just that part (the Skins demo compares them
-  side by side). `complex/skins/<id>/<id>.css` holds the skin's tokens
-  (radius, borders, `--skin-font-display`, the ornaments it uses as
-  `--skin-*` urls); the look of a basic under it is `basics/<name>/<name>.<id>.css`,
-  imported by the basic next to its own CSS. `complex/skins/skins.ts`
-  lists them and applies one. `default` is the basics as they are.
-- **Chat actions are icon buttons** (`Button iconOnly` + `title`): the chat
-  is full, labels go to the tooltip (docs/AI_CHAT.md).
-- **Icons are `basics/icon/Icon.tsx`**: SVG bodies on a 24×24 grid,
-  stroked with `currentColor` (they take the text or accent color); its
-  demo lists every icon by name. An unknown name warns in dev.
-- **Ornaments are `complex/ornaments/<name>/<name>.svg`**: decorative
-  one-color SVGs, still or animated (chain, padlock, gothic-frame…), any
-  proportion. `Ornament.tsx` paints the file it is given (`src`, imported by
-  the caller) in `currentColor` through a mask; skins use the same files
-  from CSS. The component loads nothing by itself: `ornaments/demo.tsx`
-  finds every file for the gallery. Layers only use the ones below them:
-  basics ← ornaments ← backgrounds / skins. A skin draws nothing of its
-  own; it picks tokens, ornaments and per-basic looks.
-- **Toggles are `Toggle` / `ToggleGroup`, actions are `Button`.** A state
-  that stays on or off (bold, day / night) is a `Toggle` (`aria-pressed`);
-  picking from a set is a `ToggleGroup`. `Button`'s `active` prop does the
-  same job and is to be removed once its users move to `Toggle`.
-- **Aurora's UI code is not ported.** Its views mixed htm, loose CSS and
-  half-built components; a tab is rebuilt from the basics, reading Aurora
-  only for what the screen must do. When a screen needs more than the
-  basics give, the basic grows (one improvement serves every tab).
-- **Frame modules** (`navbar`, `footer`) follow the same mirror; a view may
-  call a cross-cutting route directly when it has no backend of its own
-  (the navbar's logout calls `/api/auth/logout`, the home profile picker
-  calls `/api/auth/*`).
+## Pi reasoning: capabilities, not a shared effort slider
 
-**Sub-features.** When a tab has a capability that can fail on its own (voice
-in ai-chat needs a microphone and audio), it gets its own folder on both
-sides and its own airbag, so it can break without taking the tab down. The
-full list is in the sub-features table below; a new one is added there
-first, then its folders.
+- Codex/Gemini/other API providers use Pi's native `thinkingLevel`, but
+  **do not blindly display the permissive Pi RPC choices**. The `provider`
+  reasoning capability in `app/pi-extension/reasoning-levels.ts` intersects Pi's
+  supported levels with documented, real API levels for known GPT models;
+  equivalent aliases (for example `minimal -> low`) are displayed only once.
+  For other providers, use Pi's model registry and explicit mappings without
+  inventing undocumented capabilities. A level such as `high` is an API
+  setting, never an assumed number of thinking tokens. Pi's internal `off`
+  maps to OpenAI API `none` only on models documented as supporting it.
+- A verified llama.cpp server uses `reasoning_budget` per completion; only
+  `app/pi-extension/reasoning-control.ts` may inject that server-specific field.
+  Probe `/health` and its `Server: llama.cpp` header instead of treating all
+  OpenAI-compatible or loopback servers as llama.cpp.
+- Keep the visible Pi effort control independent of the mode governing
+  permission approvals. Reuse `Popover`, `NativeSelect` and `Slider` basics.
+  Persist each API level / local budget by chat and model; never propagate
+  a local budget into the cloud API. `reasoning_end`/QuickAnswer is local only.
+- See [Pi compatibility & reasoning contracts](ai-chat/PI_COMPATIBILITY.md)
+  for field names, tests, and the local-vs-remote verification requirements.
 
-## Tabs
+## Notifications: dismissible chat errors and persistent Pi timeouts
 
-This map is the single source of truth for what the UI is made of. Aurora
-had 20 active modules plus 16 deactivated ones with no clear order; every
-one of them was reviewed on 2026-09-23 and placed here (or explicitly left
-out). A tab or sub-feature that is not in these tables does not exist.
+- `app/ui/src/modules/ai-chat/scripts/chat/useChat.ts` owns the **ephemeral** Pi
+  error state. `ChatView.tsx` draws it with the existing `basics/alert/Alert`,
+  including its `onDismiss` button, which only clears the inline error.
+  Closing the banner must never call `abort`, resend a command or hide a
+  separate notification in the bell.
+- `app/crate/src/features/ai_chat/chat/bridge.rs` publishes an actual
+  `PiError::Timeout` through `core/notifications` as a persistent `problem`
+  notice, deduplicated by chat and linked back to that chat. Both attach and
+  command responses are covered. Unexpected process exits and interactive
+  dialogs remain owned by `pi::watch_lane`.
+- `app/ui/src/modules/navbar/view/Notifications.tsx` already provides **Open**
+  and **Dismiss** controls with cross-device updates. Do not add an isolated
+  notifications list or create an alert from every rerender. A small inline
+  error is context; the bell is the durable record.
+- Test the inline `×` in the browser with a simulated chat error (no real Pi
+  timeout required). The Rust notification path takes effect after rebuilding
+  and restarting the backend, without forcing that restart in the middle of
+  active Pi / terminal sessions.
 
-### Frame (always visible, not tabs)
+## Color composition: theme accent, void, chrome, and reading surfaces
 
-| Module (`ui/src/modules/`) | Rust (`features/`) | Aurora origin (reference only) |
-|---|---|---|
-| `navbar` (**built**: tabs, approvals, bell, command palette Ctrl+K) | `navbar` | tab order, command palette |
-| `footer` (**built**: Pis running / working, broken features, CPU / RAM / GPU memory) | `footer` | `runtime_audit.py`, hardware meter |
+- The selected appearance theme owns `--vesper-accent` (painted by
+  `app/ui/src/appearance.ts`); do not hardcode red, green, violet, etc. in module
+  layouts. The Vesper Dusk background follows the same theme accent.
+- Dark mode restores **pure black** (`--vesper-bg: #000`) for the scene's
+  ground and blank workspace. This is NOT the background of text inputs.
+- The chrome (navbar, sidebar, footer and other framing furniture) uses
+  `--vesper-shell` / `--vesper-shell-raised`: translucent materials through
+  which the selected backdrop is visible, including behind the side rail.
+  The app backdrop is a shared `backgrounds/` scene, not a per-module image.
+- Text-bearing controls use **opaque reading surfaces**:
+  `--vesper-reading-surface` for Input, Textarea and chat composer, while
+  Cards use `--vesper-surface`. They must remain readable when bright ambient
+  streaks pass beneath the rest of the workspace. Avoid making a text input
+  transparent just because its parent is translucent.
+- Surface roles are distinct from semantic accents: `--vesper-accent` still
+  controls selection, focus and primary actions; `--vesper-accent-ink` is the
+  contrast-safe color for accent-colored text. Error, warning and success
+  are independent semantic colors, not shades of the chosen theme.
+- Light mode has its own opaque white reading material and translucent light
+  shell. Font, spacing, shape, motion stay shared across modes, and legacy
+  color aliases remain scoped to each mode for previews.
+- Edit these choices in the matching **basic**, global token or background
+  component; never scatter visual-material rules throughout feature modules.
+  Verify light/dark, two contrasting theme accents, and a scene with an
+  active sidebar, input and card after any visual-token change.
+
+## CSS: one prefix per module & strict basics centralization
+
+Each module's CSS sits next to its view and starts its rules strictly with its own prefix
+(`.vesper-chat-*`, `.vesper-char-*`, `.vesper-pics-*`, `.vesper-uistudio-*`, `.vesper-atelier-*`, `.vesper-music-*`, `.vesper-settings-*`, `.vesper-suno-*`…);
+the components keep theirs (`.vesper-badge`, `.vesper-dialog`, `.vesper-waveform`, `.vesper-piano-roll`…). A class that starts rules in two
+modules leaks one module's look into the other (`.vesper-studio` once was both the chat's studio and
+the UI Studio; `.vesper-canvas` both the chat's canvas and the constructor's). `make check-ui` fails
+on it (`dev/css-roots.mjs`), and on what breaks the UI at runtime (`dev/check-ui.mjs`).
+
+### Strict rules to prevent recurring CSS & component anti-patterns:
+1. **ZERO visual primitive CSS in `modules/`**:
+   - Visual and graphical primitives (waveforms, piano-rolls, audio meters, chips, dials, custom toggle bars) **NEVER** belong in a module's CSS.
+   - If a visual primitive is reusable or present in more than one place (e.g. `Waveform`, `PianoRoll`), it **MUST live in `app/ui/components/basics/`** with its own `.css` imported in `app/ui/components/ui.css`.
+   - Module CSS is **strictly for layout positioning and container sizing** specific to that module's view.
+2. **Never reinvent what a basic already does — Enhance the basic instead**:
+   - Do NOT invent custom CSS classes or raw HTML elements to mimic existing basics (e.g. NEVER write `<button class="vesper-lane-badge">`, `<div class="vesper-chip">`, or `<div class="vesper-aspect-presets"><button>`). Use `<Badge>` or `<ToggleGroup>` / `<ToggleGroupItem>`.
+   - If an existing basic needs a new capability or variant (e.g. `Item` needing `muted`, `Badge` needing an outline interactive button, `Select` needing image thumbs), **potenciar el basic en `app/ui/components/basics/`** (`Item.tsx`, `item.css`, `Badge.tsx`), add the prop, and normalize it there so the entire application benefits.
+3. **Strict prefix naming per file**:
+   - Sub-features and views within a module MUST include the module's namespace prefix.
+   - ❌ FORBIDDEN: `.vesper-rack-*` inside `music.css` (violates prefix ownership). ✅ USE: `.vesper-music-rack-*`.
+   - ❌ FORBIDDEN: `.vesper-text-modes-*` inside `settings/`. ✅ USE: `.vesper-settings-text-modes-*`.
+   - ❌ FORBIDDEN: Leaking `.vesper-sidebar-section` in `atelier.css`. ✅ USE: `.vesper-atelier-section`.
+   - ❌ FORBIDDEN: Styling `.vesper-item` or `.vesper-button` directly inside a module stylesheet.
+4. **Zero duplicate or orphaned stylesheets**:
+   - NEVER duplicate an existing component stylesheet in a module (e.g. `scratchpad-select.css` duplicating `select-image.css`). Delete the duplicate and import the shared basic.
+   - Delete orphaned stylesheets and stubs (`persona.css`, legacy Aurora dirs like `app/ui/modules/inicio/`).
+5. **Always verify with `make check-ui`**:
+   - Runs `dev/check-ui.mjs` (verifies TypeScript types and zero runtime syntax breaks) and `dev/css-roots.mjs` (verifies single ownership of CSS prefixes across modules). Both must return OK.
+
+### Basics performance
+
+- High-frequency input and observer notifications use `_shared/frameTask.ts`
+  to coalesce visual work before paint. Cancel pending work and detach gesture
+  listeners on unmount; commit the final pointer position on release.
+- Resizing and sorting retain panel contents and batch geometry/target reads.
+  Gesture listeners track one pointer and remain valid outside the handle;
+  cancellation, capture loss, blur and unmount release their resources.
+  Drawers also cancel active gestures immediately when externally closed.
+- Closed `CollapsibleLine` output does not observe mutations for auto-scroll.
+  An open line still respects the reader's scrollback position.
+- `Waveform` reuses peak geometry while its selection overlay changes. Treat
+  peak arrays as immutable and replace the array when samples change.
+- Tooltip context owns each trigger, timer and accessible description. Never
+  resolve a tooltip through a document-wide selector for the first trigger.
+- `CodeEditor` retains highlighted line nodes when only the cursor changes;
+  update the previous and current line classes without replacing the document.
+  Measure marker positions only when markers are rendered. Gutter selection
+  searches ordered line positions and batches pointer movement before paint.
+- Footer status shares one pending request across readers. Stop its timer while
+  the document is hidden, refresh on return, and ignore results belonging to a
+  disposed subscription. Do not accumulate requests behind a slow backend.
+- The lightbox editor is registered through an injected, deferred loader.
+  Share its code request, keep image state local, and preserve close/Escape and
+  a plain-viewer fallback while the optional editor is unavailable.
+  Image loading and initial fit frames belong to the editor's lifetime: abort
+  pending fetches and cancel queued fit work when changing images or closing.
+- Vite uses explicit manual chunk membership: shared preload helpers must not
+  pull optional diagram or terminal vendors into the startup import graph.
+- Reproducible measurements and browser checks: [Basics performance](BASICS_PERFORMANCE.md).
+
+
+## Tabs (single source of truth)
+
+### Frame (always visible)
+- **navbar** — tabs, approvals strip, bell, Ctrl+K palette
+- **footer** — running Pis, broken features, CPU/RAM/GPU, a warning when the disk chokes (threads stuck on it, and who holds them)
 
 ### Tabs (20)
-
-| Tab (`ui/src/modules/`) | Rust (`features/`) | Aurora origin (reference only) |
+| Tab | Status | Notes |
 |---|---|---|
-| `ai-chat` (**built**: chat) | `ai_chat` | `src/pi/`, `src/voz/`, `ui/modules/ai-chat/` |
-| `chain` | `chain` | `src/labs/`, `src/agentic/` |
-| `comfyui` (**built**: status, its own UI embedded when it runs, `comfyui.*` tools; Prompts sub-tab) | `comfyui` | `src/comfyui/`, `ui/modules/comfyui/` |
-| `detective-tokens` (**built**: local token estimate, context-window fill) | `detective_tokens` | `src/vigilia/` token analysis |
-| `editor` (**built**: the workspace folder by folder, save with conflicts, run a script behind the gate) | `editor` | `src/tools/`, `code_runner.py` |
-| `grid` | `grid` | `src/labs/` |
-| `home` (**built**: one search over chats / Pi sessions / notes / wiki, links, reminders that notify, launchers) | `home` | `src/home/`, `ui/modules/inicio/` |
-| `music` (**built**: library, views, player, rack, Studio, tags, move / copy / delete) | `music` | `src/musica/`, `audio_engine.py` |
-| `navigator` | `navigator` | `src/web/` |
-| `pdf` (**built**: pdf.js viewer, key phrases marked by a local model or Pi, painted over the page; a Text mode) | `pdf` | `ui/modules/aurora-pdf/` |
-| `productivity` (**built**: task board, browser captures, clips; `tasks.*`, `captures.*`, `capture.save`, `clips.*` tools) | `productivity` | `productividad_*` tables |
-| `scratchpad` (**started**: notes, blocks, live, Pi tools) | `scratchpad` | `ui/modules/scratchpad/`, `src/tools/notes.py` |
-| `settings` (**started**: permission rules) | `settings` | `ui/modules/ajustes/`, `runtime_config.py`, `pi/config.py` |
-| `stats` (**built**: Pi usage — totals, tokens per day, by model) | `stats` | `src/labs/`, energy/usage |
-| `suno-integration` | `suno_integration` | `extensions/suno-fix` (copy in `vesper/extensions/suno-fix/`) |
-| `terminal` (**built**: phases 1–2) | `terminal` | `ui/deactivated/modules/terminal/`, `src/terminal_runtime.py`; engine = backend module `crate/src/terminal/` |
-| `toolkit` (**built**: the tool catalog; Tool Forge — drafts, sandbox tests, approval by name@version, active tools as `forge.<name>`) | `toolkit` | `src/tools/`, forge |
-| `ui-studio` (**started**, visual phase: workspace, Constructor, the component gallery, blueprints) | `ui_studio` | `ui/deactivated/modules/ui-studio/` (its `README.md` is a design contract), `src/tools/ui_studio.py`, `src/labs_studio.py`; tables `0008_studio` |
-| `webnavigator` | `webnavigator` | `src/browser/`, CDP |
-| `wiki` (**built**: markdown files of `<workspace>/wiki`, tree, reader / writer, autosave with conflicts, search) | `wiki` | `src/labs/` wiki |
+| ai-chat | built (chat) | rich UI + Canvas visual (board: `docs/ai-chat/aichat_canvas.md`) + Characters (`docs/ai-chat/CHARACTERS.md`, next phase `docs/ai-chat/CHARACTER_SYSTEM.md`) |
+| chain | placeholder | |
+| comfyui | built | Atelier, Cinema, Prompts, embedded ComfyUI, Music / Audio (`docs/musics/SUNO_INTEGRATION.md`) |
+| detective-tokens | built | local estimate |
+| editor | built | workspace + gated run |
+| files | started | compact local file explorer (Rust backend + Preact Basics), Vite-only interactive preview at `/files/` |
+| grid | placeholder | |
+| home | built | universal search, links, reminders, launchers |
+| music | built | library, player, tags, Studio |
+| navigator | placeholder | |
+| pdf | built | pdf.js + key-phrase marks |
+| productivity | built | tasks, captures, clips |
+| scratchpad | started | notes, blocks, live, Pi tools |
+| settings | started | permission rules, devices, appearance |
+| stats | built | Pi usage |
+| terminal | built (phases 1-2) | |
+| toolkit | built | catalog + Tool Forge |
+| ui-studio | started (visual) | Workspace, Constructor, Drawing, Code, Gallery, Blueprints |
+| webnavigator | placeholder | |
+| wiki | built | markdown tree + reader/writer |
 
-### Sub-features (own folder on both sides, own airbag)
-
-| Sub-feature (UI / Rust) | What it is | Aurora origin (reference only) | Folders |
-|---|---|---|---|
-| `ai-chat/chat` · `ai_chat/chat` | the Pi chat | `ui/modules/ai-chat/` | ✅ built (basic UI; rich UI next) |
-| `ai-chat/voice` · `ai_chat/voice` | STT + TTS | `src/voz/`, `voz.js` | ✅ |
-| `ai-chat/cloud` · `ai_chat/cloud` | web-AI panes through the extension relay (duo, endpoints) | `ui/deactivated/modules/llmcloud/` | ✅ (needs `extensions/aihub` ported) |
-| `home/control-center` · `home/control_center` | missions, orchestrator, MCP, services, tools | `ui/modules/inicio/control-center/` + `ui/deactivated/modules/aurora/` (merge) | ✅ |
-| `webnavigator/captures` · `webnavigator/captures` | page text, OCR, YouTube transcripts, capture history | `ui/modules/webnavigator/scripts/capturas.js` + `ui/deactivated/modules/captura/` (merge) | ✅ |
-| `comfyui/prompts` · `comfyui/prompts` | prompt library + chip builder (`prompt_library`, 0019; `prompts.*` tools) | `ui/deactivated/modules/prompts/` | ✅ built |
-| `wiki/reader` · `wiki/reader` | markdown reader over the workspace | `ui/deactivated/modules/md-reader/` | 🟡 the wiki's read mode; other workspace folders ⬜ |
-| `navigator/library` · `navigator/library` | resource browser (notes, chats, prompts, captures, files) | `ui/deactivated/modules/library/` | ✅ |
-| `ui-studio/uml` · `ui_studio/uml` | UML modeler (model is the truth, diagrams are views) | `ui/deactivated/modules/aurora-uml-studio/` | ✅ |
-| `music/player`, `music/tags` | playback, tag editing | `src/musica/` | ✅ built (part of the Music tab) |
-| `toolkit/forge` | personal forged tools | `src/tools/forge.py`; tables `0005_forge` | ✅ built (`features/toolkit/forge.rs`) |
+### Sub-features (own airbag)
+ai-chat/{chat,characters,voice,canvas,cloud} · home/control-center · webnavigator/captures · comfyui/{atelier,cinema,prompts,music} · wiki/reader · navigator/library · ui-studio/uml · music/{player,tags} · toolkit/forge
 
 ### Left out on purpose
-
-| Aurora module | Why |
-|---|---|
-| `ui/deactivated/modules/stylecatalog/` | component catalog scanned from disk: the UI Studio's gallery covers it |
-| `ui/deactivated/modules/vtuber2d/` | 2D avatar experiment (a Labs component); revisit if avatars come back |
-| `ui/deactivated/modules/{ai-chat,ajustes,music,scratchpad,wiki}/` | older versions of active modules |
-
-Aurora paths show where useful code may be found, not what to reproduce.
+stylecatalog (replaced by gallery), vtuber2d (experiment), old deactivated module versions.
 
 ## Data flow
 
 ```
-UI module (TSX) ── HTTP /api/... ─────────► api / features ──► core ──► SQLite
-                ── WS /api/<tab>/ws ──────► features/<tab> ──► engine (pi, terminal)
-                ◄─ SSE /api/events ───────  core/hub (per user) ◄── every change
-Pi ── tool_call hook ── POST /api/permissions/check (VESPER_TOKEN) ──► core/permissions
-Pi ── vesper_* tool ─── POST /api/tools/:name/run  (VESPER_TOKEN) ──► tools ──► gate + tool_runs
+UI ── HTTP /api/... ──► api/features ──► core ──► SQLite
+   ── WS /api/<tab>/ws ──► features/<tab> ──► engine (pi/terminal)
+   ◄─ SSE /api/events ── core/hub (per user)
+Pi ── tool_call ── POST /api/permissions/check ──► permissions
+Pi ── vesper_*  ── POST /api/tools/:name/run ──► tools + gate
 ```
 
-- **One WebSocket per feature** (`/api/ai-chat/ws`, `/api/terminal/ws`),
-  all with the same client shape (`ui/src/socket.ts`: queued sends,
-  `request_id` replies, reconnect → attach again). A feature's live objects
-  (a chat lane, a terminal session) belong to the server, not to the
-  socket: any device attaches to them.
-- **One event stream per user** (`/api/events`, SSE): `approval_requested`
-  / `approval_resolved`, `permissions_changed`, `notifications_changed`,
-  `chats_changed`, `note_changed`, `devices_changed`, `appearance_changed`. It only wakes clients; they read the
-  truth from the API. The browser opens a single EventSource for every
-  module (`ui/src/events.ts`): HTTP/1.1 allows 6 connections per host.
-- Every change a client makes is written to the DB first and then pushed to
-  the user's other clients, so all devices show the same state.
-- **Where UI state lives, by whom it belongs to:**
-  - **The person's** (last open chat or module, theme, skin, background):
-    the DB, so it follows them to every device and survives a reinstall.
-  - **This device's comfort** (a collapsed sidebar, a panel's width, the
-    gallery's tab): `localStorage`, every read and write in try/catch,
-    losing it must not matter. It is per origin: the dev server
-    (`localhost:1420`) and a packaged Tauri app do not share it, and a
-    changed Tauri identifier starts empty.
-  - **Where you are inside a view**: the URL (route or `#`), which also
-    works in Tauri without an address bar and makes direct links.
+- One WebSocket per feature, shared client shape, server-owned live objects.
+- One SSE stream per user; clients always re-read truth from API.
+- State ownership:
+  - Person’s data → DB
+  - Surface position (tab, panes, open files) → `place.ts` (sessionStorage + localStorage per surface)
+  - Device comfort → localStorage
+  - In-view location → URL hash
 
 ## Permissions
 
-One system (`core/permissions`, table `permissions`) for everything an agent
-or a client can do. A request is **scope** (`pi`, `tool`, `mcp`, `browser`,
-`forge`) + **target** (tool name) + **resource** (command, path, domain) +
-**client** + **chat** + **risk**. Every rule that matches competes: the most
-specific wins, deny wins ties, no match asks. Users are born with three
-rules: low allows, medium and high ask.
+Single system for every agent and client action.
 
-- **Pi's tools** (built): the vesper Pi extension's `tool_call` hook asks
-  vesper before each tool runs. Risk: read / ls / grep / find low; edit /
-  write low inside the user's workspace, high outside; bash medium, high
-  when the shell guard calls it destructive. Ask → an approval shown live
-  on every device (navbar strip) → allow / deny, optionally remembered as a
-  rule for that chat. vesper unreachable → Pi blocks the tool.
-- **What a person's client asks directly** (built): `bash`, package
-  install / remove / update and exports to a path sent to the chat bridge
-  (scope `pi`, the client as caller), and every new terminal (scope
-  `tool`, target `terminal`, low). The request waits for the answer off
-  the socket loop; refused = `permission.denied`.
-- **Project trust** (built): trusting a project (or `default-project-trust
-  = always`) is high risk: it lets the project's `.pi` extensions run. Any
-  trust change restarts every Pi of the user.
-- **Pi extension `confirm` dialogs** (built): target `confirm`, resource =
-  the exact title + message, medium. The lane answers from a remembered
-  rule even with no device attached; otherwise the person answers (the
-  dialog offers "always / never in this chat").
-- **vesper's own tools** (built): scope `tool`, target = tool name,
-  resource = what the call touches (URL, query, note). Gated when they run,
-  not in Pi's hook, so the rule sees the real resource.
-- **Rules screen** (built): Settings → Permissions lists every rule; the
-  decision is edited in place; remembered rules are deleted there; the
-  three per-risk defaults can change but not go. Only app / sidebar reach
-  the rules API: an agent never edits the rules that gate it.
-- **Chat modes** (built): Manual / Edit automatically / Auto / Bypass, per
-  chat or the person's default, set only from the person's app (an agent
-  never widens its own gate). A mode answers only what the rules would ask:
-  a deny rule still denies, a `confirm` dialog is never answered by a mode,
-  and only requests made in a chat have one.
-- **MCP tools** (built): scope `mcp`, target `mcp.<server>.<tool>`, the tool's
-  risk (the server's `readOnlyHint` / `destructiveHint`, or what the person
-  set in Settings), resource = the arguments.
-- **Forge tools** (built): scope `forge`, target `forge.<name>`, the version's risk
-  (never below what its permissions need), run in bubblewrap.
-- **Next:** browser capabilities — same resolver.
+Request = scope + target + resource + client + chat + risk.  
+Most specific rule wins, deny wins ties, no match → ask.
+
+Users start with three rules (low allow, medium/high ask).
+
+Chat modes only answer “ask” cases; deny and confirm stay absolute.
+
+Rules screen is reachable only from the person’s app/sidebar.
 
 ## Identity
 
-- **User:** a person (`users`). Has no token.
-- **System token:** proves a process runs on this machine
-  (`data/secrets/system.token`). Not a user.
-- **Session:** a client acting for a user (`sessions`: app, sidebar, vscode,
-  extension, mcp, pi), one token each, expiring and revocable. Pi gets a
-  `pi` session per lane through `VESPER_TOKEN`, so its calls back to vesper
-  act as the chat's owner.
-- **Pairing:** vscode / extension / mcp read the system token, `POST
-  /api/pair {user, client, label}`, and poll `GET /api/pair/:id`. The user
-  approves from the app (`POST /api/approvals/:id`); the next poll returns
-  the session token, once.
-- **Pairing by code** (clients that cannot read `system.token`: the browser
-  extension): in the app, Settings → Devices → `POST /api/pair/code
-  {client}` gives a one-time code (`XXXX-XXXX`, 40 bits, 10 min; a new one
-  replaces the unused one); the client sends `POST /api/pair/redeem {code,
-  label}` (no auth: the code is the proof) and gets its session token,
-  once. Settings → Devices lists paired clients (`GET /api/auth/devices`)
-  and disconnects them (`DELETE /api/auth/devices/:id`); only app / sidebar
-  reach these. A client disconnects itself with `/api/auth/logout`.
+- **User** — person (no token)
+- **System token** — proves process is on this machine
+- **Session** — client acting for a user (app, sidebar, vscode, extension, mcp, pi). Pi receives a per-lane `VESPER_TOKEN`.
+- **Pairing** — by system token or one-time code (browser extension). Devices listed and revocable in Settings.
+

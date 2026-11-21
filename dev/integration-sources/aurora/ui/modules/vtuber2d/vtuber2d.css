@@ -1,0 +1,44 @@
+.topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.07)}.topbar h1{margin:2px 0 0;font-size:clamp(22px,3vw,34px)}.eyebrow{margin:0;color:#9ba8bd;font-size:11px;text-transform:uppercase;letter-spacing:.15em}.app-shell button.active,.app-shell button.primary{background:rgba(127,116,255,.24);border-color:rgba(154,146,255,.6)}.stage{position:relative;width:min(100%,720px);height:min(78vh,820px);min-height:560px;border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 34%,rgba(151,118,255,.18),transparent 33%),radial-gradient(circle at 50% 72%,rgba(84,112,255,.09),transparent 38%),linear-gradient(180deg,#121724,#0c111b 70%,#090c13);border:1px solid rgba(255,255,255,.08)}.stage:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:28px 28px}.stage:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 -90px 120px rgba(0,0,0,.32)}.asset{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none}.avatar-rig[data-left-pose="wave"] .arm-left-img{transform:translateX(-50%) translate(calc(var(--left-arm-x,0%) + 2%),calc(var(--left-arm-y,0%) - 2%)) scale(var(--left-arm-scale,1)) rotate(calc(var(--left-arm-rotation,0deg) - 42deg))}.avatar-rig[data-left-pose="peace"] .arm-left-img{transform:translateX(-50%) translate(calc(var(--left-arm-x,0%) + 1%),calc(var(--left-arm-y,0%) - 1%)) scale(var(--left-arm-scale,1)) rotate(calc(var(--left-arm-rotation,0deg) - 24deg))}.avatar-rig[data-right-pose="wave"] .arm-right-img{transform:translateX(-50%) translate(calc(var(--right-arm-x,0%) - 2%),calc(var(--right-arm-y,0%) - 2%)) scale(var(--right-arm-scale,1)) rotate(calc(var(--right-arm-rotation,0deg) + 42deg))}.avatar-rig[data-right-pose="peace"] .arm-right-img{transform:translateX(-50%) translate(calc(var(--right-arm-x,0%) - 1%),calc(var(--right-arm-y,0%) - 1%)) scale(var(--right-arm-scale,1)) rotate(calc(var(--right-arm-rotation,0deg) + 24deg))}.inspector pre{margin:0;padding:14px;border-radius:14px;background:#07090e;border:1px solid rgba(255,255,255,.07);color:#b8c7df;font-size:12px;line-height:1.55;overflow:auto;min-height:230px;white-space:pre-wrap}@media(max-width:900px){.stage{height:760px}}@media(max-width:520px){.topbar{padding:14px}.stage{height:560px;min-height:480px}}
+
+
+/* face workshop */
+.face-workshop{height:88%;width:auto;aspect-ratio:1/1;bottom:5%;}
+.face-workshop .body-img,.face-workshop .arm-img,.face-workshop .staff-img,.face-workshop .brows-sprite{display:none;}
+.face-workshop .head-stack{left:50%;top:50%;width:82%;transform:translate(calc(-50% + var(--head-x) + var(--head-local-x,0%)),calc(-50% + var(--head-y) + var(--head-local-y,0%))) scale(var(--head-local-scale,1)) rotate(calc(var(--head-rot) + var(--head-local-rotation,0deg)));transform-origin:50% 70%;}
+.face-workshop .hair-back-wrap{display:block;left:50%;top:50%;width:82%;transform:translate(calc(-50% + var(--head-x) + var(--hair-back-x,0%)),calc(-50% + var(--head-y) + var(--hair-back-y,0%))) rotate(calc(var(--head-rot) + var(--hair-lag) + var(--hair-back-rotation,0deg))) scale(var(--hair-back-scale,1));transform-origin:50% 70%;}
+.face-workshop .hair-front-img{display:block;inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--hair-front-x,0%),var(--hair-front-y,0%)) rotate(calc(var(--hair-lag)*-.28 + var(--hair-front-rotation,0deg))) scale(var(--hair-front-scale,1));transform-origin:50% 50%;}
+.face-workshop .hat-img{display:var(--hat-display,block);inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--hat-x,-2%),var(--hat-y,-18%)) scale(var(--hat-scale,1.08)) rotate(var(--hat-rotation,0deg));transform-origin:50% 72%;}
+.face-workshop .head-img{inset:0;width:100%;height:100%;object-fit:contain;}
+.face-workshop .eye-white-sprite,.face-workshop .iris-window,.face-workshop .eyes-sprite{left:calc(25% + var(--eyes-x,0%));top:calc(39% + var(--eyes-y,0%));width:50%;height:auto;aspect-ratio:1536/1024;transform:scale(var(--eyes-scale,1)) rotate(var(--eyes-rotation,0deg));transform-origin:50% 50%;}
+.face-workshop .eye-white-sprite{z-index:43;}
+.face-workshop .iris-window{z-index:44;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;}
+.face-workshop .iris-window .iris-sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--iris-expression-x,0%),var(--iris-expression-y,0%)) scale(var(--iris-expression-scale,1)) rotate(var(--iris-expression-rotation,0deg));pointer-events:none;user-select:none;}
+.face-workshop .eyes-sprite{z-index:46;}
+.face-workshop .mouth-sprite{display:block;left:calc(39% + var(--mouth-x,0%));top:calc(56% + var(--mouth-y,0%));width:22%;height:auto;transform:scale(var(--mouth-scale,1)) rotate(var(--mouth-rotation,0deg));transform-origin:50% 50%;}
+/* full-body workshop: same calibrated face/hair layers, but mounted on the complete rig */
+.full-workshop{height:94%;width:auto;aspect-ratio:1024/1900;bottom:1%;transform:translateX(calc(-50% + var(--full-x,0%))) translateY(var(--full-y,0%)) scale(var(--full-scale,1)) rotate(var(--full-rotation,0deg));transform-origin:50% 100%;}
+.full-workshop .head-stack{left:50%;top:1.5%;width:67%;transform:translate(calc(-50% + var(--head-x) + var(--head-local-x,0%)),calc(var(--head-y) + var(--head-local-y,0%))) scale(var(--head-local-scale,1)) rotate(calc(var(--head-rot) + var(--head-local-rotation,0deg)));transform-origin:50% 70%;}
+.full-workshop .hair-back-wrap{display:block;left:50%;top:1.5%;width:67%;transform:translate(calc(-50% + var(--head-x) + var(--hair-back-x,0%)),calc(var(--head-y) + var(--hair-back-y,0%))) rotate(calc(var(--head-rot) + var(--hair-lag) + var(--hair-back-rotation,0deg))) scale(var(--hair-back-scale,1));transform-origin:50% 70%;}
+.full-workshop .hair-front-img{display:block;inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--hair-front-x,0%),var(--hair-front-y,0%)) rotate(calc(var(--hair-lag)*-.28 + var(--hair-front-rotation,0deg))) scale(var(--hair-front-scale,1));transform-origin:50% 50%;}
+.full-workshop .head-img{inset:0;width:100%;height:100%;object-fit:contain;}
+.full-workshop .brows-sprite{display:none;}
+.full-workshop .eye-white-sprite,.full-workshop .iris-window,.full-workshop .eyes-sprite{left:calc(25% + var(--eyes-x,0%));top:calc(39% + var(--eyes-y,0%));width:50%;height:auto;aspect-ratio:1536/1024;transform:scale(var(--eyes-scale,1)) rotate(var(--eyes-rotation,0deg));transform-origin:50% 50%;}
+.full-workshop .eye-white-sprite{z-index:43;}
+.full-workshop .iris-window{z-index:44;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;}
+.full-workshop .iris-window .iris-sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--iris-expression-x,0%),var(--iris-expression-y,0%)) scale(var(--iris-expression-scale,1)) rotate(var(--iris-expression-rotation,0deg));pointer-events:none;user-select:none;}
+.full-workshop .eyes-sprite{z-index:46;}
+.full-workshop .mouth-sprite{display:block;left:calc(39% + var(--mouth-x,0%));top:calc(56% + var(--mouth-y,0%));width:22%;height:auto;transform:scale(var(--mouth-scale,1)) rotate(var(--mouth-rotation,0deg));transform-origin:50% 50%;}
+.full-workshop .hat-img{display:var(--hat-display,block);inset:0;width:100%;height:100%;object-fit:contain;transform:translate(var(--hat-x,-2%),var(--hat-y,-18%)) scale(var(--hat-scale,1.08)) rotate(var(--hat-rotation,0deg));transform-origin:50% 72%;}
+.mood-avatar .mood-sheet{
+  display:block;
+  width:400%;
+  height:200%;
+  max-width:none;
+  user-select:none;
+  pointer-events:none;
+  transform:translate(var(--mood-sheet-x,0%),var(--mood-sheet-y,0%));
+}
+.mood-neutral{--mood-sheet-x:0%;--mood-sheet-y:0%}
+.mood-happy{--mood-sheet-x:-50%;--mood-sheet-y:0%}
+.mood-angry{--mood-sheet-x:0%;--mood-sheet-y:-50%}
+.mood-surprised{--mood-sheet-x:-75%;--mood-sheet-y:0%}

@@ -1,0 +1,25 @@
+/* Nebula: a faint cosmic glow in the black and a line of light along the
+   top, sweeping on the running one. */
+[data-skin=nebula] .vesper-console {
+  border-color: color-mix(in srgb, var(--vesper-accent) 18%, transparent);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--vesper-accent) 10%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, #6a5cff 8%, transparent), transparent 65%),
+    color-mix(in srgb, var(--vesper-accent) 3%, #000);
+}
+[data-skin=nebula] .vesper-console::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vesper-accent) 80%, #fff), transparent) 0 0 / 200% 100%;
+}
+[data-skin=nebula] .vesper-console.is-running::before { animation: vesper-skin-nebula-sweep 2.4s linear infinite; }
+/* Its ANSI: cosmic violets, pinks and star blues. */
+[data-skin=nebula] .vesper-console {
+  --vesper-ansi-5: #b388ff; --vesper-ansi-13: #d6b8ff; --vesper-ansi-4: #7c8cff; --vesper-ansi-12: #a9b4ff;
+  --vesper-ansi-6: #6ad8ff; --vesper-ansi-14: #a8ecff; --vesper-ansi-1: #ff6fae; --vesper-ansi-9: #ff9cc9;
+}

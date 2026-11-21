@@ -1,0 +1,23 @@
+/* Full-scene treatments colourise imported images and legacy canvas output.
+   Blood keeps its dense wash; Crypt and Crimson add the contrast pass below. */
+html:is([data-tema="blood"],[data-tema="crypt"],[data-tema="crimson"],[data-tema="gold"],[data-tema="aurora"],[data-tema="ocean"],[data-tema="lime"],[data-tema="amber"],[data-tema="abyssal"],[data-tema="sulfur"],[data-tema="sakura"],[data-tema="hanami"],[data-tema="frost"],[data-tema="glaciar"])[data-theme-mode="dark"] {
+  --aurora-scene-ink: color-mix(in srgb, var(--aurora-accent) 84%, #fff);
+  --aurora-scene-ink-soft: color-mix(in srgb, var(--aurora-accent) 72%, #fff);
+  --aurora-scene-ground: color-mix(in srgb, var(--aurora-accent) 24%, #000);
+}
+
+html:is([data-tema="blood"],[data-tema="crypt"],[data-tema="crimson"],[data-tema="gold"],[data-tema="aurora"],[data-tema="ocean"],[data-tema="lime"],[data-tema="amber"],[data-tema="abyssal"],[data-tema="sulfur"],[data-tema="sakura"],[data-tema="hanami"],[data-tema="frost"],[data-tema="glaciar"])[data-theme-mode="light"] {
+  --aurora-scene-ink: color-mix(in srgb, var(--aurora-accent) 88%, #000);
+  --aurora-scene-ink-soft: color-mix(in srgb, var(--aurora-accent) 68%, #000);
+  --aurora-scene-ground: color-mix(in srgb, var(--aurora-accent) 22%, #fff);
+}
+
+html:is([data-tema="blood"],[data-tema="crypt"],[data-tema="crimson"],[data-tema="gold"],[data-tema="aurora"],[data-tema="ocean"],[data-tema="lime"],[data-tema="amber"],[data-tema="abyssal"],[data-tema="sulfur"],[data-tema="sakura"],[data-tema="hanami"],[data-tema="frost"],[data-tema="glaciar"]) .aurora-bg-layer,
+html:is([data-tema="blood"],[data-tema="crypt"],[data-tema="crimson"],[data-tema="gold"],[data-tema="aurora"],[data-tema="ocean"],[data-tema="lime"],[data-tema="amber"],[data-tema="abyssal"],[data-tema="sulfur"],[data-tema="sakura"],[data-tema="hanami"],[data-tema="frost"],[data-tema="glaciar"]) .aurora-scene-host {
+  background-color: var(--aurora-scene-ground);
+}
+
+/* La capa `.aurora-scene-host::after { mix-blend-mode: color }` a pantalla
+   completa se quitó: componía sobre toda la escena cada frame. Las escenas
+   ya se tiñen solas con --aurora-accent (canvas: readThemeColors; SVG:
+   --aurora-scene-ink/ground de arriba), así que era un segundo pase redundante. */

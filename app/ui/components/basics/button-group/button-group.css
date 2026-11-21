@@ -1,0 +1,82 @@
+.vesper-button-group {
+  display: inline-flex;
+  gap: 8px; /* solo se ve entre grupos anidados -- entre .vesper-button hermanos lo pisa el margin-left: -1px de abajo */
+  max-width: 100%;
+  overflow-x: auto;
+}
+.vesper-button-group[data-orientation="vertical"] {
+  overflow-x: visible;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.vesper-button-group > .vesper-button {
+  flex: none; /* nunca se achican para "caber" -- se scrollea en vez de aplastarse */
+}
+.vesper-button-group[data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+.vesper-button-group > .vesper-button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.vesper-button-group[data-orientation="vertical"] > .vesper-button {
+  margin-left: 0;
+  margin-top: -1px;
+}
+.vesper-button-group > .vesper-button:first-child {
+  border-radius: var(--vesper-radius-sm) 0 0 var(--vesper-radius-sm);
+  margin-left: 0;
+}
+.vesper-button-group > .vesper-button:last-child {
+  border-radius: 0 var(--vesper-radius-sm) var(--vesper-radius-sm) 0;
+}
+.vesper-button-group[data-orientation="vertical"] > .vesper-button:first-child {
+  border-radius: var(--vesper-radius-sm) var(--vesper-radius-sm) 0 0;
+}
+.vesper-button-group[data-orientation="vertical"] > .vesper-button:last-child {
+  border-radius: 0 0 var(--vesper-radius-sm) var(--vesper-radius-sm);
+  margin-top: -1px;
+}
+.vesper-button-group > .vesper-button:hover,
+.vesper-button-group > .vesper-button:focus-visible,
+.vesper-button-group > .vesper-button.fx-active {
+  position: relative;
+  z-index: 1;
+}
+
+.vesper-button-group-separator {
+  flex: none;
+  background: var(--vesper-border);
+}
+.vesper-button-group-separator[data-orientation="vertical"] {
+  width: 1px;
+  align-self: stretch;
+}
+.vesper-button-group-separator[data-orientation="horizontal"] {
+  height: 1px;
+  align-self: stretch;
+}
+
+.vesper-button-group-text {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-sm) 0 0 var(--vesper-radius-sm);
+  border-right: 0;
+  background: var(--vesper-surface-1);
+  color: var(--vesper-text-dim);
+  font: var(--vesper-type-caption);
+  white-space: nowrap;
+}
+.vesper-button-group-text + .vesper-button {
+  border-radius: 0 var(--vesper-radius-sm) var(--vesper-radius-sm) 0;
+}
+
+/* Toolbar (variant="toolbar"): loose buttons, a hairline between groups —
+   a bar of actions (Aurora's footer of icons). */
+.vesper-button-group[data-variant="toolbar"] { gap: 2px; align-items: center; }
+.vesper-button-group[data-variant="toolbar"] > .vesper-button,
+.vesper-button-group[data-variant="toolbar"][data-orientation="vertical"] > .vesper-button { margin: 0; border-radius: var(--vesper-radius-sm); }
+.vesper-button-group[data-variant="toolbar"] > .vesper-button-group-separator { margin: 0 var(--vesper-space-1); }

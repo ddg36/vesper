@@ -1,0 +1,42 @@
+.au-native-select {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+}
+
+.au-native-select select {
+  width: 100%;
+  height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+  font-size: 13px;
+  font-family: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+
+.au-native-select select:focus {
+  outline: none;
+  border-color: var(--aurora-accent);
+}
+
+.au-native-select select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.au-native-select select[aria-invalid="true"] {
+  border-color: var(--aurora-error);
+}
+
+.au-native-select-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--aurora-text-dim);
+  pointer-events: none;
+}

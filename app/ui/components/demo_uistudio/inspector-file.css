@@ -1,0 +1,29 @@
+/* Narrow Canvas layout for shared Hand-made inspectors. */
+.vesper-css-file-inspector, .vesper-js-file-inspector { display:flex; flex-direction:column; gap:10px; min-width:0; min-height:0; height:100%; padding:10px; overflow-y:auto; scrollbar-width:thin; color:var(--vesper-text); }
+.vesper-file-inspector-bar { display:flex; align-items:center; gap:6px; min-width:0; flex:none; padding-bottom:7px; border-bottom:1px solid var(--vesper-divider); }
+.vesper-file-inspector-label { white-space:nowrap; font-size:11px; font-weight:650; }
+.vesper-file-inspector-bar > .vesper-select { flex:1 1 0; min-width:0; }
+.vesper-file-inspector-select { min-width:0; width:100%; overflow:hidden; display:flex; align-items:center; gap:4px; }
+.vesper-file-inspector-select .vesper-select-value { display:block; flex:1 1 0; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; }
+.vesper-file-inspector-select .vesper-select-trigger-icon { flex:none; }
+.vesper-css-file-inspector .vesper-handmade-css-target strong { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.vesper-css-file-inspector .vesper-handmade-css-target span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.vesper-file-inspector-count { margin-left:auto; font-size:11px; color:var(--vesper-text-dim); white-space:nowrap; }
+.vesper-file-inspector-swatch { display:flex; align-items:center; justify-content:center; flex:none; min-height:68px; padding:8px; background:var(--vesper-surface-1); border-radius:var(--vesper-radius-md); border:1px solid var(--vesper-border); }
+.vesper-file-inspector-swatch > span { display:inline-block; max-width:100%; overflow-wrap:anywhere; text-align:center; }
+.vesper-file-inspector-bottom { display:flex; justify-content:space-between; align-items:center; gap:7px; }
+.vesper-file-inspector-bottom span, .vesper-file-inspector-hint { font-size:10px; color:var(--vesper-text-dim); line-height:1.4; margin:0; }
+.vesper-file-inspector-empty { padding:14px; color:var(--vesper-text-dim); font-size:12px; border:1px dashed var(--vesper-border); border-radius:var(--vesper-radius-md); }
+.vesper-css-file-inspector .vesper-handmade-css-inspector, .vesper-js-file-inspector .vesper-handmade-js-inspector { flex:none; min-width:0; }
+
+/* Read-only live CSS from a selected preview element; folded by default. */
+.vesper-file-inspector-runtime { flex: none; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; min-width: 0; }
+.vesper-file-inspector-runtime .vesper-collapsible-trigger { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 9px; font-size: 11px; }
+.vesper-file-inspector-runtime .vesper-collapsible-trigger span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vesper-file-inspector-runtime .vesper-file-inspector-count { margin-left: auto; }
+.vesper-file-inspector-runtime .vesper-collapsible-content > div { padding: 9px; }
+.vesper-file-inspector-runtime-props { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 7px; }
+.vesper-file-inspector-runtime-props > div { display: contents; }
+.vesper-file-inspector-runtime-props span { color: var(--vesper-text-dim); font-size: 11px; }
+.vesper-file-inspector-runtime-props code { font: 11px var(--vesper-font-mono); overflow-wrap: anywhere; }
+.vesper-file-inspector-runtime small { color: var(--vesper-text-dim); font-size: 10px; line-height: 1.4; display: block; margin-top: 8px; }

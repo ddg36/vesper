@@ -1,0 +1,70 @@
+/* Al convivir con el dock  */ { flex: 1; min-width: 0; }
+
+.chat-dock {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border-left: 1px solid var(--aurora-border, var(--surface2));
+  background: var(--aurora-surface, var(--surface));
+  color: var(--aurora-text, var(--text));
+}
+.chat-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--aurora-text-muted, var(--text-muted));
+  transition: color 0.12s, background 0.12s;
+}
+.chat-dock-btn:hover {
+  color: var(--aurora-text, var(--text));
+  background: var(--aurora-surface-2, var(--surface2));
+}
+.chat-dock-composer .chat-dock-btn.is-recording {
+  color: var(--aurora-error);
+  border: 1px solid var(--aurora-error);
+  background: color-mix(in srgb, var(--aurora-error) 12%, transparent);
+}
+/* Los mensajes en sí (.message, .message-content, tool cards, thinking...) */
+   los pinta ai-chat.css -- MessageThread (components/ai-chat/) reusa la
+   misma marca que la tab aiChat {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--aurora-border, var(--surface2));
+}
+
+/* Aviso de accesos rápidos en aiChat a conversaciones de notas (ver
+   components/ai-chat/ScratchpadThreadsNotice.js) -- cada nota tiene su
+   propio hilo, esto NO muestra esos mensajes, solo linkea a ellos. */
+.scratchpad-threads-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0 10px;
+  padding: 6px 10px;
+  border: 1px dashed var(--aurora-border, var(--surface2));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--aurora-accent, var(--accent)) 5%, var(--aurora-surface, var(--surface)));
+  color: var(--aurora-text-dim, var(--text-dim));
+  font-size: 11px;
+}
+.scratchpad-threads-notice-label { flex-shrink: 0; opacity: 0.8; }
+.scratchpad-threads-notice-chip {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--aurora-border, var(--surface2));
+  background: var(--aurora-surface-2, var(--surface2));
+  color: var(--aurora-text, var(--text));
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.scratchpad-threads-notice-chip:hover { border-color: var(--aurora-accent, var(--accent)); }

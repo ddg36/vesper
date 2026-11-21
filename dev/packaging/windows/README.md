@@ -1,0 +1,255 @@
+# Vesper Setup for Windows x64
+
+Vesper Setup contains the Rust desktop app, the native MCP server, Pi with its
+private Node.js runtime, Microsoft WebView2 and its own uninstaller. Aurora Hub
+for Chrome and Edge is a separate ZIP. ngrok is configured in Vesper and uses
+the user's installed ngrok agent. A destination PC needs no Python or WSL.
+## What is installed
+
+Interactive Setup always shows the destination folder, including during repair
+or update. Before copying files, its Ready page lists the core app, Aurora/MCP
+in Rust, Pi with private Node.js, the uninstaller and
+the detected WebView2 action. It also shows the separate data directory,
+data-preservation policy and manual browser/model/tunnel configuration.
+The summary uses the currently selected destination and `VESPER_DATA_DIR`
+when set. Both Spanish and English are available. Silent command-line
+installations deliberately skip the interactive wizard; use normal Setup
+when the person should review the destination and components first.
+
+The reviewed Aurora Hub asset hashes are checked when building the separate ZIP.
+
+- `%LOCALAPPDATA%\Programs\Vesper\Vesper.exe`: Rust, SQLite, native
+  Tauri window, embedded Preact UI and Pi extension.
+- `runtime/pi/`: Pi CLI and its own Node.js.
+- WebView2 Evergreen standalone x64 installer is embedded, then conditionally
+  installed offline when Windows lacks WebView2. Windows 11 usually already has
+  this runtime; its Evergreen security updates remain Microsoft's responsibility.
+
+Application data is separate, in `%LOCALAPPDATA%\vesper`. Normal uninstall
+preserves user profiles, chat history, workspaces and secrets. The uninstaller
+offers an explicit complete-cleanup choice (default **No**); choosing **Yes**
+permanently removes that data directory, remaining files in the installation's
+`runtime/`, `sidecars/` and `tools/`, and the known obsolete
+`Vesper.exe.pre-mcp-access.bak`. External workspaces, custom `VESPER_DATA_DIR`
+locations, browser profiles, preview installations and standalone Pi remain
+outside this scope. Silent uninstall preserves data unless `/REMOVEDATA` is
+explicitly supplied. Linked parents abort complete cleanup; recursive deletion
+uses Inno's `DelTree`, which does not traverse directory reparse points.
+
+Setup always generates its uninstaller and uninstall log in `{app}`, next to
+`Vesper.exe`, registers that same path in Windows, and adds an uninstall shortcut
+to its Start menu group. It verifies the registered path, EXE and DAT after
+installation; a registration failure reports exit code 12. A precisely matched
+abandoned `VesperInstallerIsolatedTest_is1` registration is removed only when
+its old `C:\vs-lean-test` directory no longer exists. No test directory is created.
+Windows runtime scripts are maintained in `dev/packaging/windows/scripts/` in
+the source checkout and staged into the installed `tools/` directory by Setup.
+The source checkout keeps its private runtime state in `users/` and temporary
+builds in `tmp/`. Neither directory belongs in the installer; both are rejected
+by the release privacy gate.
+The release gate rejects databases (including SQLite headers under other names),
+database journals, session JSONL, browser profile stores, encrypted credentials
+and credential-like text. It never prints matching secret values.
+Directories containing logs, maintenance records, backups, sessions and user
+profiles are also rejected, including records saved as ordinary JSON files.
+SDK source modules named `users` (OpenAI) or `sessions` (Anthropic) are preserved as runtime code; their
+presence does not permit personal JSON or credentials in those directories.
+Setup stages only the Windows supervisor and maintenance helper. It audits the
+staged payload after generating the installation manifests.
+Before replacing binaries, Setup extracts the **new** `tools/stop-managed.ps1`
+to its temporary directory and calls `Prepare` from Inno's `PrepareToInstall`.
+It records matching scheduled tasks/services, pauses their startup, stops the
+verified supervisor and application tree, waits for process exit, and checks
+existing payload files for exclusive access. The generated `install-files.json`
+enumerates the actual destination files (including CRT copies); unrelated legacy
+artifacts and Windows device names are not treated as replacement candidates.
+Ownership uses canonical Windows
+paths plus process creation times, including short-path aliases. It never stops
+processes merely because their names are Python, Node or PowerShell. The setup
+process and its ancestors are protected when an update is launched by Vesper.
+
+The supervisor honors `.vesper-maintenance.json` in the
+installation directory. Setup calls `Restore` after success or cancellation /
+failure, restoring previously enabled tasks and service modes. Previously
+running Vesper and its supervisor are restarted hidden. Setup compares the MCP
+authentication challenge with the restarted backend's instance ID. It verifies
+any enabled fixed port and saved native ngrok route, including ngrok-only mode.
+An external file lock aborts
+before file replacement, with a diagnostic under the data directory's
+`maintenance/update-<installation hash>.json.log`. No personal data is packaged,
+removed or rewritten by the update maintenance script.
+
+Reinstalling the same version also repairs shipped files: payload entries use
+`ignoreversion`. After copying succeeds, Setup runs `Clean` before `Restore`.
+The tracked `retired-files.json` identifies obsolete development files from the
+previous package by relative path and SHA-256. Cleanup removes only exact
+matches, preserves modified and unknown files, and refuses linked paths or
+overlap with the current payload. It removes only empty parent directories.
+Cleanup failure is logged and reported with exit code 11; startup restoration
+still runs. The cleanup manifest contains hashes and paths, not test scripts.
+
+`Stop` is the explicit-stop action: it leaves matching autostart disabled.
+`Uninstall` additionally unregisters verified installation-owned scheduled
+tasks and services. Shared or changed startup entries are preserved and reported.
+The uninstaller waits for this action, hidden, before deleting any program files;
+failure aborts uninstallation. Its state/log stays in the Windows temporary
+directory, rather than creating new permanent maintenance data during removal.
+For manual recovery after
+an abruptly killed setup or a power failure, use the installed helper (or the
+same helper from the source tree):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/stop-managed.ps1 `
+  -InstallDir "$env:LOCALAPPDATA\Programs\Vesper" -Action Restore
+```
+
+If an interrupted first upgrade left the older helper installed, run the same
+new Setup again: its extracted recovery helper restores the saved startup
+state before offering a retry. Setup instances share a mutex to prevent two
+installers from restoring each other's maintenance transaction.
+
+Normal failure/cancellation invokes recovery automatically. Abrupt termination
+of the installer process cannot execute its exit handler; the durable state is
+retained for this explicit recovery. Recovery restores startup, not an arbitrary
+filesystem rollback after a power failure during copying. Inno handles normal
+installation rollback. Headless programs without a window have no cooperative
+close interface; the helper waits, then terminates only the verified process
+handle and waits for its exit. Other installations, developer Aurora and WSL
+remain outside its scope. A native ngrok child owned by this Vesper is stopped
+with its parent and restarted by the existing Rust integration configuration.
+The bundle carries Node.js and Pi license notices.
+
+## Build on a Windows developer machine
+
+Use the MSVC Rust toolchain, Node.js and Inno Setup 6. Python is not required for building or running the installer. `build-setup.ps1` compiles the Rust release-payload helper (source in `release-tool/`) to check integrity, filter the payload and build the Aurora Hub ZIP.
+
+1. Run `dev/tools/windows.ps1` to build the Rust desktop executable and UI.
+2. Run the `prepare-pi.ps1`, `prepare-crt.ps1` and `prepare-webview2.ps1`
+   helpers in this directory to stage the reviewed redistributable runtimes.
+3. Run `build-setup.ps1`. The default output is `tmp/releases/windows/current/`.
+   `-IntegrationSources` defaults to `dev/integration-sources/` and supplies the reviewed Aurora Hub source and hash manifest. The release helper builds incrementally with Cargo in `tmp/build/rust/`; no Python runtime is involved.
+
+The release contains the EXE, its SHA-256 and payload inventory in the sibling
+`.payload.json`, and a separate `Aurora-Hub-<version>.zip`. Run `cargo test --manifest-path dev/packaging/windows/release-tool/Cargo.toml --locked` to verify the release boundary with isolated fixtures.
+
+For a Vesper update, increment the Cargo package version and generate a new
+`Vesper-Setup-<version>-x64.exe` with `build-setup.ps1 -BuildVesper`. Run the
+installer for a manual upgrade or pass it to `publish-update.ps1` to prepare the HTTPS feed. The
+feed records the installer's version, size, and SHA-256. When Aurora Hub changes,
+also increment its manifest version, refresh the affected hashes in
+`dev/integration-sources/manifest.json`, and distribute the new ZIP for the browser.
+
+### Vesper 0.7: private cross-PC updates
+
+The canonical channel is a **single private GitHub repository** and its **stable GitHub
+Releases**, not a public repository or a machine-specific download path. Each Windows
+machine can build and publish from its own checkout, but published versions are
+immutable: allocate a newer version before publishing another build. Set `origin`
+only after creating/selecting your real private repository; never guess its URL or
+upload unreviewed worktree changes and private runtime data.
+
+On each Windows installation, open **Settings > App updates** and supply the same
+GitHub owner, repository and OAuth App client ID. Connect with GitHub Device Flow
+on each machine. The authorization token is stored under Windows DPAPI, not inside
+an executable or the repository. Settings and the notification bell check the
+newest private stable release; checks are periodic (about every six hours) and
+do not download without an explicit click. **Download and install** downloads
+and validates the package SHA-256 before launching the full Setup. Inno's
+`stop-managed.ps1` handles stopping just that installation, restoring managed
+services, preserving `%LOCALAPPDATA%\\vesper` and restarting Vesper. If the
+installed version was already downloaded, **Run installer** skips redownloading.
+
+To publish from **either** development machine after testing your changes:
+
+```powershell
+# Run from the source checkout. Prerequisites are listed above.
+& .\\dev\\packaging\\windows\\build-setup.ps1 -BuildVesper
+& .\\dev\\packaging\\windows\\publish-github-private.ps1 `
+    -Repository 'OWNER/PRIVATE_REPO' `
+    -Installer '.\\tmp\\releases\\windows\\current\\Vesper-Setup-0.7.0-x64.exe' `
+    -Version '0.7.0'
+```
+
+The publishing tool checks that the repository is private, creates a draft release,
+verifies the uploaded manifest and installer, then publishes it as stable. Authenticate
+with `gh auth login` or a process-local `GITHUB_TOKEN` before publishing. Never
+commit tokens or installer staging data. The installer updates the Vesper executable
+and built-in Rust Aurora/MCP together; the separate Aurora Hub browser extension
+ZIP is distributed alongside the release and requires its own browser extension
+reload. The 0.7 update flow does not silently upgrade browser extensions.
+
+## First run and remote access
+
+The Windows app starts in the notification area. Left-click its icon to open Vesper.
+The tray menu opens Vesper, creates a chat, opens Scratchpad or quits. Closing the
+window keeps the app in the notification area.
+
+The installed UI opens on `http://127.0.0.1:7785`. In **Settings → MCP**, enable
+the native server, then choose a fixed local loopback port, ngrok, or both. The
+panel displays the active port and the endpoint for clients. The setting is
+restored on application startup. Turning MCP off closes the listener and the
+Vesper-owned ngrok agent.
+Vesper rechecks the saved settings periodically so an enabled integration can
+recover when its port or agent becomes available again.
+
+Create a client token in the MCP panel and set `Authorization: Bearer <token>`
+on the client. Tokens are stored as revocable MCP device sessions. Existing
+gateway tokens are retained in the user's data, and native MCP uses the Vesper
+sessions. The transport serves JSON over Streamable HTTP at `/mcp`.
+The dedicated endpoint accepts the older gateway's underscore tool names and
+applies the same permissions as their canonical names.
+
+The optional ngrok tunnel targets the MCP listener, using the reserved HTTPS
+domain and credential configured by the user. The authtoken is stored with
+Windows CurrentUser DPAPI. A tunnel-only configuration chooses a private
+loopback port and the public route is `https://<domain>/mcp`.
+For ChatGPT web, opt in to OAuth in **Settings → MCP servers → Publish MCP
+with ngrok** and apply the change. Create a personal custom MCP app in ChatGPT
+using the public MCP URL and OAuth. When ChatGPT opens Vesper's authorization
+page, generate a single-use linking code in the **Connect an MCP client**
+section and enter it on that page. Vesper lists the resulting connection as
+**ChatGPT web** in **Devices**, where it can be revoked.
+An upgrade from the old shared-port gateway retains its saved domain and
+encrypted ngrok credential. In **Settings → MCP**, enable the native listener
+and apply the saved ngrok settings to switch the domain. Pair the MCP clients
+through Vesper so they use its revocable session tokens.
+**Browser integration:** Aurora Hub ships as a separate
+`Aurora-Hub-<extension-version>.zip` alongside the Windows release. Extract the
+ZIP to its own folder, such as `%LOCALAPPDATA%\Programs\Aurora Hub\<version>`,
+and select that folder through the browser's **Load unpacked** action. Use the
+new ZIP when updating Aurora Hub. Create an `extension` code in Settings -> Devices and
+redeem it in Aurora Hub's Vesper pairing page. This bridge implements the
+read-only `capture_page_context` command alongside Aurora's existing CDP tools.
+Pairing with Vesper closes Aurora Hub's legacy WebSocket and uses the native
+connection. The pairing page shows Connected once Vesper acknowledges the link.
+Site access remains explicit; Setup does not install, reload or pair browser
+extensions automatically. Check the live connection in Settings → Extensions.
+
+An AI model/provider is not silently included: Vesper's chat needs a user-
+configured local or remote model, not hidden paid API access. Likewise,
+browser-extension pairing requires the user's deliberate browser permission.
+
+## Acceptance testing
+
+Production release additionally requires:
+
+1. Native Windows Vesper.exe compiles.
+2. Inno Setup compiles the complete package.
+3. Install to an isolated path; verify shortcuts, Vesper window and local API.
+4. Verify bundled Pi/Node, Aurora/MCP, authentication and process startup.
+   With port overrides unset, confirm the app runs on `:7785` and starts with
+   MCP disabled. Enable MCP on a separate loopback port in Settings, then run
+   `initialize`, `tools/list` and an Aurora tool there with a paired MCP token.
+   Pair the separate Aurora Hub and verify a browser call through that token.
+   When testing ngrok, confirm the public MCP route requires authentication
+   and other application routes are unreachable through the tunnel.
+5. Run `test-managed-uninstall.ps1` for command-mocked startup ownership checks,
+   and `test-uninstall.ps1` for isolated registration, upgrade, normal uninstall,
+   explicit data cleanup, shutdown failure and junction-boundary checks. Its
+   synthetic payload and logs stay in its temporary fixture; it is never shipped.
+6. Repeat on a pristine Windows 11 VM without Python, Node or WSL before
+   claiming universal offline compatibility.
+
+References:
+https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution
+https://jrsoftware.org/isdl.php

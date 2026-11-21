@@ -1,0 +1,52 @@
+.vesper-menubar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+}
+
+.vesper-menubar-menu {
+  position: relative;
+}
+
+.vesper-menubar-trigger {
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vesper-menubar-trigger:hover,
+.vesper-menubar-trigger.is-open {
+  background: var(--vesper-surface-2);
+}
+
+.vesper-menubar-content {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+}
+
+/* FIX: protección para que el menubar nunca recorte su dropdown */
+.vesper-menubar,
+.vesper-menubar-menu {
+ overflow: visible!important;
+}
+
+.vesper-menubar-content[data-floating="false"] {
+ position: absolute;
+ top: calc(100% + 4px);
+ left: 0;
+ z-index: var(--vesper-layer-popup);
+}
+/* Cuando está portado, FloatingPanel controla top/left vía inline style */
+.vesper-menubar-content:not([data-floating="false"]) {
+ /* FloatingPanel ya pone position:fixed y visibility, aquí solo aseguramos capa */
+ z-index: var(--vesper-layer-popup);
+}

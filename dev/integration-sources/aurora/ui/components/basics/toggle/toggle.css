@@ -1,0 +1,46 @@
+.au-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--aurora-duration-fast) var(--aurora-ease), color var(--aurora-duration-fast) var(--aurora-ease), border-color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-toggle:hover:not(:disabled):not(.is-pressed) {
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+
+.au-toggle.is-pressed {
+  background: color-mix(in srgb, var(--aurora-accent) 18%, transparent);
+  color: var(--aurora-accent);
+}
+
+.au-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.au-toggle-outline {
+  border-color: var(--aurora-border);
+}
+
+.au-toggle-sm {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.au-toggle-lg {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}

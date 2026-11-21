@@ -1,0 +1,19 @@
+/* Luna: pearly messages with a soft glow of the accent, which breathes on
+   the one being written. */
+[data-skin=luna] [data-surface=message] {
+  background: color-mix(in srgb, var(--vesper-text) 4%, transparent);
+  border-color: color-mix(in srgb, var(--vesper-text) 10%, transparent);
+  box-shadow: 0 0 22px -8px color-mix(in srgb, var(--vesper-accent) 40%, transparent);
+}
+[data-skin=luna] [data-surface=message][data-role=user] {
+  background: color-mix(in srgb, var(--vesper-accent) 12%, color-mix(in srgb, var(--vesper-text) 4%, transparent));
+  border-color: color-mix(in srgb, var(--vesper-accent) 35%, transparent);
+}
+[data-skin=luna] [data-surface=message][data-role=assistant] { border-left: 2px solid color-mix(in srgb, var(--vesper-accent) 40%, transparent); }
+[data-skin=luna] [data-surface=message][data-live] { animation: vesper-skin-luna-glow 2.4s ease-in-out infinite; }
+[data-skin=luna] [data-surface=message] [data-part=role] { color: color-mix(in srgb, var(--vesper-accent) 60%, var(--vesper-text-muted)); }
+[data-skin=luna] [data-surface=composer] { box-shadow: 0 -10px 30px -18px color-mix(in srgb, var(--vesper-accent) 45%, transparent); }
+[data-skin=luna] [data-surface=nav] { box-shadow: 0 8px 28px -20px color-mix(in srgb, var(--vesper-accent) 50%, transparent); }
+@keyframes vesper-skin-luna-glow {
+  50% { box-shadow: 0 0 30px -6px color-mix(in srgb, var(--vesper-accent) 60%, transparent); }
+}

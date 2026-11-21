@@ -1,0 +1,316 @@
+.vesper-sidebar-provider {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+}
+
+/* Opt-in container-responsive sidebars. Preserve the desktop preference:
+   compact overlay state is transient, never saved to localStorage. */
+.vesper-sidebar-provider[data-compact] .vesper-sidebar.is-collapsed {
+  width: 52px;
+  flex: 0 0 52px;
+}
+.vesper-sidebar-provider[data-overlay-open] .vesper-sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 11;
+  width: min(280px, calc(100% - 40px));
+  max-width: calc(100% - 40px);
+  box-shadow: 8px 0 25px rgba(0, 0, 0, 0.45);
+}
+.vesper-sidebar-overlay-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: block;
+  border: 0;
+  padding: 0;
+  cursor: default;
+  background: rgba(0, 0, 0, 0.25);
+}
+.vesper-sidebar-demo-shell { height: 260px; width: 100%; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-lg); overflow: hidden; }
+
+.vesper-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex: none;
+  min-height: 0;
+  border-right: 1px solid var(--vesper-border);
+  /* Navigation is architecture, not a text card: let the selected backdrop
+     flow beneath it, while maintaining contrast against bright effects. */
+  background: var(--vesper-shell);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: width var(--vesper-duration) var(--vesper-ease);
+}
+
+.vesper-sidebar.is-collapsed {
+  width: 52px;
+}
+
+/* Floating variant: overlay, doesn't displace content */
+.vesper-sidebar.is-floating {
+  background: var(--vesper-shell-raised);
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: var(--vesper-layer-panel);
+  width: 240px;
+  border-radius: var(--vesper-radius-lg);
+  box-shadow: 0 4px 12px var(--vesper-shadow, rgba(0,0,0,0.15));
+  border: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar.is-floating.is-collapsed {
+  width: 52px;
+}
+
+/* Minimal variant: icon-only rail */
+.vesper-sidebar.is-minimal {
+  width: 48px;
+}
+
+.vesper-sidebar.is-minimal.is-collapsed {
+  width: 48px;
+}
+
+/* Bottom variant: horizontal */
+.vesper-sidebar.is-bottom {
+  flex-direction: row;
+  width: 100%;
+  height: 48px;
+  border-right: none;
+  border-top: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar.is-bottom.is-collapsed {
+  height: 40px;
+}
+
+/* Logo variants */
+.vesper-sidebar-logo-icon {
+  flex: none;
+}
+
+.vesper-sidebar-logo-initial {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vesper-text);
+}
+
+.vesper-sidebar-logo-text {
+  font-size: 13px;
+  color: var(--vesper-text);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vesper-sidebar-header.is-collapsed .vesper-sidebar-logo-text {
+  display: none;
+}
+
+.vesper-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  border-bottom: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar-demo-logo {
+  font-size: 13px;
+  color: var(--vesper-text);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vesper-sidebar-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  cursor: pointer;
+}
+
+.vesper-sidebar-trigger:hover {
+  background: var(--vesper-surface-2);
+}
+
+.vesper-sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.vesper-sidebar-footer {
+  padding: 8px;
+  border-top: 1px solid var(--vesper-border);
+}
+
+.vesper-sidebar-group-label {
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vesper-text-muted);
+}
+
+.vesper-sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vesper-sidebar-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.vesper-sidebar-menu-btn:hover {
+  background: var(--vesper-surface-2);
+  color: var(--vesper-text);
+}
+
+.vesper-sidebar-menu-btn.is-active {
+  background: color-mix(in srgb, var(--vesper-accent) 16%, transparent);
+  color: var(--vesper-accent-ink);
+}
+
+.vesper-sidebar-menu-icon {
+  flex: none;
+}
+
+.vesper-sidebar-menu-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.vesper-sidebar-menu-label,
+.vesper-sidebar-menu-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vesper-sidebar-menu-description {
+  font-size: 11px;
+  color: var(--vesper-text-muted);
+}
+
+.vesper-sidebar-menu-item {
+  position: relative;
+}
+
+.vesper-sidebar-menu-actions {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  padding-left: 12px;
+  background: linear-gradient(to right, transparent, var(--vesper-surface-2) 12px);
+  border-radius: var(--vesper-radius-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.vesper-sidebar-menu-item:hover .vesper-sidebar-menu-actions,
+.vesper-sidebar-menu-item:focus-within .vesper-sidebar-menu-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.vesper-sidebar-menu-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--vesper-radius-sm);
+  background: transparent;
+  color: var(--vesper-text-dim);
+  cursor: pointer;
+}
+
+.vesper-sidebar-menu-action:hover {
+  background: var(--vesper-surface-hover, var(--vesper-surface-1));
+  color: var(--vesper-text);
+}
+
+.vesper-sidebar-demo-main { flex: 1; color: var(--vesper-text-dim); font-size: 13px; }
+
+.vesper-sidebar-menu-initial {
+  width: 15px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* Settings variant: a compact, persistent desktop preferences rail. */
+.vesper-sidebar.is-settings {
+  width: 214px;
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-lg);
+  background: var(--vesper-shell);
+}
+.vesper-sidebar.is-settings.is-collapsed { width: 52px; }
+.vesper-sidebar.is-settings .vesper-sidebar-menu-btn { min-height: 34px; }
+.vesper-sidebar.is-settings .vesper-sidebar-content { scrollbar-width: thin; }
+
+/* Reusable nested navigation (all Sidebar variants). */
+.vesper-sidebar-menu-chevron { margin-left: auto; flex: none; }
+.vesper-sidebar-submenu { list-style: none; margin: 3px 0 6px 16px; padding: 2px 0 2px 9px; border-left: 1px solid var(--vesper-border); display: flex; flex-direction: column; gap: 2px; }
+.vesper-sidebar-submenu-item { min-width: 0; }
+.vesper-sidebar-submenu-btn { width: 100%; min-height: 30px; padding: 6px 8px; border: 0; border-radius: var(--vesper-radius-sm); text-align: left; background: transparent; color: var(--vesper-text-dim); cursor: pointer; font: inherit; font-size: 12px; }
+.vesper-sidebar-submenu-btn:hover { color: var(--vesper-text); background: var(--vesper-surface-2); }
+.vesper-sidebar-submenu-btn.is-active { background: color-mix(in srgb, var(--vesper-accent) 16%, transparent); color: var(--vesper-accent-ink); }
+.vesper-sidebar-submenu-btn:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: -2px; }
+
+/* Shared collapsed sidebar header: vertical, centered and touch-friendly. */
+.vesper-sidebar-header.is-collapsed {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+}
+/* The rail toggle is the first action; creation sits immediately below it. */
+.vesper-sidebar-header.is-collapsed > .vesper-sidebar-trigger { order: -1; }
+.vesper-sidebar-header.is-collapsed > .vesper-button,
+.vesper-sidebar-header.is-collapsed > .vesper-sidebar-trigger {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

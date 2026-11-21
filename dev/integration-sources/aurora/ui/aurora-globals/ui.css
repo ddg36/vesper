@@ -1,0 +1,632 @@
+
+/* UI/UI.CSS — Aurora v2 design kit entry point */
+
+@import './tokens.css';
+
+@import './globals/keyframes.css?v=perf1';
+
+@import './globals/reset.css';
+
+@import './globals/scrollbars.css';
+
+@import './globals/shell-layout.css';
+
+@import '../components/fx.css?v=v2-tool-inspector';
+
+@import '../components/markdown.css?v=v4-list-marker-theme-color';
+@import '../components/graph.css';
+@import '../components/aurora-slider.css?v=v4-session-capacity-perf1';
+@import '../components/icon-tabs.css';
+@import '../components/aurora-range.css?v=v1-shared-native-range';
+@import '../components/syntax-editor.css?v=v2-theme-contrast-layers';
+@import '../components/agent-eye/agent-eye.css?v=v1-cdp-cockpit';
+
+@import './globals/utilities-lite.css';
+@import './globals/mobile.css';
+
+@import '../components/ai-chat/ai-chat.css?v=v25-tool-approval';
+
+@import '../components/scratchpad/scratchpad.css?v=v72-notebook-mobile-toolbar';
+@import '../components/chat-dock/chat-dock.css?v=v2-voice-dictation';
+@import '../components/split/split-workspace.css?v=v2-pane-frame';
+@import '../components/labs/persistent-lab-sessions.css?v=v1-background-runtime';
+@import '../components/labs/experimental-nav.css?v=v1-lab-rail';
+@import '../components/library/library.css?v=v3-database-admin-perf1';
+@import '../components/library/nova-commander.css?v=v5-nova-commander';
+@import '../components/home/session-profiles.css?v=v2-workspace-flat';
+
+/* inicio.css NO se importa más: comentario sin cerrar que desincroniza el
+   parser (mismo bug que aurora-pdf.css, ver comentario más abajo), Y de
+   paso ninguna de sus clases .home-cc-* sigue usada -- home-shell.js/
+   module-host.js/context-toolbar.js y los módulos de Home ya migraron a
+   basics/ con Tailwind + inline styles esta sesión. */
+@import '../components/home/home-scene-surface.css?v=v1-scene-surface';
+
+@import '../modules/prompts/prompts.css?v=v5-atmosphere-library-2';
+@import '../modules/captura/captura.css?v=v1-radiation-pass-1';
+@import '../modules/md-reader/md-reader.css?v=v6-space-fix-1-perf1';
+@import '../modules/wiki/wiki.css?v=v1-knowledge-pass-1';
+@import '../modules/webnavigator/webnavigator.css?v=v3-workflow-rebuild-3';
+/* navigator.css: sólo tenía overrides de estado (is-active, is-on) para
+   clases que ya no existen -- navigator.js se re-vistió con basics/Button
+   (active) + estilos inline, sin depender de esas clases. */
+
+@import '../modules/vtuber2d/vtuber2d.css?v=v1-direct-mount';
+/* suno-integration.css: sólo tenía overrides de estado para clases que
+   ya no existen -- index.js se re-vistió con basics/ + estilos inline. */
+@import '../modules/music/music.css?v=v1-direct-mount';
+@import '../modules/music/fix-scroll.css?v=v1-direct-mount';
+@import '../modules/aurora-uml-studio/uml-studio.css?v=v1-direct-mount';
+@import '../modules/aurora-uml-studio/uml-studio-view.css?v=v1-direct-mount';
+/* aurora-pdf.css NO se importa más: el archivo tiene comentarios sin cerrar
+   (mismo bug que ai-chat.surface.css/hud/interface.css, arreglados antes en
+   esta sesión) que desincronizan el parser CSS del navegador -- a diferencia
+   de un @import a un archivo que directamente no existe (que el bundler
+   server-side saltea limpio con un comentario), este SÍ existe y rompe todo
+   lo que viene después en la cascada. aurora-pdf.js ahora usa estilos
+   inline, no depende de este archivo. */
+@import '../modules/ui-studio/style-builder.css?v=v1-direct-mount';
+@import '../modules/ui-studio/pizarron.css?v=v1-direct-mount';
+
+@import './globals/theme-mode.css';
+@import './globals/gothic.css?v=v4-assistant-presence-1-perf1';
+
+@import '../components/themes/scenes.css?v=v16-continuous-scenes';
+@import '../components/themes/backgrounds/scene-tone.css?v=v1-shared-luminance';
+@import '../components/themes/backgrounds/aurora-boreal.css?v=v3-shared-luminance';
+@import '../components/themes/backgrounds/particles-field.css?v=v5-shared-luminance';
+@import '../components/themes/backgrounds/matrix-field.css?v=v9-shared-luminance';
+@import '../components/themes/backgrounds/grid-field.css?v=v2-forward-depth';
+@import '../components/themes/backgrounds/rain-field.css?v=v4-continuous-gravity';
+@import '../components/themes/backgrounds/glitch-field.css?v=v1-bands';
+@import '../components/themes/backgrounds/fireflies-field.css?v=v1-swarms';
+@import '../components/themes/backgrounds/castle-field.css?v=v3-storm-castle';
+@import '../components/themes/backgrounds/dragon-field.css?v=v1-static-gothic';
+@import '../components/themes/backgrounds/blood-field.css?v=v2-submerged-well';
+@import '../components/themes/backgrounds/ash-tone.css?v=v1-scene-tone';
+@import '../components/themes/backgrounds/legacy-monochrome.css?v=v2-no-grayscale';
+@import '../components/themes/backgrounds/blood-theme-tint.css?v=v8-no-blend';
+@import '../components/themes/hud/interface.css?v=v13-assistant-cinematic-2-perf2';
+@import './globals/category-skins.css';
+@import '../components/tool-shell.css?v=v3-responsive';
+
+/* ─────────────────────────────────────────────────────────────
+   AURORA VISUAL SYSTEM vNEXT
+   Loaded last on purpose: one minimal interface over legacy skins.
+   ───────────────────────────────────────────────────────────── */
+
+::selection {
+  color: var(--aurora-text);
+  background: color-mix(in srgb, var(--aurora-accent) 32%, transparent);
+}
+
+body {
+  font-size: var(--aurora-font-md);
+  line-height: var(--aurora-leading);
+  background:
+    var(--aurora-bg);
+}
+
+.aurora-app {
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+}
+
+.aurora-ui-shell {
+  isolation: isolate;
+}
+
+.aurora-workspace {
+  /* El fondo ya compone su propia imagen. Mantener transparente el workspace
+     evita teñir toda la escena con una placa oscura o clara. */
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.aurora-main {
+  scrollbar-gutter: stable;
+}
+
+.aurora-view-loading {
+  min-height:140px;
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  color:var(--aurora-text-dim);
+  font-size:10px;
+}
+
+.aurora-view-loading-mark {
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--aurora-accent) 36%,var(--aurora-border));
+  border-radius:8px;
+  background:color-mix(in srgb,var(--aurora-accent) 7%,var(--aurora-surface));
+  color:var(--aurora-accent);
+}
+
+/* Icon language */
+.au-icon {
+  width: var(--au-icon-size, auto);
+  height: var(--au-icon-size, auto);
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+  line-height: 0;
+}
+.au-icon > svg { display: block; }
+
+/* Right-side tool rail */
+html[data-theme-category] .nav-rail,
+.nav-rail {
+  width: var(--aurora-rail-w);
+  padding: 5px;
+  gap: 2px;
+  border: 0 !important;
+  border-left: 1px solid var(--aurora-divider) !important;
+  /* Antes 92% opaco + backdrop-filter blur(18px) saturate(.9). El nav-rail
+     está siempre visible, en todas las vistas — ese blur corría todo el
+     tiempo. Sin GPU real, backdrop-filter se computa por software en un
+     proceso compartido por todo el navegador; subimos la opacidad en vez. */
+  background: color-mix(in srgb, var(--aurora-surface) 97%, transparent) !important;
+  
+}
+
+.nav-rail-button {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  
+  color: var(--aurora-text-dim);
+}
+.nav-rail-notif-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--aurora-accent) 65%, white 10%);
+  border-radius: 999px;
+  background: var(--aurora-accent);
+  color: #07100d;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--aurora-surface), 0 0 10px color-mix(in srgb, var(--aurora-accent) 35%, transparent);
+  pointer-events: none;
+}
+
+.nav-rail-button:hover {
+  border: 0;
+  background: var(--aurora-surface-hover);
+  color: var(--aurora-text);
+  
+}
+.nav-rail-button.fx-active {
+  border: 0 !important;
+  background: color-mix(in srgb, var(--aurora-accent) 11%, transparent) !important;
+  color: var(--aurora-accent) !important;
+  
+}
+.nav-rail-button.fx-active::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: 9px;
+  width: 2px;
+  height: 16px;
+  border-radius: 2px 0 0 2px;
+  background: var(--aurora-accent);
+}
+
+/* Footer action dock */
+html[data-theme-category] .aurora-footer,
+.aurora-footer {
+  min-height: var(--aurora-footer-h);
+  padding: 5px 8px;
+  border: 0 !important;
+  border-top: 1px solid var(--aurora-divider) !important;
+  /* Mismo motivo que .nav-rail más arriba: footer siempre visible, blur
+     siempre corriendo. Opacidad en vez de blur. */
+  background: color-mix(in srgb, var(--aurora-surface) 97%, transparent) !important;
+  
+}
+.footer-action {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  
+}
+.footer-action:hover { border: 0;  }
+
+/* ── Monitor de hardware (footer → portal) ────────────────────────────────
+   Todo con tokens semanticos: sigue tema, HUD y modo claro. */
+.footer-action.is-active { background: var(--aurora-surface-hover); color: var(--aurora-text); }
+.au-hw-gauges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin-bottom: 8px; }
+.au-hw-gauge-label { margin-top: -2px; color: var(--aurora-text-dim); font-size: 9px; white-space: nowrap; }
+
+/* Controls -- Button real: ver basics/button/button.css, editable en
+   vivo desde ahí. Acá solo se importa para que el reset global de <button>
+   (usado por TODA la app, no solo nuestro componente) siga andando. */
+@import '../components/basics/button/button.css';
+
+/* DropdownMenu real (ver basics/dropdown-menu/) -- lo reusa live-code.js
+   (picker de posición del preview, footer del Studio). Sin este import el
+   componente igual renderiza (es sólo JS), pero sin position/z-index/fondo
+   propios: cae atrás de cualquier otra cosa en la página. */
+@import '../components/basics/dropdown-menu/dropdown-menu.css';
+
+/* Resto de basics/ -- hasta acá solo Button y DropdownMenu se cargaban en
+   la app real (UI Studio los inyecta aparte para sus propios previews, pero
+   eso no llega a Aurora). Cualquier otro componente de basics/ usado
+   fuera de UI Studio (ej: search-module.js con Card/Item/InputGroup)
+   renderiza sin estilo si su .css no está acá. Se importa toda la carpeta
+   de una vez para que la próxima migración no vuelva a pisar este mismo
+   pozo. */
+@import '../components/basics/accordion/accordion.css';
+@import '../components/basics/alert/alert.css';
+@import '../components/basics/alert-dialog/alert-dialog.css';
+@import '../components/basics/aspect-ratio/aspect-ratio.css';
+@import '../components/basics/avatar/avatar.css';
+@import '../components/basics/badge/badge.css';
+@import '../components/basics/breadcrumb/breadcrumb.css';
+@import '../components/basics/button-group/button-group.css';
+@import '../components/basics/calendar/calendar.css';
+@import '../components/basics/card/card.css';
+@import '../components/basics/carousel/carousel.css';
+@import '../components/basics/chart/chart.css';
+@import '../components/basics/checkbox/checkbox.css';
+@import '../components/basics/collapsible/collapsible.css';
+@import '../components/basics/combobox/combobox.css';
+@import '../components/basics/command/command.css';
+@import '../components/basics/context-menu/context-menu.css';
+@import '../components/basics/data-table/data-table.css';
+@import '../components/basics/date-picker/date-picker.css';
+@import '../components/basics/dialog/dialog.css';
+@import '../components/basics/drawer/drawer.css';
+@import '../components/basics/empty/empty.css';
+@import '../components/basics/field/field.css';
+@import '../components/basics/flyout-menu/flyout-menu.css';
+@import '../components/basics/hover-card/hover-card.css';
+@import '../components/basics/input/input.css';
+@import '../components/basics/input-group/input-group.css';
+@import '../components/basics/input-otp/input-otp.css';
+@import '../components/basics/item/item.css';
+@import '../components/basics/kbd/kbd.css';
+@import '../components/basics/label/label.css';
+@import '../components/basics/menubar/menubar.css';
+@import '../components/basics/native-select/native-select.css';
+@import '../components/basics/navigation-menu/navigation-menu.css';
+@import '../components/basics/pagination/pagination.css';
+@import '../components/basics/popover/popover.css';
+@import '../components/basics/progress/progress.css';
+@import '../components/basics/radio-group/radio-group.css';
+@import '../components/basics/resizable/resizable.css';
+@import '../components/basics/scroll-area/scroll-area.css';
+@import '../components/basics/select/select.css';
+@import '../components/basics/separator/separator.css';
+@import '../components/basics/sheet/sheet.css';
+@import '../components/basics/sidebar/sidebar.css';
+@import '../components/basics/skeleton/skeleton.css';
+@import '../components/basics/slider/slider.css';
+@import '../components/basics/sonner/sonner.css';
+@import '../components/basics/spinner/spinner.css';
+@import '../components/basics/switch/switch.css';
+@import '../components/basics/table/table.css';
+@import '../components/basics/tabs/tabs.css';
+@import '../components/basics/textarea/textarea.css';
+@import '../components/basics/toggle/toggle.css';
+@import '../components/basics/toggle-group/toggle-group.css';
+@import '../components/basics/tooltip/tooltip.css';
+@import '../components/basics/typography/typography.css';
+
+/* Fields */
+input, select, textarea, .au-field {
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-field);
+  color: var(--aurora-text);
+  
+  font-size: var(--aurora-font-sm);
+}
+input::placeholder, textarea::placeholder { color: var(--aurora-text-dim); opacity: .72; }
+input:hover, select:hover, textarea:hover, .au-field:hover { border-color: var(--aurora-border-strong); }
+input:focus, select:focus, textarea:focus, .au-field:focus {
+  border-color: var(--aurora-accent);
+  background: var(--aurora-surface-1);
+  
+}
+
+/* Panels and hierarchy */
+.au-panel,
+html[data-theme-category] .au-panel {
+  border: 1px solid var(--aurora-border) !important;
+  border-radius: var(--aurora-radius-md) !important;
+  background: var(--aurora-surface) !important;
+  
+}
+.au-panel-column { flex-direction: column; }
+.au-panel-row { flex-direction: row; }
+.au-panel-header {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--aurora-divider);
+  background: var(--aurora-surface-1);
+}
+.au-panel-body { background: var(--aurora-surface); }
+.au-panel-footer {
+  min-height: 38px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--aurora-divider);
+  background: color-mix(in srgb, var(--aurora-surface-1) 72%, transparent);
+}
+.au-label {
+  font-size: 10px !important;
+  line-height: 1.2;
+  letter-spacing: .08em !important;
+  font-weight: 650;
+  color: var(--aurora-text-dim);
+}
+.au-value { letter-spacing: -.035em; }
+
+/* Chips are filters/tags, never miniature ornamental buttons */
+.au-chip {
+  min-height: 28px !important;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-pill);
+  background: transparent;
+  color: var(--aurora-text-muted);
+  
+}
+.au-chip:hover { border-color: var(--aurora-border-strong); color: var(--aurora-text); }
+.au-chip:active {
+  border-color: var(--aurora-accent);
+  background: color-mix(in srgb, var(--aurora-accent) 16%, transparent);
+  color: var(--aurora-accent);
+}
+.au-chip.fx-active,
+.au-chip.is-active {
+  border-color: color-mix(in srgb, var(--aurora-accent) 52%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 10%, transparent) !important;
+  color: var(--aurora-accent) !important;
+  
+}
+
+/* Lists */
+.au-list { gap: 2px; }
+.au-list-item {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--aurora-radius-sm);
+}
+.au-list-item:hover { border-color: var(--aurora-border-quiet); background: var(--aurora-surface-hover); }
+.au-list-icon {
+  width: 22px;
+  display: inline-flex;
+  justify-content: center;
+  color: var(--aurora-text-dim);
+  line-height: 0;
+}
+
+/* Status */
+.au-status {
+  position: relative;
+  min-height: 28px !important;
+  gap: 7px;
+  border-radius: var(--aurora-radius-pill);
+  background: transparent;
+}
+.au-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+.au-status-loading::before { animation: pulse 1.4s ease-in-out infinite; }
+
+/* Disclosure */
+.au-disclosure {
+  min-height: 38px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  
+}
+.au-disclosure:hover { border: 0; background: var(--aurora-surface-hover);  }
+.au-disclosure-icon { display: inline-flex; color: var(--aurora-text-dim); }
+.au-disclosure-chevron { transition: transform var(--aurora-duration) var(--aurora-ease); }
+.au-disclosure-chevron.is-open { transform: rotate(180deg); }
+
+/* Floating surfaces */
+.au-dropdown {
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-md);
+  background: color-mix(in srgb, var(--aurora-surface-1) 96%, transparent);
+  
+}
+.au-dropdown-item {
+  min-height: 34px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--aurora-text-muted);
+
+}
+.au-dropdown-item:hover,
+.au-dropdown-item.is-active { border-top: 0; border-right: 0; border-bottom: 0; background: var(--aurora-surface-hover); color: var(--aurora-text);  }
+.au-dropdown-item.is-active { border-left-color: var(--aurora-accent); }
+
+/* Widget: tarjeta generica de icono+titulo+cuerpo+acciones (ver Widget.js).
+   Nace para las notificaciones del NotifCenter, reusable en cualquier otro
+   lado que necesite una mini-UI consistente en vez de un div suelto. */
+.au-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-md);
+  background: color-mix(in srgb, var(--aurora-surface-1) 96%, transparent);
+}
+.au-widget-accent { border-left: 2px solid var(--aurora-accent); }
+.au-widget-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.au-widget-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  color: var(--aurora-accent);
+}
+.au-widget-titles { min-width: 0; flex: 1 1 auto; }
+.au-widget-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+.au-widget-subtitle {
+  font-size: 10.5px;
+  color: var(--aurora-text-muted);
+  word-break: break-all;
+}
+.au-widget-body { font-size: 12px; color: var(--aurora-text-muted); }
+.au-widget-actions { display: flex; gap: 8px; }
+
+/* Row actions -- fila con acciones secundarias reveladas al lado (abrir,
+   duplicar, cerrar, copiar, etc.) sobre listas: accesos, pestañas recientes,
+   cualquier fila con "accion principal + accion(es) secundarias". */
+.au-row-action {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--aurora-text-dim);
+  cursor: pointer;
+}
+.au-row-action:hover { background: var(--aurora-surface-hover); color: var(--aurora-accent); }
+.au-row-action.is-danger:hover { color: var(--aurora-error); }
+.au-row-action.is-active { color: var(--aurora-accent); }
+
+/* Toolbars and empty states */
+.au-toolbar {
+  min-height: 42px;
+  border-bottom: 1px solid var(--aurora-divider);
+  background: color-mix(in srgb, var(--aurora-surface-1) 82%, transparent);
+}
+.au-empty { min-height: 160px; color: var(--aurora-text-dim); }
+.au-empty-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--aurora-border);
+  border-radius: 50%;
+  color: var(--aurora-text-dim);
+}
+
+/* Chat */
+.au-chat-message {
+  border: 1px solid var(--aurora-border-quiet);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-surface-1);
+}
+
+/* A selected scene must reveal its composition  */ { background:#010104;border-width:3px; }
+[data-scene="hellfire"] { border:0;filter:blur(2px);transform:scale(1.28,.8); }
+[data-scene="fog"],[data-scene="nebula"],[data-scene="aurora"],[data-scene="rain"],[data-scene="glitch"],[data-scene="fireflies"],[data-scene="castle"],[data-scene="blood"],[data-scene="ash"],[data-scene="ravens"],[data-scene="hellfire"],[data-scene="lava"],[data-scene="sakura"],[data-scene="autumn"],[data-scene="moonlit"],[data-scene="luna"],[data-scene="blizzard"],[data-scene="fog"],[data-scene="nebula"],[data-scene="aurora"],[data-scene="rain"],[data-scene="glitch"],[data-scene="fireflies"],[data-scene="castle"],[data-scene="blood"],[data-scene="ash"],[data-scene="ravens"],[data-scene="hellfire"],[data-scene="lava"],[data-scene="sakura"],[data-scene="autumn"],[data-scene="moonlit"],[data-scene="luna"],[data-scene="blizzard"] { display:none; }
+
+.atmosphere-hud-preview { display:flex; min-height:142px; padding:12px; gap:10px;  }
+.atmosphere-hud-rail { width:28px; display:flex; flex-direction:column; gap:7px; padding:7px 5px; border:1px solid var(--aurora-border); border-radius:var(--aurora-radius-sm); }
+.atmosphere-hud-rail span { height:18px; border-radius:4px; background:var(--aurora-surface-2); }
+.atmosphere-hud-rail span.is-active { background:color-mix(in srgb,var(--aurora-accent) 18%,var(--aurora-surface-2));  }
+.atmosphere-hud-heading { min-height:27px; display:flex; align-items:center; gap:7px; color:var(--aurora-text); font-size:12px; font-weight:620; }
+.atmosphere-hud-heading small { margin-left:auto; color:var(--aurora-accent); font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+.atmosphere-hud-panel { position:relative; flex:1; min-height:53px; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:10px; border:1px solid var(--aurora-border); border-radius:var(--aurora-radius-sm); background:var(--aurora-surface); }
+.atmosphere-hud-panel span { display:block; height:3px; width:76%; border-radius:2px; background:var(--aurora-border-strong); }
+.atmosphere-hud-panel span:nth-child(2) { width:56%; }.atmosphere-hud-panel span:nth-child(3) { width:66%; }.atmosphere-hud-controls i.is-active { border-color:var(--aurora-accent); background:color-mix(in srgb,var(--aurora-accent) 12%,transparent); }
+button.atmosphere-option.fx-active { border-color:color-mix(in srgb,var(--aurora-accent) 54%,var(--aurora-border)) !important;background:color-mix(in srgb,var(--aurora-accent) 8%,var(--aurora-surface-1)) !important; }
+button.atmosphere-option.fx-active .atmosphere-option-icon { border-color:color-mix(in srgb,var(--aurora-accent) 48%,var(--aurora-border));color:var(--aurora-accent); }
+button.atmosphere-option.fx-active .atmosphere-option-copy strong { color:var(--aurora-text)!important;-webkit-text-fill-color:var(--aurora-text)!important; }
+button.atmosphere-option.fx-active .atmosphere-option-check { opacity:1;transform:scale(1); }
+.settings-toggle-state.is-on { border-color:color-mix(in srgb,var(--aurora-accent) 45%,var(--aurora-border));background:color-mix(in srgb,var(--aurora-accent) 9%,transparent);color:var(--aurora-accent); }
+html[data-aurora-bold-green="1"] .message-content strong { color:var(--aurora-success)!important;-webkit-text-fill-color:var(--aurora-success)!important; }
+.command-center-extension-gate { position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px;background:color-mix(in srgb,var(--aurora-bg) 97%,transparent); }
+.command-center-extension-gate-card { width:min(360px,100%);padding:24px;border:1px solid var(--aurora-border-strong);border-radius:var(--aurora-radius-lg);background:var(--aurora-surface);text-align:center; }
+.command-center-extension-gate-mark { width:42px;height:42px;margin:0 auto 13px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--aurora-accent) 50%,var(--aurora-border));border-radius:50%;background:color-mix(in srgb,var(--aurora-accent) 10%,transparent);color:var(--aurora-accent); }
+.command-center-extension-gate h2 { margin:0;color:var(--aurora-text);font-size:16px;font-weight:680; }
+.command-center-extension-gate p { margin:8px 0 13px;color:var(--aurora-text-muted);font-size:11px;line-height:1.5; }
+.command-center-extension-gate-status { display:flex;align-items:center;justify-content:center;gap:7px;color:var(--aurora-text-dim);font:9px/1 var(--aurora-font-mono);text-transform:uppercase;letter-spacing:.07em; }
+.command-center-extension-gate-status i { width:6px;height:6px;border-radius:50%;background:var(--aurora-warning);animation:command-center-pulse 1.4s ease-in-out infinite; }
+.command-center-extension-gate button { margin-top:18px;padding:7px 10px;border:1px solid var(--aurora-border);border-radius:var(--aurora-radius-sm);background:var(--aurora-surface-2);color:var(--aurora-text-muted);font-size:9px;cursor:pointer; }
+.command-center-extension-gate button:hover { border-color:var(--aurora-border-strong);color:var(--aurora-text); }
+@keyframes command-center-pulse { 50% { opacity:.35;transform:scale(.8); } }
+.extension-registry-list .au-list-item { min-width:0;min-height:54px;padding:7px 9px;border:1px solid var(--aurora-border);background:var(--aurora-surface-1); }
+.extension-registry-list .au-list-item:hover { border-color:var(--aurora-border-strong);background:var(--aurora-surface-2); }
+.extension-registry-list .au-list-item.is-enabled { border-color:color-mix(in srgb,var(--aurora-accent) 26%,var(--aurora-border)); }
+.extension-registry-list .au-list-icon { width:27px;height:27px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--aurora-border);border-radius:var(--aurora-radius-sm);color:var(--aurora-text-dim); }
+.extension-registry-list .au-list-item.is-enabled .au-list-icon { color:var(--aurora-accent); }
+.extension-registry-list .au-list-item > .min-w-0 > div:first-child { font-size:11px;font-weight:620; }
+.extension-registry-list .au-list-item > .min-w-0 > div:last-child { margin-top:2px;font-size:8px;color:var(--aurora-text-dim); }
+
+/* Neutralize legacy ornamental category skins inside product chrome. */
+html[data-theme-category] .aurora-ui-shell .bg-white\/5,
+html[data-theme-category] .aurora-ui-shell section {
+  
+}
+
+@media (max-width: 520px) {
+  :root { --aurora-rail-w: 42px; }
+  .nav-rail { padding-inline: 4px; }
+  .nav-rail-button { width: 33px; height: 33px; min-height: 33px; }
+  .au-panel-header, .au-panel-footer { padding-inline: 10px; }
+  .atmosphere-hud-preview { min-height:132px;padding:9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@import '../components/ai-chat/avatar-presence.css';
+@import '../components/ai-chat/ai-chat.canvas.css';
+@import '../components/ai-chat/ai-chat.composer-cloud.css';
+@import '../components/ai-chat/ai-chat.messages.css';
+@import '../components/ai-chat/ai-chat.panels.css';
+@import '../components/ai-chat/ai-chat.responsive.css';
+@import '../components/ai-chat/ai-chat.surface.css';
+@import '../components/ai-chat/ai-chat.tools.css';
+@import '../components/ai-chat/aurora-duo.css';
+@import '../components/ai-chat/aurora-grid-sessions.css';
+@import '../components/ai-chat/pi-prompt-metrics.css';
+@import '../components/ai-chat/pi-runtime-overview.css';

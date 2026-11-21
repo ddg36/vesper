@@ -1,0 +1,57 @@
+/* A message in a conversation (a chat bubble), one shape per tone. */
+.vesper-message {
+  position: relative;
+  max-width: min(100%, var(--vesper-content-max, 860px));
+  min-width: 0;
+  padding: var(--vesper-space-2) var(--vesper-space-3);
+  border: 1px solid var(--vesper-border-quiet);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-field);
+  animation: vesper-message-in .18s ease-out both;
+}
+.vesper-message.is-user {
+  align-self: flex-end;
+  max-width: min(88%, 760px);
+  border-bottom-right-radius: var(--vesper-radius-xs);
+  background: color-mix(in srgb, var(--vesper-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--vesper-accent) 28%, transparent);
+}
+.vesper-message.is-assistant { border-color: var(--vesper-border); border-bottom-left-radius: var(--vesper-radius-xs); }
+.vesper-message.is-cloud { background: none; border: 0; border-left: 2px solid var(--vesper-accent); border-radius: 0; }
+.vesper-message.is-cloud .vesper-message-who { color: var(--vesper-accent); }
+.vesper-message.is-bash {
+  align-self: stretch;
+  background: color-mix(in srgb, var(--vesper-warning) 9%, transparent);
+  border-color: color-mix(in srgb, var(--vesper-warning) 35%, transparent);
+}
+@keyframes vesper-message-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vesper-message { animation: none; } }
+
+.vesper-message-header {
+  font-size: var(--vesper-font-xs); color: var(--vesper-text-dim);
+  min-height: 26px; flex-wrap: wrap; column-gap: 4px; row-gap: 2px;
+}
+.vesper-message-who {
+  min-width: 32px; max-width: min(52%, 360px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 700; color: var(--vesper-text-muted);
+}
+.vesper-message-header time { opacity: .65; white-space: nowrap; flex: none; }
+.vesper-message-command { min-width: 0; overflow-wrap: anywhere; font-family: var(--vesper-font-mono); color: var(--vesper-text); }
+.vesper-message-output { margin: 0; max-height: 320px; overflow: auto; font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm); white-space: pre-wrap; word-break: break-word; }
+
+/* The message controls share the author/time row, not a reserved footer.
+   Keep them discoverable, with full emphasis on hover and keyboard focus. */
+.vesper-message-actions {
+  flex: 0 0 auto; align-self: center; width: fit-content; max-width: 100%;
+  margin-left: 4px; gap: 1px;
+  opacity: .7;
+  transition: opacity var(--vesper-duration-fast) var(--vesper-ease);
+}
+.vesper-message-actions .vesper-button {
+  min-width: 25px; width: 25px; height: 25px; padding: 0;
+}
+.vesper-message:hover .vesper-message-actions,
+.vesper-message-actions:focus-within { opacity: 1; }
+@media (hover: none) { .vesper-message-actions { opacity: 1; } }
+.vesper-message-meta { padding: 0 var(--vesper-space-1); font-size: var(--vesper-font-xs); color: var(--vesper-text-dim); }

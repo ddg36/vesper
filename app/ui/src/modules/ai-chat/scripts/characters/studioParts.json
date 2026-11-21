@@ -1,0 +1,270 @@
+[
+ {
+  "key": "framing",
+  "options": [
+   "full body",
+   "cowboy shot",
+   "upper body",
+   "portrait",
+   "close-up",
+   "face focus",
+   "wide shot"
+  ]
+ },
+ {
+  "key": "angle",
+  "options": [
+   "from front",
+   "from side",
+   "from behind",
+   "from above",
+   "from below",
+   "three-quarter view",
+   "dutch angle",
+   "pov"
+  ]
+ },
+ {
+  "key": "pose",
+  "options": [
+   "standing",
+   "sitting",
+   "lying on back",
+   "lying on side",
+   "kneeling",
+   "crouching",
+   "walking",
+   "running",
+   "jumping",
+   "leaning forward",
+   "arms crossed",
+   "hand on hip",
+   "arms up",
+   "stretching",
+   "hugging own knees"
+  ]
+ },
+ {
+  "key": "action",
+  "options": [
+   "reading a book",
+   "drinking tea",
+   "cooking",
+   "eating",
+   "sleeping",
+   "waving",
+   "dancing",
+   "fighting",
+   "casting a spell",
+   "playing guitar",
+   "taking a selfie",
+   "writing",
+   "swimming",
+   "training"
+  ]
+ },
+ {
+  "key": "expression",
+  "options": [
+   "smile",
+   "grin",
+   "laughing",
+   "blush",
+   "shy",
+   "angry",
+   "pout",
+   "sad",
+   "crying",
+   "surprised",
+   "smug",
+   "sleepy",
+   "serious",
+   "seductive smile"
+  ]
+ },
+ {
+  "key": "gaze",
+  "options": [
+   "looking at viewer",
+   "looking away",
+   "looking back",
+   "looking up",
+   "eyes closed",
+   "one eye closed"
+  ]
+ },
+ {
+  "key": "outfit",
+  "options": [
+   "casual clothes",
+   "hoodie",
+   "sundress",
+   "formal dress",
+   "school uniform",
+   "office suit",
+   "maid outfit",
+   "kimono",
+   "swimsuit",
+   "bikini",
+   "pajamas",
+   "armor",
+   "sportswear",
+   "winter coat",
+   "lingerie",
+   "nude"
+  ]
+ },
+ {
+  "key": "colors",
+  "options": [
+   "white clothes",
+   "black clothes",
+   "red clothes",
+   "blue clothes",
+   "pink clothes",
+   "purple clothes",
+   "green clothes",
+   "pastel colors"
+  ]
+ },
+ {
+  "key": "hair",
+  "options": [
+   "ponytail",
+   "twintails",
+   "hair bun",
+   "braid",
+   "loose hair",
+   "wet hair",
+   "messy hair",
+   "short hair",
+   "long hair"
+  ]
+ },
+ {
+  "key": "accessories",
+  "options": [
+   "glasses",
+   "sunglasses",
+   "hat",
+   "hair ribbon",
+   "earrings",
+   "necklace",
+   "choker",
+   "headphones",
+   "scarf",
+   "gloves"
+  ]
+ },
+ {
+  "key": "place",
+  "options": [
+   "bedroom",
+   "living room",
+   "kitchen",
+   "cafe",
+   "classroom",
+   "library",
+   "beach",
+   "forest",
+   "mountain",
+   "city street",
+   "rooftop",
+   "onsen",
+   "castle",
+   "space station",
+   "flower field"
+  ]
+ },
+ {
+  "key": "time",
+  "options": [
+   "morning",
+   "noon",
+   "sunset",
+   "golden hour",
+   "night",
+   "starry night"
+  ]
+ },
+ {
+  "key": "weather",
+  "options": [
+   "clear sky",
+   "cloudy",
+   "rain",
+   "snow",
+   "fog",
+   "cherry blossoms",
+   "autumn leaves"
+  ]
+ },
+ {
+  "key": "light",
+  "options": [
+   "soft lighting",
+   "cinematic lighting",
+   "rim light",
+   "backlighting",
+   "neon lights",
+   "candlelight",
+   "studio lighting",
+   "dramatic shadows"
+  ]
+ },
+ {
+  "key": "style",
+  "options": [
+   "anime",
+   "semi-realistic",
+   "photorealistic",
+   "watercolor",
+   "oil painting",
+   "pixel art",
+   "chibi",
+   "sketch",
+   "cel shading",
+   "3d render"
+  ]
+ },
+ {
+  "key": "palette",
+  "options": [
+   "warm colors",
+   "cool colors",
+   "pastel",
+   "vibrant colors",
+   "muted colors",
+   "monochrome",
+   "dark atmosphere"
+  ]
+ },
+ {
+  "key": "company",
+  "options": [
+   "solo",
+   "with {{user}}",
+   "with a cat",
+   "with a dog",
+   "with friends",
+   "crowd"
+  ]
+ },
+ {
+  "key": "props",
+  "options": [
+   "holding a sword",
+   "holding a book",
+   "holding an umbrella",
+   "holding flowers",
+   "holding a phone",
+   "holding a cup",
+   "holding a staff",
+   "bag"
+  ]
+ },
+ {
+  "key": "extra",
+  "options": []
+ }
+]

@@ -1,0 +1,34 @@
+.au-menubar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-surface-1);
+}
+
+.au-menubar-menu {
+  position: relative;
+}
+
+.au-menubar-trigger {
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.au-menubar-trigger:hover,
+.au-menubar-trigger.is-open {
+  background: var(--aurora-surface-2);
+}
+
+.au-menubar-content {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+}

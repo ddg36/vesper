@@ -1,0 +1,159 @@
+/* UI/FX.CSS — Effect utilities: lo que Twind no puede expresar.
+   Solo color-mix, glow, semi-transparencias y estados visuales complejos. */
+
+/* ── Hover con acento ────────────────────────────────── */
+.fx-hover:hover {
+  border-color: color-mix(in srgb, var(--aurora-accent) 46%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 8%, transparent);
+}
+
+/* ── Estado activo/seleccionado ──────────────────────── */
+.fx-active {
+  border-color: color-mix(in srgb, var(--aurora-accent) 70%, var(--aurora-border)) !important;
+  color: var(--aurora-accent) !important;
+  background: color-mix(in srgb, var(--aurora-accent) 9%, transparent) !important;
+}
+
+/* ── Focus para inputs ───────────────────────────────── */
+.fx-focus:focus {
+  border-color: var(--aurora-accent);
+  outline: none;
+  
+}
+
+/* ── Panel interactivo ───────────────────────────────── */
+.fx-panel:hover {
+  border-color: color-mix(in srgb, var(--aurora-accent) 32%, var(--aurora-border));
+  background: var(--aurora-surface-hover);
+}
+.fx-panel.fx-active {
+  border-color: color-mix(in srgb, var(--aurora-accent) 70%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 7%, transparent);
+}
+
+/* ── Chat messages ───────────────────────────────────── */
+.fx-msg-user {
+  background: color-mix(in srgb, var(--aurora-accent) 8%, var(--aurora-surface));
+  border-color: color-mix(in srgb, var(--aurora-accent) 24%, var(--aurora-border));
+  align-self: flex-end;
+  max-width: 88%;
+  border-bottom-right-radius: var(--aurora-radius-xs);
+}
+.fx-msg-assistant {
+  background: var(--aurora-field);
+  border-color: var(--aurora-border-quiet);
+  border-bottom-left-radius: var(--aurora-radius-xs);
+}
+.fx-msg-streaming {
+  border-color: color-mix(in srgb, var(--aurora-accent) 42%, var(--aurora-border));
+  
+}
+
+/* ── Agentic tool activity ───────────────────────────── */
+.fx-tool-activity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  max-height: 42px;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--aurora-surface-2) 86%, transparent);
+  border-top: 1px solid var(--aurora-border-quiet);
+  overflow: hidden;
+}
+.tool-activity-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.tool-activity-count {
+  max-width: 64px;
+  overflow: hidden;
+  color: var(--aurora-text-dim);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.tool-activity-list {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--aurora-border-strong) transparent;
+}
+.tool-activity-list::-webkit-scrollbar { height: 4px; }
+.tool-activity-list::-webkit-scrollbar-thumb {
+  background: var(--aurora-border-strong);
+  border-radius: 999px;
+}
+.fx-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 178px;
+  min-height: 22px;
+  padding: 2px 7px;
+  border: 1px solid var(--aurora-border-quiet);
+  background: var(--aurora-field);
+  border-radius: 6px;
+  color: var(--aurora-text);
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.fx-tool-chip:hover,.fx-tool-chip.is-selected{background:color-mix(in srgb,var(--aurora-accent) 9%,var(--aurora-field));border-color:color-mix(in srgb,var(--aurora-accent) 58%,var(--aurora-border))}.fx-tool-chip:focus-visible{outline:1px solid var(--aurora-accent);outline-offset:1px}
+.fx-tool-chip[data-risk="high"]   { border-color: rgba(199,62,62,0.4); }
+.fx-tool-chip[data-risk="medium"] { border-color: rgba(251,191,36,0.28); }
+.fx-tool-chip[data-risk="low"]    { border-color: rgba(76,175,80,0.22); }
+.act-entry.act-ok { border-color: rgba(34,197,94,.62); }
+.act-entry.act-error { border-color: rgba(239,68,68,.72); }
+.act-entry.act-running { border-color: rgba(96,165,250,.62); }
+.act-icon,
+.act-ms {
+  flex: 0 0 auto;
+  color: var(--aurora-text-dim);
+}
+.act-name {
+  min-width: 34px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+.act-args {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--aurora-text-dim);
+  text-overflow: ellipsis;
+}
+.act-clear {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 1px solid var(--aurora-border-quiet);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--aurora-text-dim);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1;
+}
+.act-clear:hover {
+  border-color: var(--aurora-border-strong);
+  color: var(--aurora-text);
+}
+.fx-tool-activity.is-inspecting{grid-template-rows:auto minmax(0,auto);max-height:min(42vh,360px);overflow:visible;align-items:center}.tool-activity-inspector{grid-column:1/-1;min-width:0;max-height:310px;overflow:auto;padding:10px;border:1px solid var(--aurora-border-strong);border-radius:var(--aurora-radius);background:color-mix(in srgb,var(--aurora-surface-1) 96%,transparent);}.tool-activity-inspector header{display:flex;align-items:center;gap:8px;margin-bottom:8px}.tool-activity-inspector header>div{display:flex;flex:1;min-width:0;flex-direction:column}.tool-activity-inspector header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tool-activity-inspector header small{color:var(--aurora-text-dim);font-size:9px}.tool-detail-block{margin-top:7px}.tool-detail-block>span{display:block;margin-bottom:3px;color:var(--aurora-text-muted);font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.tool-detail-block pre{max-height:116px;margin:0;overflow:auto;padding:8px;border:1px solid var(--aurora-border-quiet);border-radius:6px;background:var(--aurora-field);color:var(--aurora-text);font:10px/1.45 var(--aurora-font-mono);white-space:pre-wrap;word-break:break-word}.tool-detail-block.is-error pre{border-color:color-mix(in srgb,var(--aurora-error) 48%,var(--aurora-border))}.tool-detail-empty{margin:6px 0;color:var(--aurora-text-dim);font-size:10px}

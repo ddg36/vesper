@@ -1,0 +1,38 @@
+[Desktop Entry]
+Name=Vesper Builder
+Comment=Builder inteligente 0.4.1 - auto detecta 4.1→4.2 / 0.4.1→0.4.2
+Type=Application
+Exec=/media/almacen/deml/Downloads/core_instruction/vesper/Vesper-0.6.0-x86_64.AppImage
+Icon=/media/almacen/deml/Downloads/core_instruction/aurora/vesper/packaging/vesper.png
+Terminal=true
+Categories=Development;
+Path=/media/almacen/deml/Downloads/core_instruction/aurora/vesper
+Actions=Run;Build;BuildPatch;BuildMinor;BuildMajor;BuildRun;GitStatus;
+
+[Desktop Action Run]
+Name=▶ Run Vesper 0.4.1
+Exec=/media/almacen/deml/Downloads/core_instruction/vesper/Vesper-0.6.0-x86_64.AppImage
+
+[Desktop Action Build]
+Name=🔨 Build sin bump (0.4.1)
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py; read -p 'Enter...'"
+
+[Desktop Action BuildPatch]
+Name=🧠 Bump Patch/Auto: 0.4.1 → +last (4.1→4.2)
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py --bump; read -p 'Enter...'"
+
+[Desktop Action BuildMinor]
+Name=🧠 Bump Minor: 0.4.1 → 0.5.0
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py --bump minor; read -p 'Enter...'"
+
+[Desktop Action BuildMajor]
+Name=🧠 Bump Major: 0.4.1 → 1.0.0
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py --bump major; read -p 'Enter...'"
+
+[Desktop Action BuildRun]
+Name=🔨▶ Build Auto & Run
+Exec=bash -c "python3 /media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/create-appimage/build.py --bump --run"
+
+[Desktop Action GitStatus]
+Name=📊 Git Status dashboard
+Exec=bash -c "/media/almacen/deml/Downloads/core_instruction/aurora/vesper/dev/scripts/git-dashboard/status.sh"

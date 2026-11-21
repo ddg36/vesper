@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync('extensions/aihub/background.js','utf8');
+const start=source.indexOf('async function _vigiliaStartCdpWatch');
+const end=source.indexOf('async function _vigiliaArmReplayContinuation',start);
+assert.ok(start>0&&end>start,'CDP watch function must exist');
+const body=source.slice(start,end);
+assert.match(body,/if \(existing\) \{[\s\S]*?if \(autoContinue\) \{[\s\S]*?existing\.cycleScoped = true;/,'Reused persistent watch must run the auto-continue finalization branch');
+assert.match(body,/if \(racedExisting\) \{[\s\S]*?if \(autoContinue\) \{[\s\S]*?racedExisting\.cycleScoped = true;/,'Racing watch must also be promoted');
+console.log('VIGILIA_AUTOCONTINUE_REUSE_OK');

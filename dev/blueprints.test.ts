@@ -1,22 +1,29 @@
 import assert from 'node:assert/strict';
-import { applyEdits, carryBlueprint } from './blueprints.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BLUEPRINTS, discardBlueprint, saveBlueprint } from './blueprints.ts';
 
-const file = 'ui/src/a.tsx';
-const code = 'const a = <Button icon="send" />;\nconst b = 1;\n';
+// Temporary disposable blueprint. No production source files are edited.
+const name = 'studio-regression-' + process.pid;
+const file = join(BLUEPRINTS, name + '.json');
+assert.equal(existsSync(file), false, 'test name must not collide with a user blueprint');
+try {
+  const first = saveBlueprint(name, { title: 'valid state', page: '/', edits: [] });
+  assert.equal(first.ok, true);
+  const before = readFileSync(file, 'utf8');
 
-const ok = applyEdits(code, file, [
-  { file, old: 'icon="send"', new: 'icon="play"' },
-  { file: 'ui/other.tsx', old: 'x', new: 'y' },
-]);
-assert.deepEqual(ok.conflicts, []);
-assert.equal(ok.code, 'const a = <Button icon="play" />;\nconst b = 1;\n', 'applied here, other files untouched');
-
-assert.equal(applyEdits(code, file, [{ file, old: '$&', new: 'x' }]).conflicts.length, 1, 'missing text is a conflict');
-assert.equal(applyEdits('x x', file, [{ file, old: 'x', new: 'y' }]).conflicts[0].includes('2 times'), true, 'ambiguous text is a conflict');
-assert.equal(applyEdits('a', file, [{ file, old: 'a', new: '$&$&' }]).code, '$&$&', 'the new text is literal');
-
-const carried = carryBlueprint(`import { h } from 'preact';\nimport { X } from './x';\nimport '/ui/y.css';\nconst z = import('../z.tsx');\nimport u from './u.svg?url';\n`, 'b1');
-assert.ok(carried.includes("from 'preact'"), 'packages stay shared');
-assert.ok(carried.includes("'./x?bp=b1'") && carried.includes("'/ui/y.css?bp=b1'") && carried.includes("'../z.tsx?bp=b1'"));
-assert.ok(carried.includes("'./u.svg?url&bp=b1'"), 'an existing query keeps its own');
-console.log('blueprints: ok');
+  const rejected = saveBlueprint(name, {
+    title: 'invalid replacement',
+    page: '/',
+    edits: [{
+      file: 'ui/src/modules/ui-studio/scripts/code.ts',
+      old: '___STUDIO_REGRESSION_NOT_FOUND___',
+      new: 'new value',
+    }],
+  });
+  assert.equal(rejected.ok, false, 'conflicting edits must be rejected');
+  assert.equal(readFileSync(file, 'utf8'), before, 'valid saved blueprint must remain untouched');
+} finally {
+  discardBlueprint(name);
+}
+assert.equal(existsSync(file), false, 'temporary test blueprint is removed');

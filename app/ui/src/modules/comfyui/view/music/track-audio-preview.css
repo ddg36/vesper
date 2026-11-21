@@ -1,0 +1,33 @@
+/* Play selected ORIGINAL audio in Remix or Mix, without taking panel space. */
+.vesper-music-audio-preview {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+}
+.vesper-music-audio-preview .vesper-music-preview-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--vesper-radius-sm);
+}
+.vesper-music-audio-preview .vesper-music-preview-button.is-playing {
+  color: var(--vesper-success);
+  border-color: color-mix(in srgb, var(--vesper-success) 45%, var(--vesper-border));
+}
+.vesper-music-audio-preview .vesper-music-preview-button.is-loading {
+  opacity: .72;
+  border-color: var(--vesper-accent);
+}
+.vesper-music-audio-preview .vesper-music-preview-button.is-error {
+  color: var(--vesper-error);
+  border-color: var(--vesper-error);
+}
+.vesper-music-audio-preview audio { display: none; }

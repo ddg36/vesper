@@ -1,0 +1,10 @@
+/* Pulse rings: rounder, rings of energy spreading from the running one, a
+   red aura on a failed one. */
+[data-skin=pulse-rings] .vesper-console { border-radius: 10px; transition: box-shadow .3s; }
+[data-skin=pulse-rings] .vesper-console.is-running { animation: vesper-skin-pulse 1.6s ease-out infinite; }
+[data-skin=pulse-rings] .vesper-console.is-failed { box-shadow: 0 0 16px -6px color-mix(in srgb, var(--vesper-error) 55%, transparent); }
+/* Its ANSI: bright neon. */
+[data-skin=pulse-rings] .vesper-console {
+  --vesper-ansi-1: #ff4d6d; --vesper-ansi-2: #3dff8f; --vesper-ansi-3: #ffe14d; --vesper-ansi-4: #4db8ff;
+  --vesper-ansi-5: #d84dff; --vesper-ansi-6: #4dffe1;
+}

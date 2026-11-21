@@ -1,0 +1,49 @@
+/* UI/ICON-TABS.CSS — lo que Twind no puede expresar para IconTabs:
+   subrayado activo con color-mix, pin y badge de estado. */
+
+.au-icon-tab::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+.au-icon-tab.is-active::after { background: var(--aurora-accent); }
+
+.au-icon-tab-pin {
+  width: 10px;
+  height: 10px;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--aurora-accent) 74%, var(--aurora-text-dim));
+}
+
+.au-icon-tab-badge {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--aurora-divider);
+  border-radius: 999px;
+  background: var(--aurora-surface);
+  color: var(--aurora-text-dim);
+  font: 650 7px/1 var(--aurora-font-mono);
+}
+.au-icon-tab-badge.is-working  { border-color: color-mix(in srgb, var(--aurora-accent) 38%, var(--aurora-border)); color: var(--aurora-accent); }
+.au-icon-tab-badge.is-attention { border-color: color-mix(in srgb, var(--aurora-warning) 42%, var(--aurora-border)); color: var(--aurora-warning); }
+.au-icon-tab-badge.is-error    { border-color: color-mix(in srgb, var(--aurora-error) 42%, var(--aurora-border)); color: var(--aurora-error); }
+.au-icon-tab-badge.is-done     { border-color: color-mix(in srgb, var(--aurora-success) 36%, var(--aurora-border)); color: var(--aurora-success); }
+.au-icon-tab-badge.is-count    { min-width: 18px; color: var(--aurora-text-muted); }
+
+/* Angosto: sólo ícono + badge/pin en miniatura, sin etiqueta. */
+@media (max-width: 520px) {
+  .au-icon-tab { padding-inline: 9px; }
+  .au-icon-tab-label { display: none; }
+  .au-icon-tab::after { left: 7px; right: 7px; }
+  .au-icon-tab-pin { display: none; }
+  .au-icon-tab-badge { position: absolute; right: 2px; top: 5px; min-width: 11px; height: 11px; padding: 0 2px; font-size: 6px; }
+}

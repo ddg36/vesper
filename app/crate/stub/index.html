@@ -1,0 +1,6 @@
+<!doctype html>
+<!-- Tauri insists on a `frontendDist` at compile time, but Vesper's UI is not
+     served by Tauri: the backend (this same process) serves the built `tmp/build/ui`
+     over loopback so the UI and its API share one origin. This stub is never
+     shown; it exists only to satisfy `tauri::generate_context!`. -->
+<title>Vesper</title>

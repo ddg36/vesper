@@ -1,0 +1,121 @@
+
+  extensions\aihub\background.js:2301:  return globalThis.AuroraCdpDeliver?.deliver({
+  extensions\aihub\background.js:2302:    ...target, op: 'debug_indicator_clear',
+  extensions\aihub\background.js:2303:  }).catch(error => ({ ok: false, error: error?.message || String(error) }));
+  extensions\aihub\background.js:2304:}
+  extensions\aihub\background.js:2305:
+> extensions\aihub\background.js:2306:async function _vigiliaShowCdpWatchIndicator(owner = {}, label = 'Aurora: capturando') {
+  extensions\aihub\background.js:2307:  await _auroraThemeTokensReady.catch(() => {});
+  extensions\aihub\background.js:2308:  const target = _vigiliaCdpTarget(owner);
+  extensions\aihub\background.js:2309:  if (!target.tabId && !target.paneId) return { ok: false, error: 'watch indicator target missing' };
+  extensions\aihub\background.js:2310:  return globalThis.AuroraCdpDeliver?.deliver({
+> extensions\aihub\background.js:2311:    ...target, op: 'debug_watch_indicator', payload: {
+  extensions\aihub\background.js:2312:      label: String(label || 'Aurora: capturando'),
+  extensions\aihub\background.js:2313:      theme: _currentAuroraThemeTokens(),
+  extensions\aihub\background.js:2314:    },
+  extensions\aihub\background.js:2315:  }).catch(error => ({ ok: false, error: error?.message || String(error) }));
+  extensions\aihub\background.js:2316:}
+  extensions\aihub\background.js:2317:
+  extensions\aihub\background.js:2318:async function _vigiliaRefreshThemeIndicators() {
+  extensions\aihub\background.js:2319:  const tasks = [];
+  extensions\aihub\background.js:2320:  for (const watch of _vigiliaCdpWatchers?.values?.() || []) {
+> extensions\aihub\background.js:2321:    tasks.push(_vigiliaShowCdpWatchIndicator(
+  extensions\aihub\background.js:2322:      watch.owner || {}, `Aurora: capturando ${String(watch.owner?.driver || watch.owner?.provider || '')}`,
+  extensions\aihub\background.js:2323:    ));
+  extensions\aihub\background.js:2324:  }
+  extensions\aihub\background.js:2325:  for (const run of _vigiliaExecutions?.values?.() || []) {
+  extensions\aihub\background.js:2326:    tasks.push(_vigiliaShowDebugIndicator(run.owner || {}, 'Aurora: debugging'));
+  extensions\aihub\background.js:2327:  }
+  extensions\aihub\background.js:2328:  await Promise.allSettled(tasks);
+  extensions\aihub\background.js:2329:}
+  extensions\aihub\background.js:2330:
+  extensions\aihub\background.js:2331:async function _vigiliaClearCdpWatchIndicator(owner = {}) {
+  extensions\aihub\background.js:2332:  const target = _vigiliaCdpTarget(owner);
+  extensions\aihub\background.js:2333:  if (!target.tabId && !target.paneId) return { ok: false, error: 'watch indicator target missing' };
+  extensions\aihub\background.js:2334:  const result = await globalThis.AuroraCdpDeliver?.deliver({
+> extensions\aihub\background.js:2335:    ...target, op: 'debug_watch_indicator_clear',
+  extensions\aihub\background.js:2336:  }).catch(error => ({ ok: false, error: error?.message || String(error) }));
+  extensions\aihub\background.js:2337:  // El clear necesita una evaluación CDP y por eso puede renovar el lease una
+  extensions\aihub\background.js:2338:  // última vez. Soltar inmediatamente evita que el banner nativo sobreviva al
+  extensions\aihub\background.js:2339:  // watcher sólo porque se apagó su borde visual.
+  extensions\aihub\background.js:2340:  await globalThis.AuroraCdpDeliver?.soltar?.(
+  extensions\aihub\background.js:2341:    target.urlFragment, { tabId: target.tabId, paneId: target.paneId },
+  extensions\aihub\background.js:2342:  ).catch(() => {});
+  extensions\aihub\background.js:2343:  return result;
+  extensions\aihub\background.js:2344:}
+  extensions\aihub\background.js:2345:
+  extensions\aihub\background.js:2346:async function _vigiliaExecuteRequest(msg, sender, { deliverCdp = true, deliverImagesCdp = false, forceReplay = false, recoveryRecord = null } = {}) {
+  extensions\aihub\background.js:2347:  if (msg && typeof msg === 'object'
+  extensions\aihub\background.js:3170:    },
+  extensions\aihub\background.js:3171:  };
+  extensions\aihub\background.js:3172:  _vigiliaCdpWatchers.set(key, watch);
+  extensions\aihub\background.js:3173:  _auroraRecoveredWatchers.delete(key);
+  extensions\aihub\background.js:3174:  if (watch.persistent) void _auroraPersistSupervisorState().catch(() => {});
+> extensions\aihub\background.js:3175:  void _vigiliaShowCdpWatchIndicator(owner, `Aurora: capturando ${String(owner.driver || owner.provider || '')}`)
+  extensions\aihub\background.js:3176:    .then(indicator => {
+  extensions\aihub\background.js:3177:      if (!indicator?.ok) _bgMark('vigilia_cdp_watch_indicator_error', indicator?.error || 'unknown');
+  extensions\aihub\background.js:3178:    }).catch(error => _bgMark('vigilia_cdp_watch_indicator_error', error?.message || String(error)));
+  extensions\aihub\background.js:3179:  void _vigiliaMonitorCdp(watch).catch(error => {
+  extensions\aihub\background.js:3180:    _bgMark('vigilia_cdp_watch_error', error?.message || String(error));
+  extensions\aihub\background.js:3181:  });
+  extensions\aihub\background.js:3182:  return {
+  extensions\aihub\background.js:3183:    ok: true, owned: true, via: 'cdp',
+  extensions\aihub\background.js:3184:    provider: probe.provider || owner.driver || null,
+  extensions\aihub\background.js:3185:    target: target.tabId ? `tab:${target.tabId}` : target.targetUrl,
+  extensions\aihub\background.js:3186:  };
+  extensions\aihub\background.js:3187:}
+  extensions\aihub\background\cdp-deliver.js:372:    })()`,
+  extensions\aihub\background\cdp-deliver.js:373:
+  extensions\aihub\background\cdp-deliver.js:374:    // Indicador visual de OBSERVACIÓN CDP. Es distinto de __aurora_actuando:
+  extensions\aihub\background\cdp-deliver.js:375:    // este borde sólo existe mientras el watcher está capturando un ciclo de
+  extensions\aihub\background\cdp-deliver.js:376:    // generación; no significa que una tool se esté ejecutando.
+> extensions\aihub\background\cdp-deliver.js:377:    debug_watch_indicator: payload => `(() => {
+  extensions\aihub\background\cdp-deliver.js:378:      const ID = '__aurora_cdp_observando';
+  extensions\aihub\background\cdp-deliver.js:379:      const label = ${JSON.stringify(String(payload?.label || 'Aurora: capturando'))};
+  extensions\aihub\background\cdp-deliver.js:380:      const accent = String(payload?.theme?.accent || '').trim();
+  extensions\aihub\background\cdp-deliver.js:381:      const ACCENT = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '';
+  extensions\aihub\background\cdp-deliver.js:382:      if (!ACCENT) return JSON.stringify({ ok: false, error: 'aurora_theme_accent_missing' });
+  extensions\aihub\background\cdp-deliver.js:383:      let host = document.getElementById(ID);
+  extensions\aihub\background\cdp-deliver.js:384:      if (!host) {
+  extensions\aihub\background\cdp-deliver.js:385:        host = document.createElement('div');
+  extensions\aihub\background\cdp-deliver.js:386:        host.id = ID;
+  extensions\aihub\background\cdp-deliver.js:387:        host.style.cssText = 'position:fixed;inset:0;z-index:2147483645;pointer-events:none;';
+  extensions\aihub\background\cdp-deliver.js:388:        const root = host.attachShadow({ mode: 'closed' });
+  extensions\aihub\background\cdp-deliver.js:389:        const style = document.createElement('style');
+  extensions\aihub\background\cdp-deliver.js:411:      clearTimeout(host.__auroraTimer);
+  extensions\aihub\background\cdp-deliver.js:412:      host.__auroraTimer = setTimeout(() => host.remove(), 120000);
+  extensions\aihub\background\cdp-deliver.js:413:      return JSON.stringify({ ok: true, present: true, id: ID, label });
+  extensions\aihub\background\cdp-deliver.js:414:    })()`,
+  extensions\aihub\background\cdp-deliver.js:415:
+> extensions\aihub\background\cdp-deliver.js:416:    debug_watch_indicator_clear: () => `(() => {
+  extensions\aihub\background\cdp-deliver.js:417:      const host = document.getElementById('__aurora_cdp_observando');
+  extensions\aihub\background\cdp-deliver.js:418:      if (host) host.remove();
+  extensions\aihub\background\cdp-deliver.js:419:      return JSON.stringify({ ok: true, present: false });
+  extensions\aihub\background\cdp-deliver.js:420:    })()`,
+  extensions\aihub\background\cdp-deliver.js:421:
+  extensions\aihub\background\cdp-deliver.js:422:    stop: () => `(async () => {
+  extensions\aihub\background\cdp-deliver.js:423:      const p = globalThis.__auroraRelayV2?.findProvider?.(location);
+  extensions\aihub\background\cdp-deliver.js:424:      if (!p) return JSON.stringify({ ok: false, error: 'sin proveedor' });
+  extensions\aihub\background\cdp-deliver.js:425:      try {
+  extensions\aihub\background\cdp-deliver.js:426:        const ok = await Promise.resolve(p.act?.stopGeneration?.());
+  extensions\aihub\background\cdp-deliver.js:427:        return JSON.stringify({ ok: !!ok });
+  extensions\aihub\background\cdp-deliver.js:428:      } catch (error) {
+  extensions\aihub\background\cdp-deliver.js:875:  // último attach, y entonces el sitio nunca procesa el texto ni el click.
+  extensions\aihub\background\cdp-deliver.js:876:  // Las lecturas NO despiertan. En particular tool_snapshot corre en el watcher
+  extensions\aihub\background\cdp-deliver.js:877:  // de Vigilia cada ~300-650 ms mientras el modelo genera: tratarlo como wake
+  extensions\aihub\background\cdp-deliver.js:878:  // disparaba Page/Emulation.* varias veces por segundo y podía saturar Chrome
+  extensions\aihub\background\cdp-deliver.js:879:  // completo mientras Aurora mostraba el estado de depuración/procesando.
+> extensions\aihub\background\cdp-deliver.js:880:    const OPS_ESCRITURA = new Set(['text', 'submit', 'stop', 'attach', 'regenerate', 'edit_turn', 'answer_now', 'new_conversation', 'debug_indicator', 'debug_indicator_clear', 'debug_watch_indicator', 'debug_watch_indicator_clear']);
+  extensions\aihub\background\cdp-deliver.js:881:
+  extensions\aihub\background\cdp-deliver.js:882:  const OPS_DESPERTAR = new Set(['despertar']);
+  extensions\aihub\background\cdp-deliver.js:883:
+  extensions\aihub\background\cdp-deliver.js:884:  async function deliver({
+  extensions\aihub\background\cdp-deliver.js:885:    urlFragment, op, payload, targetUrl = '', tabId = null, targetId = null, paneId = '',
+  extensions\aihub\background\cdp-deliver.js:886:  } = {}) {
+  extensions\aihub\background\cdp-deliver.js:887:    const esCapturaVisual = op === 'screenshot';
+  extensions\aihub\background\cdp-deliver.js:888:    const build = OPS[op];
+  extensions\aihub\background\cdp-deliver.js:889:    if (!build && !esCapturaVisual) return { ok: false, error: `op desconocida: ${op}` };
+  extensions\aihub\background\cdp-deliver.js:890:    const locator = {
+  extensions\aihub\background\cdp-deliver.js:891:      tabId: Number.isInteger(tabId) ? tabId : null,
+  extensions\aihub\background\cdp-deliver.js:892:      targetId: targetId ? String(targetId) : null,
+

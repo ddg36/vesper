@@ -1,0 +1,29 @@
+
+.lib-toolbar .au-field { max-width: 260px; }
+.lib-path-input { min-width: 150px; max-width: 220px; }
+.lib-categories button.is-active { color: var(--aurora-text); border-color: color-mix(in srgb, var(--aurora-accent) 35%, var(--aurora-border)); background: color-mix(in srgb, var(--aurora-accent) 9%, transparent); }
+.lib-resource-row {
+  width: 100%; display: flex; align-items: center;
+  padding: 8px; border: 1px solid transparent; border-radius: 8px; color: var(--aurora-text);
+  background: transparent;
+}
+.lib-resource-row.is-selected {
+  border-color: color-mix(in srgb, var(--aurora-accent) 45%, var(--aurora-border));
+  background: color-mix(in srgb, var(--aurora-accent) 11%, transparent);
+}
+.lib-resource-row:hover { border-color: var(--aurora-border); background: color-mix(in srgb, var(--aurora-text) 4%, transparent); }
+.lib-resource-actions { display: flex; gap: 3px; margin-left: 5px; opacity: .25; }
+.lib-resource-row:hover .lib-resource-actions,
+.lib-resource-actions:focus-within { opacity: 1; }
+.lib-editor .au-field { flex: 1; min-height: 120px; }
+.lib-storage-card .au-button { margin-top: auto; }
+.lib-storage-actions .au-button { margin-top: 0; }
+
+@media (max-width: 720px) {
+}
+
+@media (max-width: 520px) {
+  .lib-toolbar .au-field { max-width: 100%; flex: 1 1 100%; }
+  .lib-path-input { max-width: 100%; }
+  .lib-resource-actions { opacity: 1; flex-wrap: wrap; }
+}

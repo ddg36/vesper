@@ -1,0 +1,58 @@
+/* ui-studio tab. Layout comes from basics/layout; this is only the look. */
+.vesper-studio { height: 100%; }
+.vesper-studio-bar { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); margin-bottom: 0 !important; }
+.vesper-studio-panes { min-height: 0; margin-top: 0 !important; }
+.vesper-studio-pane { height: 100%; border: 1px solid transparent; }
+.vesper-studio-pane.is-active { border-color: color-mix(in srgb, var(--vesper-accent) 45%, transparent); }
+.vesper-studio-pane-head { padding: var(--vesper-space-2) var(--vesper-space-3); border-bottom: 1px solid var(--vesper-divider); }
+
+/* Gallery (was dev/preview.html) */
+.vesper-gallery { min-height: 0; }
+.vesper-gallery-nav .vesper-sidebar-content { overflow-y: auto; }
+.vesper-gallery-main { padding: 0 var(--vesper-space-6) 40vh; background: var(--vesper-bg); color: var(--vesper-text); }
+/* Hand-made presents one selected demo at a time, not a long list of demos. */
+.vesper-gallery-main.is-single-demo { padding-bottom: var(--vesper-space-5); }
+.vesper-gallery-main.is-single-demo .vesper-gallery-section { margin-top: var(--vesper-space-3); }
+.vesper-gallery-main.is-single-demo .vesper-gallery-demo { min-height: 240px; }
+.vesper-gallery-bar { position: sticky; top: 0; z-index: 10; padding: var(--vesper-space-2) 0; background: var(--vesper-bg); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-gallery-timeline { max-width: 320px; }
+.vesper-gallery-section { margin-top: var(--vesper-space-6); scroll-margin-top: 64px; }
+.vesper-gallery-section-head { border-bottom: 1px solid var(--vesper-divider); padding-bottom: 6px; }
+.vesper-gallery-section-head > .vesper-typo-h2 { font-size: 1.1rem; color: var(--vesper-accent); margin: 0; padding: 0; border: 0; }
+.vesper-gallery-demo { min-height: 60px; }
+/* All skins: the demo once per skin, side by side. */
+.vesper-gallery-matrix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: var(--vesper-space-4); }
+.vesper-gallery-error { color: var(--vesper-error); white-space: pre-wrap; font-size: 12px; margin: 0; }
+.vesper-gallery-bp-bar { margin: 8px 0; }
+.vesper-gallery-bp-frames { padding-bottom: 8px; }
+.vesper-gallery-bp-frame { margin: 0; }
+.vesper-gallery-bp-frame figcaption { font-size: 12px; }
+.vesper-gallery-bp-message { margin: 0; white-space: pre-wrap; font-size: 12px; }
+.vesper-gallery-bp-screen { overflow: hidden; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-bg); }
+.vesper-gallery-bp-frame iframe { border: 0; transform-origin: 0 0; display: block; }
+.vesper-studio-hidden { display: none; }
+
+
+/* Code */
+.vesper-code-bar { padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-code-guard { padding: var(--vesper-space-4); }
+.vesper-code-notice { margin: 0; white-space: pre-wrap; font-size: 12px; }
+.vesper-code-files { padding: var(--vesper-space-2); border-right: 1px solid var(--vesper-border); background: var(--vesper-surface-1); }
+.vesper-sheet-content .vesper-code-files { border: 0; }
+.vesper-code-file { padding-block: 2px; }
+.vesper-canvasmode-bar { padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-code-split { flex: 1 1 0; min-width: 0; min-height: 0; }
+.vesper-code-tabs { padding: 0 var(--vesper-space-2); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-code-status { padding: 2px var(--vesper-space-2); border-top: 1px solid var(--vesper-divider); font-size: 12px; }
+.vesper-code-ask > * { flex-shrink: 0; }
+.vesper-code-ask > .vesper-stack:first-child { flex-shrink: 1; }
+.vesper-code-ask { padding: var(--vesper-space-1) var(--vesper-space-2); border-top: 1px solid var(--vesper-divider); }
+.vesper-code-stage { padding: var(--vesper-space-2); background: color-mix(in srgb, var(--vesper-bg) 70%, var(--vesper-surface-1)); }
+.vesper-code-screen { position: relative; overflow: hidden; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-bg); }
+.vesper-code-frame { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; display: block; background: var(--vesper-bg); }
+.vesper-code-curtain { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vesper-accent); box-shadow: 0 0 8px var(--vesper-accent-glow, var(--vesper-accent)); pointer-events: none; }
+.vesper-code-pick { position: absolute; border: 2px solid var(--vesper-accent); background: color-mix(in srgb, var(--vesper-accent) 12%, transparent); border-radius: 3px; pointer-events: none; }
+.vesper-code-pick-label { position: absolute; left: -2px; bottom: 100%; padding: 1px 6px; border-radius: 3px 3px 0 0; background: var(--vesper-accent); color: var(--vesper-text-inverse, #fff); font: 600 11px/1.5 var(--vesper-font-mono); white-space: nowrap; }
+.vesper-code-layers { padding: var(--vesper-space-2); border-left: 1px solid var(--vesper-border); background: var(--vesper-surface-1); }
+.vesper-code-layer { min-width: 0; padding-block: 1px; }
+.vesper-code-changes { padding: var(--vesper-space-2); }

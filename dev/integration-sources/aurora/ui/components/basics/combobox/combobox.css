@@ -1,0 +1,22 @@
+.au-combobox {
+  width: 220px;
+}
+
+.au-combobox-trigger {
+  display: block;
+  width: 100%;
+}
+
+.au-combobox-trigger .au-button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.au-combobox-content {
+  width: 220px;
+  padding: 0;
+}
+
+.au-combobox-content .au-command {
+  border: none;
+}

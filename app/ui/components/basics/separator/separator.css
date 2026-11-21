@@ -1,0 +1,19 @@
+.vesper-separator {
+  flex: none;
+  background: var(--vesper-border);
+}
+
+.vesper-separator:not(.vesper-separator-vertical) {
+  height: 1px;
+  width: 100%;
+}
+
+.vesper-separator-vertical {
+  width: 1px;
+  align-self: stretch;
+}
+
+/* With a label: the line runs on both sides of a few words (a mark in a flow). */
+.vesper-separator-labeled { display: flex; align-items: center; gap: var(--vesper-space-2); width: 100%; color: var(--vesper-text-dim); font-size: var(--vesper-font-xs); }
+.vesper-separator-labeled::before, .vesper-separator-labeled::after { content: ''; flex: 1; height: 1px; background: var(--vesper-border); }
+.vesper-separator-label { display: inline-flex; align-items: center; gap: var(--vesper-space-1); white-space: nowrap; }

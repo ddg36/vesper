@@ -1,0 +1,53 @@
+.au-pagination-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.au-pagination-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--aurora-radius-sm);
+  background: transparent;
+  color: var(--aurora-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  justify-content: center;
+}
+
+.au-pagination-link:hover:not(:disabled):not(.is-active) {
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+
+.au-pagination-link.is-active {
+  border-color: var(--aurora-border);
+  background: var(--aurora-surface-2);
+  color: var(--aurora-text);
+}
+
+.au-pagination-link:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.au-pagination-nav {
+  padding: 0 12px;
+}
+
+.au-pagination-ellipsis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--aurora-text-muted);
+}

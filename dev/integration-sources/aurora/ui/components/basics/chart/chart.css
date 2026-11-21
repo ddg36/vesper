@@ -1,0 +1,144 @@
+.au-chart-container {
+  width: 100%;
+  position: relative;
+}
+
+/* .au-chart (renderizado por BarChart) NUNCA debe poder agrandar a
+   .au-chart-container -- si no, ResizeObserver mide, el contenido crece
+   para llenar lo medido, dispara de nuevo con un número mayor, loop
+   infinito. Sacarlo del flujo con position:absolute lo hace imposible
+   estructuralmente, sea cual sea el contenido que se agregue después. */
+.au-chart-container > .au-chart {
+  position: absolute;
+  inset: 0;
+}
+
+.au-chart-demo {
+  min-height: 260px;
+  padding: 16px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-lg);
+  background: var(--aurora-surface-1);
+}
+
+.au-chart {
+  position: relative;
+  width: 100%;
+}
+
+.au-chart-grid-line {
+  stroke: var(--aurora-border);
+  stroke-width: 1;
+}
+
+.au-chart-bar {
+  transition: opacity var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-chart-bar-hover {
+  opacity: 0.72;
+}
+
+.au-chart-tick {
+  fill: var(--aurora-text-muted);
+  font-size: 10.5px;
+}
+
+.au-chart-tooltip-wrap {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.au-chart-tooltip {
+  min-width: 130px;
+  padding: 8px 10px;
+  border: 1px solid var(--aurora-border-strong);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-bg);
+  box-shadow: var(--aurora-shadow-md);
+}
+
+.au-chart-tooltip-label {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-chart-tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.au-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--aurora-text-dim);
+}
+
+.au-chart-tooltip-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.au-chart-tooltip-indicator-dot {
+  border-radius: 999px;
+}
+
+.au-chart-tooltip-indicator-line {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+}
+
+.au-chart-tooltip-indicator-dashed {
+  width: 12px;
+  height: 2px;
+  border-radius: 0;
+  background: none !important;
+  border-top: 2px dashed;
+}
+
+.au-chart-tooltip-name {
+  flex: 1;
+}
+
+.au-chart-tooltip-value {
+  font-weight: 600;
+  color: var(--aurora-text);
+}
+
+.au-chart-legend-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.au-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.au-chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--aurora-text-dim);
+}
+
+.au-chart-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}

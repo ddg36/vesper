@@ -1,0 +1,155 @@
+/* AURORA / GOTHIC SKIN
+   Capa ornamental global para los temas góticos. No cambia el layout: sólo
+   añade profundidad, filigrana, reflejos de vitral y un marco de catedral. */
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] body {
+  background:
+    #020102;
+}
+
+/* Carmesí mineral, hierro ennegrecido y marfil frío.
+   El acento nunca sustituye al rojo semántico de error; sólo expresa presencia. */
+html[data-tema="crimson"][data-theme-mode="dark"] body {
+  background:
+    #020102;
+}
+html[data-tema="crimson"][data-theme-mode="dark"] .aurora-ui-shell {
+  --aurora-danger:#e66a76;
+  --aurora-error:#ff8b95;
+  --aurora-success:#7fae91;
+}
+html[data-tema="crimson"][data-theme-mode="dark"] :is(.au-panel,.au-toolbar,.au-dropdown,.au-chat-message) {
+  background-color:color-mix(in srgb,#0a0608 91%,transparent);
+  border-color:color-mix(in srgb,var(--aurora-accent) 13%,var(--aurora-border));
+}
+html[data-tema="crimson"][data-theme-mode="dark"] :is(.au-button,.au-chip):not(.fx-active):not([aria-pressed="true"]) {
+  color:color-mix(in srgb,var(--aurora-text-muted) 92%,#d8c6cc);
+}
+html[data-tema="crimson"][data-theme-mode="dark"] :is(.au-button,.au-chip).fx-active,
+html[data-tema="crimson"][data-theme-mode="dark"] :is(.au-button,.au-chip)[aria-pressed="true"] {
+  color:color-mix(in srgb,var(--aurora-accent) 76%,#f1dfe5);
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail {
+  position: relative;
+  
+  border-left-color: color-mix(in srgb, var(--aurora-accent) 24%, rgba(255,255,255,.08)) !important;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail::before,
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail::after {
+  content: '';
+  position: sticky;
+  left: 50%;
+  width: 22px;
+  height: 14px;
+  margin-left: auto;
+  margin-right: auto;
+  flex: 0 0 14px;
+  opacity: .55;
+  pointer-events: none;
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail::before { top: 3px; }
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail::after  { bottom: 3px; transform: rotate(180deg); }
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail button {
+  border: 1px solid transparent;
+  clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%);
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .nav-rail button:hover {
+  color: color-mix(in srgb, var(--aurora-accent) 72%, white) !important;
+  border-color: color-mix(in srgb, var(--aurora-accent) 22%, transparent);
+  
+  filter: drop-shadow(0 0 7px var(--aurora-edge-glow));
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] footer {
+  position: relative;
+  
+  border-top-color: color-mix(in srgb, var(--aurora-accent) 20%, rgba(255,255,255,.08)) !important;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] main {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] main::before,
+html[data-theme-category="gothic"][data-theme-mode="dark"] main::after {
+  content: '';
+  position: fixed;
+  z-index: 30;
+  width: 84px;
+  height: 84px;
+  pointer-events: none;
+  opacity: .28;
+  border-color: color-mix(in srgb, var(--aurora-accent) 55%, transparent);
+}
+
+/* Los arcos históricos estaban anclados al viewport y terminaban cruzando
+   controles reales (Historial arriba y micrófono abajo). El HUD actual ya
+   enmarca superficies semánticas, así que estos ornamentos no tienen dueño. */
+html[data-theme-category="gothic"] main::before,
+html[data-theme-category="gothic"] main::after {
+  content: none;
+  display: none;
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] main::before {
+  top: 8px;
+  left: 8px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+  border-top-left-radius: 46px;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] main::after {
+  right: calc(var(--aurora-rail-w) + 8px);
+  bottom: 48px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  border-bottom-right-radius: 46px;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] .aurora-view-scope > section,
+html[data-theme-category="gothic"][data-theme-mode="dark"] .aurora-view-scope .bg-white\/5 {
+  
+  border-color: color-mix(in srgb, var(--aurora-accent) 14%, var(--aurora-border)) !important;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] input,
+html[data-theme-category="gothic"][data-theme-mode="dark"] textarea,
+html[data-theme-category="gothic"][data-theme-mode="dark"] select {
+  background-color: rgba(4,2,5,.74) !important;
+  border-color: color-mix(in srgb, var(--aurora-accent) 15%, var(--aurora-border)) !important;
+  
+}
+
+html[data-theme-category="gothic"][data-theme-mode="dark"] input:focus,
+html[data-theme-category="gothic"][data-theme-mode="dark"] textarea:focus,
+html[data-theme-category="gothic"][data-theme-mode="dark"] select:focus {
+  border-color: color-mix(in srgb, var(--aurora-accent) 46%, rgba(255,255,255,.14)) !important;
+  
+}
+
+@media (max-width: 820px) {
+  html[data-theme-category="gothic"] main::before,
+  html[data-theme-category="gothic"] main::after {
+    width: 48px;
+    height: 48px;
+    opacity: .18;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme-category="gothic"] * {
+    scroll-behavior: auto !important;
+  }
+}

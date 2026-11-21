@@ -1,0 +1,70 @@
+/* Vesper Cinema (Video Studio) — 100% vesper tokens, no hardcoded colors */
+.vesper-cinema { container: vesper-cinema / inline-size; height: 100%; background: var(--vesper-bg); color: var(--vesper-text); overflow: hidden; }
+
+@container vesper-cinema (max-width: 760px) {
+  .vesper-cinema-topbar { flex-wrap: nowrap; padding-inline: var(--vesper-space-1); min-height: 38px; }
+  .vesper-cinema-topbar-scroll > .vesper-spacer { display: none; }
+  .vesper-cinema-topbar .vesper-toggle-group-item { padding-inline: 8px; font-size: 11px; }
+  .vesper-cinema-prompt-box .vesper-cinema-prompt-input { min-width: 0; }
+}
+
+/* Topbar */
+.vesper-cinema-topbar { padding: var(--vesper-space-1) var(--vesper-space-3); min-height: 42px; border-bottom: 1px solid var(--vesper-border); background: var(--vesper-surface-1); flex-shrink: 0; }
+.vesper-cinema-topbar-scroll { flex: 1 1 0; min-width: 0; }
+.vesper-cinema-workspace { flex: 1; min-height: 0; height: 100%; overflow: hidden; }
+
+/* Left Sidebar */
+
+/* Main Stage — mismo esquema que Atelier: zona creativa flexible,
+   herramientas de vídeo debajo y compositor siempre visible en el footer. */
+.vesper-cinema-main { flex: 1; min-width: 0; min-height: 0; height: 100%; padding: var(--vesper-space-2) var(--vesper-space-3); background: var(--vesper-bg); overflow-y: auto; overscroll-behavior: contain; }
+.vesper-cinema-stage { flex: 1 0 180px; min-height: 180px; background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); overflow: hidden; position: relative; }
+.vesper-cinema-viewport { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: var(--vesper-space-2); overflow: hidden; position: relative; background: var(--vesper-surface-2); }
+
+/* Video container & player */
+.vesper-cinema-player-card { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: var(--cinema-aspect, 1344 / 768); border-radius: var(--vesper-radius-lg); overflow: hidden; box-shadow: var(--vesper-shadow-lg); border: 1px solid var(--vesper-border-strong); background: var(--vesper-surface-1); }
+.vesper-cinema-video { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; display: block; background: var(--vesper-surface-1); }
+
+/* Inpaint Preview */
+.vesper-cinema-preview { position: relative; width: 100%; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: var(--cinema-aspect, 1344 / 768); background: var(--vesper-bg); border: 2px solid var(--vesper-border-strong); border-radius: var(--vesper-radius-lg); overflow: hidden; box-shadow: var(--vesper-shadow-sm); display: flex; align-items: center; justify-content: center; }
+.vesper-cinema-preview-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--vesper-text-dim); text-align: center; padding: var(--vesper-space-4); }
+
+/* Floating overlay toolbar */
+.vesper-cinema-toolbar { position: absolute; top: var(--vesper-space-2); right: var(--vesper-space-2); display: flex; align-items: center; gap: var(--vesper-space-1); padding: var(--vesper-space-1); background: color-mix(in srgb, var(--vesper-surface-1) 85%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); box-shadow: var(--vesper-shadow-md); z-index: 10; opacity: 0.9; transition: opacity var(--vesper-duration-fast, 0.15s) ease; }
+.vesper-cinema-toolbar:hover { opacity: 1; }
+.vesper-cinema-badge { position: absolute; bottom: var(--vesper-space-2); left: var(--vesper-space-2); display: flex; align-items: center; gap: var(--vesper-space-2); padding: 2px var(--vesper-space-2); background: color-mix(in srgb, var(--vesper-surface-1) 85%, transparent); backdrop-filter: blur(8px); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-full); font-size: 11px; font-family: var(--vesper-font-mono); color: var(--vesper-text-muted); box-shadow: var(--vesper-shadow-sm); pointer-events: none; z-index: 10; }
+.vesper-cinema-counter { color: var(--vesper-accent); font-weight: 600; }
+
+/* Stage Footer & Filmstrip */
+.vesper-cinema-stage-footer { padding: var(--vesper-space-1) var(--vesper-space-2); border-top: 1px solid var(--vesper-border); background: var(--vesper-surface-1); flex-shrink: 0; }
+/* Scroll and edge fades come from the shared <Row scroll> component. */
+.vesper-cinema-history { flex: 1 1 0; min-width: 0; padding-block: 3px; }
+.vesper-cinema-thumb { width: 72px; height: 48px; border-radius: var(--vesper-radius-sm); border: 1px solid var(--vesper-border); overflow: hidden; position: relative; cursor: pointer; flex-shrink: 0; background: var(--vesper-surface-2); display: flex; align-items: center; justify-content: center; transition: border-color var(--vesper-duration-fast, 0.15s) ease; }
+.vesper-cinema-thumb.is-active { border: 2px solid var(--vesper-accent); }
+.vesper-cinema-thumb:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: 1px; }
+.vesper-cinema-thumb video { width: 100%; height: 100%; object-fit: cover; }
+
+/* El compositor inferior reutiliza <AdaptiveWorkspace footer> como Atelier. */
+.vesper-cinema-prompt-input { resize: none; font-size: 13px; line-height: 1.45; min-width: 0; }
+
+/* Progress bar */
+.vesper-cinema-progress-container { display: flex; flex-direction: column; gap: var(--vesper-space-1); min-width: 170px; }
+.vesper-cinema-progress-header { display: flex; align-items: center; gap: var(--vesper-space-1); font-size: 11px; font-weight: 600; color: var(--vesper-warning); }
+.vesper-cinema-progress-track { width: 100%; height: 3px; background: var(--vesper-surface-3, var(--vesper-border)); border-radius: var(--vesper-radius-full); overflow: hidden; position: relative; }
+.vesper-cinema-progress-bar { height: 100%; background: var(--vesper-warning); border-radius: var(--vesper-radius-full); transition: width 0.25s ease-out; box-shadow: 0 0 6px var(--vesper-warning); }
+
+/* Compact native Cinema edit tools, responsive to the workspace width. */
+.vesper-cinema-workbench { flex:0 0 auto; min-width:0; max-height:min(30vh,250px); overflow:auto; overscroll-behavior:contain; border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-md); background:var(--vesper-surface-1); }
+.vesper-cinema-tools-heading { position:sticky; top:0; z-index:3; padding:5px 9px; background:var(--vesper-surface-1); border-bottom:1px solid var(--vesper-border); }
+.vesper-cinema-tools-body { display:grid; grid-template-columns:minmax(160px,.8fr) minmax(0,1.7fr); gap:12px; align-items:start; padding:10px; }
+.vesper-cinema-tools-preview,.vesper-cinema-tools-actions { min-width:0; display:flex; flex-direction:column; gap:7px; }
+.vesper-cinema-tool-video { width:100%; max-height:140px; min-height:65px; display:block; border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-sm); background:var(--vesper-bg); object-fit:contain; }
+.vesper-cinema-tools-actions .vesper-button { white-space:nowrap; }
+.vesper-cinema-take-actions { flex:0 0 auto; padding:6px 9px; border-top:1px solid var(--vesper-border); background:var(--vesper-surface-1); }
+.vesper-cinema-thumb-star { position:absolute; top:1px; right:2px; font-size:12px; line-height:1; color:var(--vesper-accent); text-shadow:0 1px 2px var(--vesper-bg); pointer-events:none; }
+@container vesper-cinema (max-width:850px) {
+  .vesper-cinema-tools-body { grid-template-columns:minmax(0,1fr); }
+  .vesper-cinema-tool-video { max-height:120px; }
+  .vesper-cinema-workbench { max-height:min(28vh,220px); }
+}
+

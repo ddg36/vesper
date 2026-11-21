@@ -1,0 +1,110 @@
+/* A single traveling light seam gives the frame a Vesper identity without
+   tinting every button/card or overriding the person's theme accent. */
+.vesper-navbar {
+  position: relative;
+  padding: var(--vesper-space-2) var(--vesper-space-4);
+  border-bottom: 1px solid var(--vesper-border);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--vesper-accent) 4%, var(--vesper-shell-raised)), var(--vesper-shell-raised) 55%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.vesper-navbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 7%, color-mix(in srgb, var(--vesper-accent) 25%, transparent) 40%, color-mix(in srgb, var(--vesper-accent) 78%, #eef2ff) 54%, transparent 78%);
+  background-size: 185% 100%;
+  opacity: .7;
+  animation: vesper-navbar-duskline 22s ease-in-out infinite alternate;
+}
+@keyframes vesper-navbar-duskline {
+  from { background-position: 100% 0; opacity: .3; }
+  to { background-position: 0 0; opacity: .85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-navbar::after { animation: none; background-position: 50% 0; }
+}
+.vesper-navbar strong { color: var(--vesper-accent-ink); }
+/* The tabs as a rail at one side: the bar's look, its border on the inner edge. */
+.vesper-navrail { padding: var(--vesper-space-2); background: var(--vesper-shell); backdrop-filter: blur(6px); border-left: 1px solid var(--vesper-border); }
+.vesper-navrail[data-side="left"] { border-left: 0; border-right: 1px solid var(--vesper-border); }
+.vesper-navbar-user { color: var(--vesper-text-dim); }
+.vesper-notifications { margin-left: auto; position: relative; }
+/* Replacing the keyed SVG restarts the ring on each new notification. */
+.vesper-notifications-bell.is-ringing svg {
+  transform-origin: 50% 15%;
+  animation: vesper-notifications-ring 850ms ease-in-out both;
+}
+@keyframes vesper-notifications-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(21deg); }
+  30% { transform: rotate(-17deg); }
+  45% { transform: rotate(13deg); }
+  60% { transform: rotate(-9deg); }
+  75% { transform: rotate(5deg); }
+  90% { transform: rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vesper-notifications-bell.is-ringing svg { animation: none; }
+}
+.vesper-notifications-count { position: absolute; top: -4px; right: -6px; pointer-events: none; font-size: 10px; padding: 0 5px; }
+.vesper-notifications-panel { width: 360px; max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.vesper-notif-music { padding: var(--vesper-space-3); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius); background: var(--vesper-surface-2); }
+.vesper-notif-music-head { overflow: hidden; }
+.vesper-notif-music-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--vesper-font-sm); }
+.vesper-notif-music-slider { width: 100%; }
+.vesper-notif-music-controls { width: 100%; }
+.vesper-notif-music-controls .vesper-music-on { background: var(--vesper-accent-subtle); border-color: var(--vesper-accent); color: var(--vesper-accent); }
+.vesper-notif-music-controls [data-pressed="true"] { background: var(--vesper-accent-subtle); }
+.vesper-approvals { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); background: var(--vesper-surface-1); max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; }
+
+.vesper-approval-resource { display: block; margin-top: var(--vesper-space-1); font-family: var(--vesper-font-mono); font-size: var(--vesper-font-sm);
+  white-space: pre-wrap; word-break: break-all; max-height: 8em; overflow-y: auto; }
+
+
+.vesper-palette { width: min(640px, 94vw); padding: 0; }
+.vesper-palette .vesper-command-list { max-height: 60vh; overflow-y: auto; }
+
+/* Navbar tabs always use the shared horizontally scrolling Row, including
+   a 500px split-view. The Row owns wheel scrolling and faded overflow edges.
+   Keep the inner Tabs list at content width so it cannot steal the scroll. */
+.vesper-navbar > .vesper-desktop-tabs {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  align-self: stretch;
+}
+.vesper-navbar .vesper-desktop-tabs > .vesper-tabs {
+  flex: none;
+  width: max-content;
+  max-width: none;
+}
+.vesper-navbar .vesper-desktop-tabs .vesper-tabs-list {
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+}
+@media (max-width: 700px) {
+  .vesper-navbar {
+    gap: var(--vesper-space-2);
+    padding: max(var(--vesper-space-2), env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right)) var(--vesper-space-2)
+      max(8px, env(safe-area-inset-left));
+    min-width: 0;
+  }
+  .vesper-navbar strong { flex: none; }
+  .vesper-navbar > .vesper-desktop-tabs { display: none; }
+  .vesper-navbar > .vesper-spacer { flex: 1 1 auto; }
+  .vesper-navbar .vesper-button,
+  .vesper-navbar .vesper-notifications-bell {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+  .vesper-navbar-user { max-width: 44px; overflow: hidden; padding-inline: 8px; }
+  .vesper-notifications-panel { width: min(360px, calc(100vw - 24px)); max-height: 70dvh; }
+}

@@ -1,0 +1,10 @@
+/* What the skins that dress surfaces share: a surface is a positioning box
+   for its pseudo-element decorations (brackets, light lines, scanlines), and
+   all of their motion stops for a person who asked for less motion. */
+[data-skin]:not([data-skin=default]) [data-surface] { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-skin] [data-surface],
+  [data-skin] [data-surface]::before,
+  [data-skin] [data-surface]::after { animation: none !important; }
+}

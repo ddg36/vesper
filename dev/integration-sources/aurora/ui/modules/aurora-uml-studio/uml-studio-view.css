@@ -1,0 +1,15 @@
+
+
+.uml-welcome-btn.primary {
+  background: var(--aurora-accent, #4a9eff);
+  color: white;
+}
+
+.uml-welcome-btn.primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+@keyframes uml-spin {
+  to { transform: rotate(360deg); }
+}

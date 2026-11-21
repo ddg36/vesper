@@ -1,0 +1,135 @@
+.au-carousel {
+  position: relative;
+  outline: none;
+}
+
+.au-carousel-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--aurora-radius-lg);
+}
+
+.au-carousel-viewport::-webkit-scrollbar { display: none; }
+
+.au-carousel-content {
+  display: flex;
+}
+
+.au-carousel-content-vertical {
+  flex-direction: column;
+}
+
+.au-carousel-vertical .au-carousel-viewport {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+}
+
+/* Prev/Next en vertical sobresalen -14px arriba y abajo del carousel --
+   sin este aire chocan con lo que venga antes/después (label, texto, etc). */
+.au-carousel-vertical {
+  margin-top: 18px;
+  margin-bottom: 18px;
+}
+
+.au-carousel-item {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.au-carousel-align-center .au-carousel-item {
+  scroll-snap-align: center;
+}
+
+.au-carousel-basis-third { flex-basis: 33.3333%; }
+.au-carousel-basis-half { flex-basis: 50%; }
+
+.au-carousel-gap { margin-left: -12px; }
+.au-carousel-gap-item { padding-left: 12px; }
+
+.au-carousel-nav {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-pill);
+  background: var(--aurora-surface-1);
+  color: var(--aurora-text);
+  cursor: pointer;
+  transition: background var(--aurora-duration-fast) var(--aurora-ease), border-color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-carousel-nav:hover:not(:disabled) {
+  background: var(--aurora-surface-2);
+  border-color: var(--aurora-accent);
+}
+
+.au-carousel-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.au-carousel:not(.au-carousel-vertical) .au-carousel-nav-prev { left: -14px; top: 50%; transform: translateY(-50%); }
+.au-carousel:not(.au-carousel-vertical) .au-carousel-nav-next { right: -14px; top: 50%; transform: translateY(-50%); }
+
+.au-carousel-vertical .au-carousel-nav-prev { top: -14px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+.au-carousel-vertical .au-carousel-nav-next { bottom: -14px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+
+.au-carousel-demo-label {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--aurora-text-dim);
+}
+
+.au-carousel-demo-caption {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--aurora-text-dim);
+  text-align: center;
+}
+
+.au-carousel-demo-basic {
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.au-carousel-demo-vertical {
+  max-width: 220px;
+  height: 220px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.au-carousel-demo-vertical .au-carousel-viewport,
+.au-carousel-demo-vertical .au-carousel-content,
+.au-carousel-demo-vertical .au-carousel-item {
+  height: 100%;
+}
+
+.au-carousel-demo-slide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  border: 2px solid var(--aurora-accent);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-bg);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--aurora-accent);
+  transition: border-color var(--aurora-duration-fast) var(--aurora-ease), border-width var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+/* Slide activo (el que está centrado/visible según el índice actual del
+   carousel) -- borde +1px y más contraste que el resto. */
+.au-carousel-item-active .au-carousel-demo-slide {
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--aurora-accent) 100%, white 20%);
+}

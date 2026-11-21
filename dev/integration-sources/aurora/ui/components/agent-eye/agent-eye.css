@@ -1,0 +1,17 @@
+
+
+@media (max-width: 520px) {
+}
+
+/* Variante acoplada dentro del cajón Navigator. Comparte señales, eventos y
+   controles con el flotante; sólo cambia la composición del contenedor. */
+.nav-agent__hint { color: var(--aurora-text-muted); font-size: .64rem; line-height: 1.35; }
+.nav-agent__target { flex: 0 0 auto; display: grid; gap: .2rem; padding: .5rem .65rem; border-bottom: 1px solid var(--aurora-border); font-size: .68rem; }
+.nav-agent__target span { display: flex; align-items: center; gap: .35rem; min-width: 0; color: var(--aurora-text-dim); }
+.nav-agent__target a { overflow: hidden; color: var(--aurora-accent); font: .62rem/1.3 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.nav-agent__live-capture { flex: 0 0 auto; width: 100%; max-height: 11rem; object-fit: contain; object-position: top; border-bottom: 1px solid var(--aurora-border); background: var(--aurora-bg); }
+.nav-agent__stored-capture { width: 100%; max-height: 14rem; margin-top: .4rem; border: 1px solid var(--aurora-border); border-radius: var(--aurora-radius-sm); object-fit: contain; object-position: top; background: var(--aurora-bg); }
+.nav-agent__controls { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: .4rem; padding: .5rem .65rem; border-top: 1px solid var(--aurora-border); }
+.navigator-event[data-status="running"] { border-color: color-mix(in srgb, var(--aurora-accent) 35%, var(--aurora-border)); }
+.navigator-event[data-status="error"],
+.navigator-event[data-status="exhausted"] { border-color: color-mix(in srgb, var(--aurora-error) 45%, var(--aurora-border)); }

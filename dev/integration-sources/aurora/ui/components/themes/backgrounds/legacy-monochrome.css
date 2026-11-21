@@ -1,0 +1,7 @@
+/* Antes: `> canvas { filter: grayscale(1) }` + `::after { mix-blend-mode: color }`
+   a pantalla completa sobre CADA escena canvas (classic-night / classic-day /
+   remake), recompuesto cada frame — un duotono luminancia+tono.
+   Quitado por costo: era el pase más caro que quedaba (filtro GPU full-viewport
+   por frame). Las escanas ya se tiñen solas con el accent del tema
+   (this.accent.rgb / readThemeColors / palette), así que ahora se ven en su
+   propia paleta en vez de forzadas a un solo tono. */

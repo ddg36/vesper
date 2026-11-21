@@ -1,0 +1,21 @@
+/* Scratchpad shares desktop components; only the narrow extension surface changes. */
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--vesper-bg); color: var(--vesper-text); font-family: var(--vesper-font-sans); }
+.vesper-quick-notes { min-width: 0; height: 100dvh; overflow: hidden; }
+.vesper-quick-header, .vesper-quick-picker { flex: none; padding: var(--vesper-space-2); border-bottom: 1px solid var(--vesper-divider); }
+.vesper-quick-header { background: var(--vesper-shell); }
+.vesper-quick-picker .vesper-input { min-width: 0; flex: 1 1 0; }
+.vesper-quick-list { flex: none; padding: var(--vesper-space-1); border-bottom: 1px solid var(--vesper-divider); max-width: 100%; }
+.vesper-quick-list .vesper-row { max-width: 100%; }
+.vesper-quick-list button { white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.vesper-quick-editor { min-height: 0; min-width: 0; overflow-x: hidden; padding: 0 var(--vesper-space-2); }
+.vesper-quick-editor .vesper-note { width: 100%; min-width: 0; padding-bottom: var(--vesper-space-4); }
+.vesper-quick-editor .vesper-note-bar { min-width: 0; overflow-x: auto; flex-wrap: nowrap; padding-bottom: var(--vesper-space-1); scrollbar-width: thin; }
+.vesper-quick-editor .vesper-note-bar > * { flex-shrink: 0; }
+.vesper-quick-editor .vesper-collapsible-block { min-width: 0; }
+.vesper-quick-editor .vesper-note-footer { padding-bottom: var(--vesper-space-3); }
+.vesper-quick-status { padding: var(--vesper-space-4); min-width: 0; }
+.vesper-quick-pair-row { min-width: 0; }
+.vesper-quick-code { min-width: 0; flex: 1 1 0; }
+.vesper-quick-pair-row button { flex: none; }
+.vesper-quick-error { padding: var(--vesper-space-2); color: var(--vesper-error); }

@@ -1,0 +1,6 @@
+.vesper-rendered { overflow: auto; max-width: 100%; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-bg); }
+.vesper-rendered-world { position: relative; }
+.vesper-rendered-block { position: absolute; }
+.vesper-rendered-block.is-frame { border: 1px dashed var(--vesper-border); border-radius: var(--vesper-radius-md); pointer-events: none; }
+.vesper-rendered-frame-label { position: absolute; left: 0; bottom: 100%; padding-bottom: 2px; font-size: 11px; color: var(--vesper-text-dim); white-space: nowrap; }
+.vesper-rendered-kid { display: contents; }

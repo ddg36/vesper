@@ -1,0 +1,14 @@
+
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:76:      }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:77:    }
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:78:
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:79:    async function vigilar(ciclo = {}) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:80:      try {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:81:        return await puente.pedir({
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:82:          type: 'VIGILIA_CDP_WATCH',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:83:          activation: 'generation_start',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:84:          persistent: true,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:85:          ciclo: String(ciclo.id || ''),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:86:          iniciadoEn: Number(ciclo.iniciadoEn) || Date.now(),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:87:          baselineTurnId: String(ciclo.baselineTurnId || ''),
+

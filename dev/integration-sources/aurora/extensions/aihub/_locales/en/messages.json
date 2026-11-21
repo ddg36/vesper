@@ -1,0 +1,15 @@
+{
+  "mcp_workspace_title": { "message": "MCP workspace" },
+  "mcp_workspace_path": { "message": "Absolute folder path on the computer running Vesper" },
+  "mcp_workspace_save": { "message": "Save workspace" },
+  "mcp_workspace_reset": { "message": "Use Vesper's default folder" },
+  "mcp_workspace_loading": { "message": "Loading workspace…" },
+  "mcp_workspace_saving": { "message": "Saving workspace…" },
+  "mcp_workspace_default": { "message": "Using Vesper's default folder." },
+  "mcp_workspace_current": { "message": "MCP tools will use this folder for upcoming file operations." },
+  "mcp_workspace_saved": { "message": "Saved. MCP tools will use this folder for file operations." },
+  "mcp_workspace_invalid": { "message": "Enter the full path to an existing folder on the computer running Vesper." },
+  "mcp_workspace_unpaired": { "message": "Pair Aurora Hub with Vesper Desktop to manage the MCP workspace." },
+  "mcp_workspace_unsupported": { "message": "Update Vesper Desktop to manage the MCP workspace from Aurora Hub." },
+  "mcp_workspace_failed": { "message": "Could not reach the MCP workspace in Vesper Desktop." }
+}

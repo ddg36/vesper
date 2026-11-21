@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nueva pestaña</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bar">
+    <span id="status" data-state="pending">Conectando...</span>
+    <button id="retry" class="btn" type="button">↻</button>
+  </div>
+  <iframe id="auroraFrame" title="Aurora" src="about:blank"></iframe>
+  <script src="nav-panes-host.js?v=1"></script>
+  <script src="aurora-bridge.js?v=cloud-provider-dropup-2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

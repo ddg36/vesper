@@ -1,0 +1,139 @@
+/* Music tab. Colors / spacing only from --vesper-* tokens. */
+.vesper-music { height: 100%; min-height: 0; }
+.vesper-music-bar { padding: var(--vesper-space-2) var(--vesper-space-4); border-bottom: 1px solid var(--vesper-border); }
+.vesper-music-bar input[type='search'] { width: 16rem; max-width: 100%; }
+.vesper-music-view-label { margin-left: var(--vesper-space-1); }
+.vesper-music-scan, .vesper-music-notice { padding: var(--vesper-space-2) var(--vesper-space-4) 0; }
+.vesper-music-main { min-height: 0; }
+.vesper-music-on { color: var(--vesper-accent); }
+
+/* Track list: a box as tall as every row, and only the rows in view, each
+   placed at its offset (52 px, the ROW of TrackList.tsx). */
+.vesper-music-list { min-height: 0; overflow-y: auto; padding: var(--vesper-space-2) var(--vesper-space-4); }
+.vesper-music-rows { position: relative; }
+.vesper-music-row { position: absolute; left: 0; right: 0; height: 52px; box-sizing: border-box; padding: 0 var(--vesper-space-2); border-radius: var(--vesper-radius-sm); cursor: pointer; }
+.vesper-music-row:hover { background: var(--vesper-surface-hover); }
+.vesper-music-row.is-active { background: var(--vesper-surface-2); }
+.vesper-music-row.is-active strong { color: var(--vesper-accent); }
+.vesper-music-row-text { min-width: 0; }
+.vesper-music-row-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-row-text > span { color: var(--vesper-text-muted); font-size: var(--vesper-font-sm); }
+.vesper-music-thumb { width: 36px; height: 36px; object-fit: cover; border-radius: var(--vesper-radius-xs); }
+.vesper-music-thumb.is-empty { background: var(--vesper-surface-2); color: var(--vesper-text-muted); }
+.vesper-music-fav { color: var(--vesper-accent); }
+.vesper-music-time { color: var(--vesper-text-muted); font-size: var(--vesper-font-sm); font-variant-numeric: tabular-nums; }
+
+/* Browsing: folders (a list or a grid; a track dropped on one moves there) and
+   groups (a card per album / artist / genre). */
+.vesper-music-browse { min-height: 0; padding: var(--vesper-space-2) var(--vesper-space-4) 0; }
+.vesper-music-browse > .vesper-music-list { padding: 0 0 var(--vesper-space-2); }
+.vesper-music-crumbs { border-radius: var(--vesper-radius-sm); padding: var(--vesper-space-1); }
+.vesper-music-crumbs.is-drop, .vesper-music-folder.is-drop { outline: 2px dashed var(--vesper-accent); outline-offset: -2px; background: var(--vesper-surface-hover); }
+.vesper-music-folders { min-height: 3rem; overflow-y: auto; }
+.vesper-music-folders.is-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); align-content: start; }
+.vesper-music-folder { border-radius: var(--vesper-radius-sm); min-width: 0; }
+.vesper-music-folder .vesper-music-folder-item { box-sizing: border-box; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--vesper-text); }
+.vesper-music-folder-item.is-grid { flex-direction: column; align-items: center; justify-content: center; gap: var(--vesper-space-1); min-height: 7rem; padding: var(--vesper-space-3); text-align: center; }
+.vesper-music-folder-item.is-grid .vesper-item-content { width: 100%; text-align: center; }
+.vesper-music-folder-item.is-grid .vesper-typo-muted { margin: 0; text-align: center; }
+.vesper-music-folder-count { margin: 0 0 0 auto; white-space: nowrap; }
+.vesper-music-groups { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--vesper-space-3); padding: var(--vesper-space-3) var(--vesper-space-4); align-content: start; }
+.vesper-music-group { box-sizing: border-box; min-width: 0; padding: var(--vesper-space-2); gap: var(--vesper-space-2); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md); background: var(--vesper-surface); box-shadow: none; color: var(--vesper-text); text-align: left; }
+.vesper-music-group > .vesper-image { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
+.vesper-music-group img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--vesper-radius-sm); }
+.vesper-music-group-empty { width: 100%; aspect-ratio: 1; border-radius: var(--vesper-radius-sm); background: var(--vesper-surface-2); color: var(--vesper-text-muted); }
+.vesper-music-group strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-group > .vesper-typo-muted { margin: 0; }
+
+/* Track grid uses Card, ImageMusicCover and Grid basics; this module only
+   sets their layout sizes and truncates variable-length music metadata. */
+.vesper-music-grid-scroll { min-height: 0; }
+.vesper-music-tracks-grid { align-content: start; }
+.vesper-music-tile { width: 100%; height: 100%; box-sizing: border-box; min-width: 0; }
+.vesper-music-tile .vesper-music-tile-art { width: 100%; height: 160px; flex: none; }
+.vesper-music-tile-content { min-width: 0; flex: 1; gap: var(--vesper-space-1); }
+.vesper-music-tile-title { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.vesper-music-tile-artist { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-tile-content > .vesper-row { margin-top: auto; }
+.vesper-music-tile-content > .vesper-row > .vesper-typo-muted { margin: 0; }
+
+/* Flyout view: keep the root folder column narrow so cascading columns
+   have room to open to the right instead of overlapping their parent. */
+.vesper-music-flyout { padding: var(--vesper-space-3) var(--vesper-space-4); }
+.vesper-music-flyout .vesper-flyout-menu.is-fill { box-sizing: border-box; width: min(100%, 380px); }
+.vesper-music-flyout-head { cursor: default; }
+
+/* Player bar and the rack's popover. */
+.vesper-music-player { min-width: 0; container-type: inline-size; container-name: music-player; padding: var(--vesper-space-2) var(--vesper-space-4); border-top: 1px solid var(--vesper-border); background: var(--vesper-surface); }
+.vesper-music-player-head { min-width: 0; }
+.vesper-music-cover { width: 48px; height: 48px; flex: 0 0 auto; object-fit: cover; border-radius: var(--vesper-radius-sm); }
+.vesper-music-meta { min-width: 0; }
+.vesper-music-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-player-controls { min-width: 0; align-items: center; justify-content: space-between; }
+.vesper-music-player-essential, .vesper-music-player-extra { min-width: 0; align-items: center; }
+.vesper-music-player-extra { padding-left: var(--vesper-space-3); border-left: 1px solid var(--vesper-border); }
+.vesper-music-player-progress { min-width: 0; }
+.vesper-music-player-seek { min-width: 3rem; }
+.vesper-music-volume { width: 88px; min-width: 0; }
+@container music-player (max-width: 560px) {
+  .vesper-music-player { padding-inline: var(--vesper-space-3); }
+  .vesper-music-cover { width: 36px; height: 36px; }
+  .vesper-music-player-controls { justify-content: flex-start; }
+  .vesper-music-player-extra { padding-left: 0; border-left: 0; margin-left: auto; }
+  .vesper-music-player-progress { flex-wrap: wrap; }
+  .vesper-music-player-seek { flex: 1 1 6rem; }
+  .vesper-music-volume { width: 52px; }
+}
+.vesper-music-queue-pop { box-sizing: border-box; width: min(360px, calc(100vw - 32px)); max-height: min(58vh, 420px); overflow: hidden; }
+.vesper-music-queue-panel { min-width: 0; }
+.vesper-music-queue-list { position: relative; min-width: 0; height: min(38vh, 264px); min-height: 44px; overflow-y: auto; }
+.vesper-music-queue-rows { position: relative; min-width: 0; }
+.vesper-music-queue-row { position: absolute; left: 0; right: 0; box-sizing: border-box; min-width: 0; padding: 0 var(--vesper-space-1); border-radius: var(--vesper-radius-sm); cursor: pointer; }
+.vesper-music-queue-row:hover, .vesper-music-queue-row.is-current { background: var(--vesper-surface-hover); }
+.vesper-music-queue-row.is-current > .vesper-icon { color: var(--vesper-accent); }
+.vesper-music-queue-row-text { min-width: 0; overflow: hidden; }
+.vesper-music-queue-row-text > strong, .vesper-music-queue-row-text > .vesper-typo-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vesper-music-queue-row-text > strong { font-size: var(--vesper-font-sm); }
+.vesper-music-queue-row-text > .vesper-typo-muted { font-size: var(--vesper-font-xs); }
+.vesper-music-quick-tools-pop { box-sizing: border-box; width: min(320px, calc(100vw - 2 * var(--vesper-space-4))); max-height: 70vh; overflow-y: auto; }
+.vesper-music-quick-tools-panel { min-width: 0; }
+.vesper-music-sleep-timer { min-width: 0; padding-top: var(--vesper-space-2); border-top: 1px solid var(--vesper-border); }
+.vesper-music-speed-input { width: 5.5rem; min-width: 5rem; }
+.vesper-music-rack-pop { width: min(34rem, calc(100vw - 2 * var(--vesper-space-4))); max-height: 70vh; overflow-y: auto; }
+
+/* Rack: preset, compressor, makeup, limiter and meters. */
+.vesper-music-rack { padding: var(--vesper-space-2); min-width: 0; }
+.vesper-music-rack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--vesper-space-2) var(--vesper-space-3); }
+.vesper-music-rack-knob { min-width: 0; }
+.vesper-music-rack-meters > * > :first-child { width: 3rem; }
+.vesper-music-rack-meters span { min-width: 4.5rem; text-align: right; font-size: var(--vesper-font-sm); font-variant-numeric: tabular-nums; }
+
+/* Studio: the track's analysis beside the live rack. */
+.vesper-music-studio { min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: var(--vesper-space-4); padding: var(--vesper-space-3) var(--vesper-space-4); align-items: start; }
+.vesper-music-studio-main { min-width: 0; }
+.vesper-music-studio-zoom { width: 8rem; }
+.vesper-music-studio-scroll { overflow-x: auto; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); background: var(--vesper-surface); }
+.vesper-music-studio-wave { display: block; height: 160px; min-width: 100%; cursor: pointer; }
+.vesper-music-cues { min-width: 0; }
+.vesper-music-cue-form { align-items: center; }
+.vesper-music-cue-label { flex: 1 1 9rem; min-width: 8rem; }
+.vesper-music-cue-number { width: 5.5rem; min-width: 4.5rem; }
+.vesper-music-cue-list { min-width: 0; }
+.vesper-music-cue-row { min-width: 0; padding: var(--vesper-space-1); border-radius: var(--vesper-radius-sm); background: var(--vesper-surface); }
+.vesper-music-cue-row strong { overflow-wrap: anywhere; }
+.vesper-music-studio-curve { display: block; width: 180px; height: 180px; border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-sm); background: var(--vesper-surface); }
+
+@media (max-width: 860px) {
+  .vesper-music-view-label { display: none; }
+  .vesper-music-studio { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Folder setup layout only; controls belong to ui/components/basics/. */
+.vesper-music-setup { width: min(100%, 28rem); box-sizing: border-box; }
+.vesper-music-setup-actions { width: 100%; max-width: 24rem; }
+.vesper-music-setup-actions > .vesper-button { width: 100%; }
+.vesper-music-setup-actions .vesper-row { width: 100%; }
+.vesper-music-setup-input { flex: 1 1 12rem; min-width: 0; }
+.vesper-music-picker { max-width: min(35rem, calc(100vw - 2rem)); display: flex; flex-direction: column; gap: var(--vesper-space-3); }
+.vesper-music-picker-path { min-width: 0; overflow-wrap: anywhere; }
+.vesper-music-picker-list { min-height: 8rem; max-height: min(46vh, 24rem); overflow-y: auto; }

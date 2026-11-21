@@ -1,0 +1,13 @@
+/* terminal tab. Colors/spacing only from --vesper-* tokens. */
+.vesper-terminal { height: 100%; }
+.vesper-terminal-bar { padding: var(--vesper-space-1) var(--vesper-space-2); border-bottom: 1px solid var(--vesper-border); background: var(--vesper-surface-1); overflow-x: auto; }
+.vesper-terminal-control { padding: 2px; border-radius: var(--vesper-radius-xs); opacity: 0.6; }
+.vesper-terminal-control:hover { opacity: 1; background: var(--vesper-surface-hover); }
+.vesper-terminal-alert { margin: var(--vesper-space-2); }
+.vesper-terminal-panes { min-height: 0; padding: var(--vesper-space-2); background: transparent; }
+.vesper-terminal-pane { height: 100%; }
+.vesper-terminal-mission { padding: var(--vesper-space-1) var(--vesper-space-3); color: var(--vesper-text-dim); font-size: var(--vesper-font-sm);
+  border-bottom: 1px solid var(--vesper-divider); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vesper-terminal-history { width: min(620px, 94vw); }
+.vesper-terminal-history-list { max-height: 60vh; overflow-y: auto; }
+

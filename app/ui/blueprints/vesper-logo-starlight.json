@@ -1,0 +1,17 @@
+{
+  "title": "Vesper: starlight glow",
+  "about": "V + star with soft glow and wider tracking — evening star vibes for landing.",
+  "page": "/",
+  "edits": [
+    {
+      "file": "ui/src/modules/navbar/view/Navbar.tsx",
+      "old": "import { Row, Spacer, Stack } from '/ui/components/basics/layout/Layout.tsx';",
+      "new": "import { Row, Spacer, Stack } from '/ui/components/basics/layout/Layout.tsx';\nimport { VesperLogo } from '/ui/components/basics/brand/VesperLogo.tsx';"
+    },
+    {
+      "file": "ui/src/modules/navbar/view/Navbar.tsx",
+      "old": "      <strong>vesper</strong>",
+      "new": "      <span style=\"display:inline-flex; align-items:center; gap:8px; filter: drop-shadow(0 0 12px rgba(255,255,255,0.22))\"><VesperLogo size={24} /></span>"
+    }
+  ]
+}

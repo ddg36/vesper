@@ -1,0 +1,31 @@
+.au-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-sm);
+  background: var(--aurora-bg);
+  color: var(--aurora-text);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-textarea::placeholder {
+  color: var(--aurora-text-muted);
+}
+
+.au-textarea:focus {
+  outline: none;
+  border-color: var(--aurora-accent);
+}
+
+.au-textarea:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  resize: none;
+}
+
+.au-textarea[aria-invalid="true"] {
+  border-color: var(--aurora-error);
+}

@@ -1,0 +1,29 @@
+/* Scanlines: an old CRT — a veil of lines over the black, text with a
+   phosphor glow, a bright band rolling down the running one. */
+[data-skin=scanlines] .vesper-console { border-radius: 4px; border-color: color-mix(in srgb, var(--vesper-accent) 22%, transparent); }
+[data-skin=scanlines] .vesper-console-body { text-shadow: 0 0 4px color-mix(in srgb, var(--vesper-accent) 35%, transparent); }
+[data-skin=scanlines] .vesper-console::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in srgb, #000 30%, transparent) 2px 3px);
+}
+[data-skin=scanlines] .vesper-console.is-running::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--vesper-accent) 14%, transparent), transparent);
+  animation: vesper-skin-scan-roll 2.8s linear infinite;
+}
+/* Its ANSI: phosphor greens (errors stay red), the text tinted green. */
+[data-skin=scanlines] .vesper-console {
+  --vesper-ansi-2: #33ff66; --vesper-ansi-10: #7dff9b; --vesper-ansi-3: #d8ff5c; --vesper-ansi-11: #eaff8f;
+  --vesper-ansi-6: #3dffc5; --vesper-ansi-14: #8fffe0; --vesper-ansi-4: #5cffb0; --vesper-ansi-12: #a6ffd4;
+  --vesper-ansi-7: #b8ffc8; --vesper-ansi-15: #e6ffec;
+}
+[data-skin=scanlines] .vesper-console-body { color: color-mix(in srgb, #7dff9b 35%, var(--vesper-text)); }

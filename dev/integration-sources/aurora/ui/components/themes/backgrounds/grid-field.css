@@ -1,0 +1,49 @@
+/* Perspective grid. Base luminance and tint are shared with all remade SVG
+   scenes: pale ink on dark, dark ink on light. */
+.grid-field {
+  --grid-sky: var(--aurora-scene-ground);
+  --grid-sky-edge: color-mix(in srgb, var(--aurora-bg) 76%, var(--aurora-scene-ink-soft));
+  --grid-floor-top: color-mix(in srgb, var(--aurora-bg) 84%, var(--aurora-scene-ink-soft));
+  --grid-floor-bottom: color-mix(in srgb, var(--aurora-bg) 65%, var(--aurora-scene-ink));
+  --grid-line: var(--aurora-scene-ink);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.grid-field-stop-sky-top { stop-color: var(--grid-sky); }
+.grid-field-stop-sky-bottom { stop-color: var(--grid-sky-edge); }
+.grid-field-stop-floor-top { stop-color: var(--grid-floor-top); }
+.grid-field-stop-floor-bottom { stop-color: var(--grid-floor-bottom); }
+.grid-field-lines { fill: none; stroke: var(--grid-line); stroke-width: 1; }
+.grid-field-depth {
+  transform-box: view-box;
+  transform-origin: 50% 46.45%;
+  opacity: 0;
+  animation: grid-field-drive 6.4s linear var(--grid-depth-delay) infinite;
+}
+.grid-field-ray { opacity: .38; }
+.grid-field-row { opacity: var(--grid-row-opacity, .4); }
+.grid-field-horizon { stroke: var(--grid-line); stroke-width: 1.4; opacity: .8; }
+.grid-field-scan { stroke: var(--grid-line); stroke-width: 1; opacity: .34; animation: grid-field-scan 11s linear infinite; }
+
+html[data-theme-mode="light"] .grid-field,
+.grid-field.is-light { opacity: .78; }
+
+@keyframes grid-field-scan {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 482px, 0); }
+}
+@keyframes grid-field-drive {
+  0% { transform: scale(.3); opacity: 0; }
+  12% { opacity: var(--grid-depth-opacity); }
+  78% { opacity: var(--grid-depth-opacity); }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-field-scan,
+  .grid-field-depth { animation: none; }
+}

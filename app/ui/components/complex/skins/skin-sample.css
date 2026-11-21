@@ -1,0 +1,17 @@
+/* The sample's own plain look (the chat's, roughly): what each HUD dresses. */
+.vesper-skin-sample { padding: var(--vesper-space-3); }
+.vesper-skin-sample-nav,
+.vesper-skin-sample-message,
+.vesper-skin-sample-composer {
+  padding: var(--vesper-space-2) var(--vesper-space-3);
+  border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-md);
+  background: var(--vesper-surface-1);
+  font-size: var(--vesper-font-sm);
+}
+.vesper-skin-sample-nav { color: var(--vesper-text-muted); }
+.vesper-skin-sample-message { max-width: 520px; }
+.vesper-skin-sample-message.is-user { align-self: flex-end; }
+.vesper-skin-sample-header { font-size: var(--vesper-font-xs); color: var(--vesper-text-dim); }
+.vesper-skin-sample-header [data-part=role] { font-weight: 700; color: var(--vesper-text-muted); }
+.vesper-skin-sample-input { color: var(--vesper-text-dim); }

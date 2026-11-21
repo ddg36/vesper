@@ -1,0 +1,694 @@
+
+
+.sb-mode-body {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Constructor = paleta + lienzo + columna contextual. La tercera columna
+   muestra Inspector por defecto y cambia a Código cuando el usuario lo abre,
+   así nunca aparecen cuatro paneles compitiendo por el mismo ancho. */
+.sb-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 290px;
+  gap: 12px;
+  height: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  color: var(--aurora-text, #f3f4f6);
+  background: var(--aurora-bg, #0b0b0f);
+}
+.sb-shell.has-code {
+  grid-template-columns: 220px minmax(0, 1fr) 320px;
+}
+
+.sb-shell h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--aurora-text-dim, #9a9aa5);
+  margin: 0 0 8px;
+}
+
+.sb-sidebar-switch .au-button {
+  width: 100%;
+}
+
+.sb-layer-order-actions .au-button {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+}
+
+.sb-layer-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 42px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--aurora-text-muted, #c6c6cf);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-layer-row:hover {
+  border-color: var(--aurora-border, #2a2a33);
+  background: var(--aurora-surface-1, #1a1a21);
+}
+
+.sb-layer-row.is-selected {
+  border-color: var(--aurora-accent, #7c9dff);
+  background: color-mix(in srgb, var(--aurora-accent, #7c9dff) 10%, var(--aurora-surface, #15151b));
+  color: var(--aurora-text, #f3f4f6);
+}
+
+.sb-layer-row.is-selected .sb-layer-icon { color: var(--aurora-accent, #7c9dff); }
+
+.sb-field .au-field,
+.sb-field-grid .au-field {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* El visual real lo pone <ListItem> (componente de Aurora) -- este wrapper */
+   solo agrega el cursor de arrastre {
+  cursor: grab;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* --- Lienzo: notebook infinito  */ {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--aurora-border, #2a2a33);
+  flex: 0 0 auto;
+}
+.sb-save-status.is-error { color: var(--aurora-error, #ef4444); }
+.sb-save-status.is-ok { color: var(--aurora-success, #4ade80); }
+
+.sb-canvas-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--aurora-bg, #0b0b0f);
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--aurora-text, #f3f4f6) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--aurora-text, #f3f4f6) 8%, transparent) 1px, transparent 1px);
+  transition: background-color .12s ease;
+  touch-action: none;
+}
+
+.sb-canvas-viewport:active { cursor: grabbing; }
+
+.sb-canvas-viewport.is-drag-over {
+  background-color: color-mix(in srgb, var(--aurora-accent, #7c9dff) 8%, var(--aurora-bg, #0b0b0f));
+}
+
+/* El mundo: un layer sin tamaño propio (0x0) que solo existe para que sus */
+   hijos absolutos compartan el mismo translate+scale -- "cámara" única para
+   pan/zoom. Los bloques nunca mueven su left/top real {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.sb-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: 420px;
+  overflow: visible;
+  background: transparent;
+}
+
+/* El lienzo muestra el componente real, sin tarjeta/cabecera permanente.
+   La identidad vive en Capas/Inspector; el aro aparece al seleccionar. */
+.sb-block.is-selected,
+.sb-frame.is-selected {
+  outline: 2px solid var(--aurora-accent, #7c9dff);
+  outline-offset: 2px;
+}
+
+.sb-block:hover .sb-block-chrome,
+.sb-block.is-selected .sb-block-chrome {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sb-block-remove {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
+
+.sb-block.is-sized {
+  max-width: none;
+}
+
+.sb-block.is-sized .sb-block-preview {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.sb-block.is-sized .sb-block-preview > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Marco: referencia de tamaño real, no un bloque de contenido -- tamaño
+   fijo (nunca max-content), borde punteado, sin sombra ni fondo opaco para
+   no tapar lo que se suelte adentro. */
+.sb-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--aurora-accent, #7c9dff);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* Manija de resize: esquina inferior-derecha, misma idea que cualquier */
+   editor gráfico -- arrastra w/h {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--aurora-accent, #7c9dff);
+  border: 2px solid var(--aurora-bg, #0b0b0f);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Angosto: las 3 columnas fijas no entran -- se apilan en filas. La paleta
+   pasa a franja horizontal scrolleable (sigue siendo drag&drop, solo cambia
+   de eje) para no robarle alto al lienzo, que es lo que más espacio necesita.
+   Van AL FINAL del archivo a propósito: misma especificidad que las reglas
+   base de arriba, así que sin esto el orden de fuente las pisa aunque el
+   media query matchee. */
+@media (max-width: 860px) {
+  .sb-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) minmax(140px, 30vh);
+    height: 100%;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  /* La franja horizontal es solo para los curados -- el bloque de escaneo */
+     (buscador + lista propia) va abajo, a lo ancho {
+    flex-direction: column;
+  }
+
+  /* <List> (componente de Aurora) trae sus propias clases utilitarias
+     "flex flex-col" -- pisarlas ACÁ, porque ese
+     div es solo el wrapper: la fila real la arma su único hijo .au-list. */
+  .sb-palette-curated .au-list {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  /* Angosto: el código no entra como 3ra columna -- pasa a superponerse
+     como una hoja flotante en vez de robarle ancho al lienzo. */
+  .sb-shell.has-code {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .sb-shell { padding: 6px; gap: 6px; }
+  .sb-block { max-width: 82vw; }
+}
+.sb-workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--aurora-bg, #0b0b0f);
+}
+.sb-workspace.is-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sb-workspace-pane {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+}
+.sb-workspace-pane + .sb-workspace-pane { border-left: 1px solid var(--aurora-border, #2a2a33); }
+.sb-workspace-pane.is-active { outline-color: color-mix(in srgb, var(--aurora-accent, #7c9dff) 45%, transparent); }
+
+@media (max-width: 520px) {
+  .sb-workspace.is-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .sb-workspace-pane + .sb-workspace-pane { border-left: 0; border-top: 1px solid var(--aurora-border, #2a2a33); }
+}
+.lc-brand { min-width:0; flex:0 1 230px; }
+.lc-segment { display:flex; gap:2px; padding:2px; border:1px solid var(--aurora-border, #2a2a33); border-radius:8px; background:var(--aurora-bg, #0b0b0f); }
+.lc-toolbar-v2 .lc-toolbar-button.fx-active {
+  border-color:transparent !important;
+  background:color-mix(in srgb, var(--aurora-text, #f3f4f6) 7%, var(--aurora-surface-2, #20202a)) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--aurora-border, #2a2a33) 72%, transparent),
+    0 1px 0 rgba(255,255,255,.02) !important;
+  color:var(--aurora-text, #f3f4f6) !important;
+}
+.lc-toolbar-v2 .lc-toolbar-button[aria-pressed="true"] .au-icon {
+  color:var(--aurora-accent, #7c9dff);
+}
+.lc-toolbar-v2 .lc-toolbar-button .au-icon,
+.lc-toolbar-v2 .lc-toolbar-action .au-icon {
+  opacity:.86;
+}
+.lc-status { flex:0 0 auto; padding:5px 10px 0; }
+.lc-main {
+  flex:1;
+  min-height:0;
+  display:grid;
+  gap:1px;
+  background:var(--aurora-border, #2a2a33);
+  overflow:hidden;
+  position:relative;
+  padding-left:38px;
+}
+.lc-main.is-split { grid-template-columns:minmax(220px, var(--lc-split-ratio, 50%)) 7px minmax(220px, 1fr); }
+.lc-main.is-code,
+.lc-main.is-preview,
+.lc-main.is-toggle { grid-template-columns:minmax(0, 1fr); }
+/* Con el drawer de Archivos abierto, suma una columna a la izquierda. */
+.lc-main.is-split.has-tree { grid-template-columns:220px minmax(320px, var(--lc-split-ratio, 50%)) 7px minmax(220px, 1fr); }
+.lc-main.is-code.has-tree,
+.lc-main.is-preview.has-tree,
+.lc-main.is-toggle.has-tree { grid-template-columns:220px minmax(0, 1fr); }
+
+.lc-main.is-resizing .lc-splitter::before {
+  background: color-mix(in srgb, var(--aurora-accent, #7c9dff) 24%, transparent);
+}
+
+.lc-main.is-resizing .lc-splitter-grip {
+  height: 52px;
+  background: var(--aurora-accent, #7c9dff);
+}
+.lc-main.is-resizing,
+.lc-main.is-resizing * { cursor: col-resize !important; }
+.lc-file-tab.is-active { color:var(--aurora-text, #f3f4f6); background:var(--aurora-surface-2, #20202a); }
+.lc-editor-source { min-width:0; min-height:0; height:100%; overflow:hidden; }
+.lc-preview-content.has-component-map {
+  grid-template-columns:clamp(170px, 18vw, 230px) minmax(0, 1fr);
+}
+
+.lc-component-map-list>button.is-active {
+  border-color:color-mix(in srgb, var(--aurora-accent, #7c9dff) 62%, var(--aurora-border, #2a2a33));
+  background:color-mix(in srgb, var(--aurora-accent, #7c9dff) 11%, transparent);
+}
+.lc-layer-map .lc-component-instance-tree {
+  flex:1 1 auto;
+  max-height:none;
+  border-top:0;
+}
+.lc-component-instance-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:3px 4px 6px;
+  color:var(--aurora-text-dim, #9a9aa5);
+  font-size:8px;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+}
+.lc-layer-row.is-dragging { opacity:.48; }
+.lc-layer-row.is-drop-target {
+  border-color:var(--aurora-accent, #7c9dff);
+  box-shadow:inset 0 2px 0 var(--aurora-accent, #7c9dff);
+}
+
+.lc-layer-row:has(.lc-layer-select.is-active) {
+  border-color:var(--aurora-accent, #7c9dff);
+  background:color-mix(in srgb, var(--aurora-accent, #7c9dff) 12%, transparent);
+}
+
+.lc-preview-mode-tab { flex:0 0 auto; }
+.lc-preview-mode-tab.is-capture-ok { color:var(--aurora-success, #4ade80); border-color:color-mix(in srgb, var(--aurora-success, #4ade80) 55%, transparent); }
+.lc-preview-mode-tab.is-capture-error { color:var(--aurora-error, #ef4444); border-color:color-mix(in srgb, var(--aurora-error, #ef4444) 55%, transparent); }
+@container (max-width: 760px) {
+  .lc-preview-content.has-component-map {
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-rows:minmax(130px, 34%) minmax(0, 1fr);
+  }
+  .lc-preview-content.has-component-map .lc-preview-stage { grid-column:1; }
+}
+.lc-preview-component-highlight {
+  position:fixed;
+  z-index:2147483640;
+  box-sizing:border-box;
+  border:2px solid var(--aurora-accent, #7c9dff);
+  border-radius:5px;
+  background:color-mix(in srgb, var(--aurora-accent, #7c9dff) 13%, transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--aurora-bg, #0b0b0f) 76%, transparent),0 0 18px color-mix(in srgb, var(--aurora-accent, #7c9dff) 35%, transparent);
+  pointer-events:none;
+}
+.lc-preview-component-highlight.is-draggable {
+  pointer-events:auto;
+  cursor:grab;
+  touch-action:none;
+}
+.lc-preview-component-highlight.is-draggable::after {
+  content:'Mover';
+  position:absolute;
+  right:-2px;
+  top:-2px;
+  padding:2px 5px;
+  border-radius:0 3px 0 5px;
+  background:var(--aurora-accent, #7c9dff);
+  color:var(--aurora-bg, #0b0b0f);
+  font:700 8px/1.3 ui-monospace,monospace;
+}
+.lc-preview-component-highlight.is-dragging { cursor:grabbing; }
+.lc-preview-layout-grid {
+  position:fixed;
+  z-index:2147483639;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--aurora-accent, #7c9dff) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--aurora-accent, #7c9dff) 22%, transparent) 1px, transparent 1px);
+  background-size:8px 8px;
+}
+.lc-preview-layout-grid[hidden] { display:none; }
+.lc-preview-drop-highlight {
+  position:fixed;
+  z-index:2147483641;
+  box-sizing:border-box;
+  border:2px dashed var(--aurora-success, #4ade80);
+  border-radius:6px;
+  background:color-mix(in srgb, var(--aurora-success, #4ade80) 16%, transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--aurora-bg, #0b0b0f) 76%, transparent),0 0 20px color-mix(in srgb, var(--aurora-success, #4ade80) 45%, transparent);
+  pointer-events:none;
+  transition:left .06s linear, top .06s linear, width .06s linear, height .06s linear;
+}
+.lc-preview-drop-highlight[hidden] { display:none; }
+.lc-preview-drop-highlight>span {
+  position:absolute;
+  left:-2px;
+  bottom:100%;
+  padding:2px 6px;
+  border-radius:4px 4px 0 0;
+  background:var(--aurora-success, #4ade80);
+  color:var(--aurora-bg, #0b0b0f);
+  font:700 9px/1.6 ui-monospace,monospace;
+  white-space:nowrap;
+}
+.lc-preview-component-highlight[hidden] { display:none; }
+.lc-preview-component-highlight>span {
+  position:absolute;
+  left:-2px;
+  bottom:100%;
+  max-width:260px;
+  padding:3px 6px;
+  border-radius:5px 5px 0 0;
+  background:var(--aurora-accent, #7c9dff);
+  color:var(--aurora-bg, #0b0b0f);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font:700 9px/1.3 ui-monospace,monospace;
+}
+.lc-preview-stage {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  display:flex;
+  align-items:stretch;
+  justify-content:center;
+  padding:14px;
+  background:
+    linear-gradient(45deg, color-mix(in srgb, var(--aurora-text, #fff) 2%, transparent) 25%, transparent 25%),
+    linear-gradient(-45deg, color-mix(in srgb, var(--aurora-text, #fff) 2%, transparent) 25%, transparent 25%),
+    var(--aurora-bg, #0b0b0f);
+  background-size:24px 24px;
+}
+.lc-preview-stage.is-dual {
+  display:grid;
+  grid-template-columns:minmax(220px, var(--lc-dual-ratio, 50%)) 7px minmax(220px, 1fr);
+  gap:12px;
+  justify-content:stretch;
+}
+.lc-preview-stage.is-dual.is-resizing,
+.lc-preview-stage.is-dual.is-resizing * { cursor:col-resize !important; }
+
+.lc-preview-stage.is-resizing .lc-dual-splitter::before { background:color-mix(in srgb, var(--aurora-accent, #a855f7) 55%, transparent); }
+
+.lc-preview-stage.is-resizing .lc-dual-splitter-grip { background:var(--aurora-accent, #a855f7); height:52px; }
+.lc-preview-viewport.is-dual {
+  border:1px solid color-mix(in srgb, var(--aurora-border, #2a2a33) 84%, transparent);
+  border-radius:12px;
+  background:color-mix(in srgb, var(--aurora-surface, #15151b) 72%, transparent);
+}
+.lc-preview-stage iframe {
+  display:block;
+  height:100%;
+  min-height:440px;
+  margin:0 auto;
+  border:1px solid var(--aurora-border, #2a2a33);
+  border-radius:10px;
+  background:var(--aurora-surface, #15151b);
+  box-shadow:0 16px 42px rgba(0,0,0,.26);
+}
+.lc-preview-anchor-cell {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--aurora-border, #2a2a33);
+  background: var(--aurora-surface-2, #1a1a22);
+  cursor: pointer;
+}
+.lc-preview-anchor-cell:hover {
+  background: var(--aurora-surface-hover, rgba(255,255,255,.055));
+}
+.lc-preview-anchor-cell.is-active {
+  background: var(--aurora-accent, #a78bfa);
+  border-color: var(--aurora-accent, #a78bfa);
+}
+
+@media (max-width: 1180px) {
+  .lc-brand { flex-basis:190px; }
+}
+@media (max-width: 720px) {
+  .lc-preview-stage { padding:8px; }
+}
+
+
+
+/* Código en vivo responde al ancho REAL de su panel, no al iframe completo. */
+@container live-code (max-width: 430px) {
+  .lc-kind-switch .au-button { flex:1 1 0; min-width:0; }
+  .lc-actions .au-button { width:28px; min-width:28px; padding-left:0; padding-right:0; }
+  .lc-main.is-split { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(180px,var(--lc-split-ratio,50%)) 7px minmax(180px,1fr); }
+  .lc-main.is-resizing .lc-splitter-grip { width:52px; height:2px; }
+  .lc-main.is-resizing,.lc-main.is-resizing * { cursor:row-resize !important; }
+  .lc-preview-stage { padding:7px; }
+}
+
+@container live-code (max-width: 900px) {
+  .lc-preview-stage.is-dual {
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-rows:minmax(180px, var(--lc-dual-ratio, 50%)) 7px minmax(180px, 1fr);
+    grid-auto-rows:minmax(360px, 1fr);
+  }
+  
+  .lc-preview-stage.is-resizing .lc-dual-splitter-grip { width:52px; height:2px; }
+  .lc-preview-stage.is-dual.is-resizing,
+  .lc-preview-stage.is-dual.is-resizing * { cursor:row-resize !important; }
+}
+
+@container live-code (max-width: 340px) {
+}
+
+/* Alternar: pensado para Código en vivo dentro del Split exterior. Usa todo
+   el ancho disponible y cambia Código/Preview sin crear un segundo split. */
+.lc-main.is-toggle { grid-template-columns:minmax(0, 1fr); }
+.sb-workspace-pane {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color .12s ease, background-color .12s ease;
+}
+.sb-workspace-pane.is-active {
+  outline-color: color-mix(in srgb, var(--aurora-accent, #7c9dff) 42%, transparent);
+}
+.sb-pane-tool .au-field {
+  min-width: 132px;
+  max-width: 170px;
+}
+
+@media (max-width: 720px) {
+  .sb-pane-tool .au-field { min-width: 118px; max-width: 145px; }
+}
+
+/* En vista única  */ {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--aurora-border, #2a2a33);
+}
+.sb-studio-tool-switch .au-field {
+  min-width: 132px;
+  max-width: 170px;
+}
+
+@media (max-width: 720px) {
+  .sb-studio-tool-switch .au-field { min-width: 112px; max-width: 138px; }
+}
+
+@media (max-width: 520px) {
+}
+
+@media (max-width: 640px) {
+}
+
+@media (max-width: 560px) {
+  .sb-studio-session > .au-button { display: none; }
+}
+
+.lc-toolbar-v2 .lc-toolbar-button.fx-active::before,
+.lc-toolbar-v2 .lc-toolbar-button.fx-active::after {
+  display:none !important;
+  content:none !important;
+}
+
+/* --- Código fuente: editor de archivos REALES de ui/ -------------------- */
+/* Reemplaza el flujo "Abrir en VS Code" dentro del propio Studio: abre */
+   varios archivos del grafo de una vista Aurora, cada uno en su tab { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--aurora-bg); color: var(--aurora-text); }
+.src-file { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--aurora-text-dim); text-align: left; cursor: pointer; font: inherit; min-width: 0; }
+.src-file:hover { background: color-mix(in srgb, var(--aurora-accent) 8%, transparent); color: var(--aurora-text); }
+.src-file.is-active { background: color-mix(in srgb, var(--aurora-accent) 16%, transparent); border-color: var(--aurora-accent); color: var(--aurora-text); }
+.src-tab { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--aurora-border); border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; flex: 0 0 auto; max-width: 220px; }
+.src-tab.is-active { background: var(--aurora-bg); border-bottom-color: var(--aurora-bg); position: relative; top: 1px; }
+.src-tab.is-active .src-tab-label { color: var(--aurora-text); }
+
+@media (max-width: 900px) {
+}
+
+/* --- Editor: validación de sintaxis en vivo ----------------------------- */
+/* Badge en la barra de tabs + panel debajo del editor + botón "ir a la línea". */
+   El error llega del backend (node --check) con línea/columna exactas { font: 600 11px/1 system-ui, sans-serif; color: var(--aurora-text-muted); letter-spacing: .2em; opacity: .6; padding: 0 6px; }
+
+/* --- Editor: historial de versiones (drawer lateral) --------------------- */
+/* Lista de snapshots del artefacto abierto. La versión actual va primera */
+   (sin botón), las anteriores con "Revertir". El revert pide confirmación
+   porque pisa el archivo — el backend guarda un snapshot del estado actual
+   antes de restaurar {
+  width: 260px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--aurora-surface-1, #15151b);
+  border-right: 1px solid var(--aurora-border, #2a2a33);
+}
+.lc-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+}
+.lc-history-item:hover { background: color-mix(in srgb, var(--aurora-text, #f3f4f6) 6%, transparent); }
+.lc-history-item.is-current { border-color: color-mix(in srgb, var(--aurora-accent, #a855f7) 40%, transparent); background: color-mix(in srgb, var(--aurora-accent, #a855f7) 8%, transparent); }
+.lc-history-item.is-current .lc-history-item-info small { color: var(--aurora-accent, #a855f7); font-weight: 700; }
+
+@media (max-width: 900px) { }
+
+/* --- Fusión A+B: drawer de archivos del grafo -------------------------------
+   Trae al editor los archivos reales de una vista Aurora (los mismos que
+   edita "Código fuente") como tabs multi-archivo dentro de Código en vivo. */
+.lc-tree-drawer {
+  width: auto;
+  min-width: 0;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--aurora-surface-1, #15151b);
+  border-right: 1px solid var(--aurora-border, #2a2a33);
+  overflow: hidden;
+}
+.lc-tree-main { flex: 1; min-height: 0; display: flex; }
+.lc-tree-rail { position: absolute; top: 0; left: 0; bottom: 0; z-index: 5; width: 38px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border-right: 1px solid var(--aurora-border, #2a2a33); background: color-mix(in srgb, var(--aurora-surface, #0b0b0f) 50%, var(--aurora-bg, #0b0b0f)); }
+.lc-tree-rail-btn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid transparent; background: transparent; color: var(--aurora-text-dim, #9a9aa5); border-radius: 6px; cursor: pointer; font-size: 13px; line-height: 1; }
+.lc-tree-rail-btn:hover { color: var(--aurora-text, #f3f4f6); background: color-mix(in srgb, var(--aurora-text, #f3f4f6) 6%, transparent); }
+.lc-tree-rail-btn.is-active { color: var(--aurora-accent, #a855f7); background: color-mix(in srgb, var(--aurora-accent, #a855f7) 15%, transparent); border-color: color-mix(in srgb, var(--aurora-accent, #a855f7) 35%, transparent); }
+.lc-tree-file { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 16px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--aurora-text-dim, #9a9aa5); text-align: left; cursor: pointer; font: 500 11px/1.3 ui-monospace, monospace; min-width: 0; }
+.lc-tree-file:hover { background: color-mix(in srgb, var(--aurora-accent, #a855f7) 8%, transparent); color: var(--aurora-text, #f3f4f6); }
+.lc-tree-file.is-active { background: color-mix(in srgb, var(--aurora-accent, #a855f7) 16%, transparent); border-color: var(--aurora-accent, #a855f7); color: var(--aurora-text, #f3f4f6); }
+.lc-tree-msg { margin: 4px; padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--aurora-success, #4ade80) 12%, transparent); color: var(--aurora-text, #f3f4f6); font: 500 10px/1.4 system-ui, sans-serif; }
+.lc-tree-msg.is-err { background: color-mix(in srgb, var(--aurora-error, #ef4444) 14%, transparent); }
+
+/* Chat AI (dock inferior  */ { flex: 0 0 auto; height: 220px; display: flex; flex-direction: column; border-top: 1px solid var(--aurora-border, #2a2a33); background: var(--aurora-surface-1, #101018); min-height: 0; }
+.lc-chat-dest-item { width: 100%; display: flex; align-items: center; gap: 6px; padding: 6px 9px; border: 0; background: transparent; color: var(--aurora-text, #f3f4f6); border-radius: 6px; cursor: pointer; font: 500 11px/1 system-ui, sans-serif; text-align: left; }
+.lc-chat-dest-item:hover { background: color-mix(in srgb, var(--aurora-accent, #a855f7) 14%, transparent); }
+.lc-chat-dest-item.is-active { color: var(--aurora-accent, #a855f7); font-weight: 700; }
+.lc-chat-msg { display: flex; }
+.lc-chat-msg.is-me { justify-content: flex-end; }
+.lc-chat-msg.is-ai .lc-chat-bubble { background: var(--aurora-surface-2, #15151b); color: var(--aurora-text, #f3f4f6); border: 1px solid var(--aurora-border, #2a2a33); }
+.lc-chat-msg.is-me .lc-chat-bubble { background: var(--aurora-accent, #a855f7); color: var(--aurora-bg, #fff); }
+
+/* Menú contextual del editor (click derecho) */
+.lc-editor-source { position: relative; }
+.lc-editor-ctx { position: absolute; z-index: 55; min-width: 220px; padding: 5px; border: 1px solid var(--aurora-border, #2a2a33); border-radius: 9px; background: var(--aurora-surface-1, #101018); box-shadow: 0 12px 34px color-mix(in srgb, var(--aurora-bg) 65%, transparent); animation: ctxIn .1s ease-out; }
+@keyframes ctxIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.lc-editor-ctx-item { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 0; background: transparent; color: var(--aurora-text, #f3f4f6); border-radius: 6px; cursor: pointer; font: 500 11px/1 system-ui, sans-serif; text-align: left; }
+.lc-editor-ctx-item:hover:not(:disabled) { background: color-mix(in srgb, var(--aurora-accent, #a855f7) 16%, transparent); color: var(--aurora-accent, #a855f7); }
+.lc-editor-ctx-item:disabled { opacity: .35; cursor: not-allowed; }
+.lc-editor-ctx-ai { color: var(--aurora-accent, #a855f7); font-weight: 700; }
+.lc-editor-ctx-ai .lc-editor-ctx-icon { color: var(--aurora-accent, #a855f7); opacity: 1; }
+.lc-editor-ctx-ai.is-open, .lc-editor-ctx-ai:hover { background: color-mix(in srgb, var(--aurora-accent, #a855f7) 20%, transparent); }
+.lc-filetab { display: inline-flex; align-items: center; border: 1px solid var(--aurora-border, #2a2a33); border-bottom: 0; border-radius: 7px 7px 0 0; background: color-mix(in srgb, var(--aurora-surface, #0b0b0f) 55%, transparent); flex: 0 0 auto; max-width: 220px; transition: background .12s, color .12s; }
+.lc-filetab:hover { background: color-mix(in srgb, var(--aurora-surface, #0b0b0f) 90%, transparent); }
+.lc-filetab.is-active { background: var(--aurora-bg, #0b0b0f); border-color: var(--aurora-accent, #a855f7); border-bottom-color: var(--aurora-bg, #0b0b0f); position: relative; top: 1px; box-shadow: inset 0 2px 0 0 var(--aurora-accent, #a855f7); }
+.lc-filetab.is-active .lc-filetab-label { color: var(--aurora-text, #f3f4f6); }
+
+@media (max-width: 900px) { .lc-tree-drawer { width: 200px; } }
+html[data-theme-mode="light"] .lc-toolbar-v2 .lc-toolbar-button.fx-active {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--aurora-border, #2a2a33) 72%, transparent),
+    0 1px 0 rgba(0,0,0,.04) !important;
+}
+html[data-theme-mode="light"] .lc-preview-stage iframe { box-shadow: 0 16px 42px rgba(0,0,0,.1); }
+
+/* --- Botones de tipo de componente (Basic / Complex) --- */
+.lc-component-type {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}

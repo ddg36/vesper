@@ -1,0 +1,44 @@
+
+
+/* El toggle nativo/asistido es el control central del producto: grande, */
+   obvio {
+  padding: 5px 14px;
+  font-weight: 600;
+}
+.pdf-toggle.is-asistido {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+/* Pulso breve para avisar que ya hay marcas listas para ver. */
+.pdf-toggle.pulsa { animation: pdf-pulso 1.4s ease-in-out 6; }
+@keyframes pdf-pulso {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+.pdf-estado-error { color: var(--aurora-error, #ff6b7a); }
+.pdf-estado-resaltando, .pdf-estado-cargando { color: var(--accent); }
+
+/* Slider siempre visible mientras haya documento: es el control más */
+   importante {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--aurora-border-quiet);
+  background: color-mix(in srgb, var(--aurora-surface) 60%, transparent);
+  color: var(--aurora-text-dim);
+  font-size: 11px;
+}
+
+/* Canvas = página original intacta. La capa va encima, en las MISMAS */
+   coordenadas {
+  position: relative;
+  line-height: 0;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .35);
+}
+/* Mismo color que el bold-hud del resto de Aurora: lo inyecta app.js desde */
+   /vscode/accent (verde/aurora/custom {
+  font-weight: 800;
+  color: var(--pdf-marca-color, #3ecf6a);
+}

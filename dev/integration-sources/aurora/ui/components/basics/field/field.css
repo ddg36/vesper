@@ -1,0 +1,41 @@
+.au-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.au-field-vertical {
+  flex-direction: column;
+}
+
+.au-field[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.au-field-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.au-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--aurora-text);
+  cursor: pointer;
+}
+
+.au-field-description {
+  margin: 0;
+  font-size: 12px;
+  color: var(--aurora-text-dim);
+}
+
+.au-field[data-invalid] .au-field-label {
+  color: var(--aurora-error);
+}
+
+.au-field[data-invalid] .au-field-description {
+  color: var(--aurora-error);
+}

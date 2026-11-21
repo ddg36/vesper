@@ -1,0 +1,39 @@
+/* Firefly meadow built from SVG circles and four drifting swarms. */
+.fireflies-field {
+  --fireflies-sky-top: var(--aurora-scene-ground);
+  --fireflies-sky-bottom: color-mix(in srgb, var(--aurora-bg) 78%, var(--aurora-scene-ink-soft));
+  --fireflies-ink: var(--aurora-scene-ink);
+  --fireflies-hill-back: color-mix(in srgb, var(--aurora-bg) 86%, var(--aurora-scene-ink-soft));
+  --fireflies-hill-front: color-mix(in srgb, var(--aurora-bg) 91%, var(--aurora-scene-ground));
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fireflies-field-stop-top { stop-color: var(--fireflies-sky-top); }
+.fireflies-field-stop-bottom { stop-color: var(--fireflies-sky-bottom); }
+.fireflies-field-stop-halo { stop-color: var(--fireflies-ink); }
+.fireflies-field-hill.hill-back { fill: var(--fireflies-hill-back); }
+.fireflies-field-hill.hill-front { fill: var(--fireflies-hill-front); }
+.fireflies-field-swarm { transform-box: view-box; transform-origin: center; }
+.fireflies-field-fly { opacity: var(--fly-opacity, .7); }
+.fireflies-field-core { fill: var(--fireflies-ink); }
+.swarm-0 { animation: fireflies-field-drift-a 16s ease-in-out infinite alternate; }
+.swarm-1 { animation: fireflies-field-drift-b 19s ease-in-out -6s infinite alternate; }
+.swarm-2 { animation: fireflies-field-drift-c 22s ease-in-out -11s infinite alternate; }
+.swarm-3 { animation: fireflies-field-drift-d 18s ease-in-out -8s infinite alternate; }
+
+html[data-theme-mode="light"] .fireflies-field,
+.fireflies-field.is-light { opacity: .74; }
+
+@keyframes fireflies-field-drift-a { from { transform: translate3d(-18px, 12px, 0); opacity: .62; } to { transform: translate3d(22px, -24px, 0); opacity: 1; } }
+@keyframes fireflies-field-drift-b { from { transform: translate3d(16px, -18px, 0); opacity: .86; } to { transform: translate3d(-28px, 20px, 0); opacity: .54; } }
+@keyframes fireflies-field-drift-c { from { transform: translate3d(-12px, -8px, 0); opacity: .56; } to { transform: translate3d(30px, 16px, 0); opacity: .94; } }
+@keyframes fireflies-field-drift-d { from { transform: translate3d(24px, 14px, 0); opacity: .72; } to { transform: translate3d(-20px, -22px, 0); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fireflies-field-swarm { animation: none; }
+}

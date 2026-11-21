@@ -1,0 +1,17 @@
+@import '../tokens.css';
+
+.pi-runtime-overview {
+  width: min(780px, calc(100% - 20px));
+  margin: 10px auto 14px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--aurora-border-strong);
+  border-bottom: 1px solid var(--aurora-border-strong);
+  background: color-mix(in srgb, var(--aurora-surface-1) 56%, transparent);
+  color: var(--aurora-text);
+  font: 11px/1.48 var(--aurora-font-mono);
+}
+.pi-runtime-overview__state.is-ready::before { color:var(--aurora-success); }
+.pi-runtime-overview__state.is-error::before { color:var(--aurora-error); }
+
+@media (max-width: 640px) {
+}

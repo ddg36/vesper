@@ -1,0 +1,159 @@
+
+  extensions\aihub\content-scripts\vigilia\arranque.js:46:    let ciclo = null;
+  extensions\aihub\content-scripts\vigilia\arranque.js:47:    const escritor = await globalThis.__vigiliaEscritor.crear(driver, {
+  extensions\aihub\content-scripts\vigilia\arranque.js:48:      channelId: contextoRelay.channelId || null,
+  extensions\aihub\content-scripts\vigilia\arranque.js:49:      puente,
+> extensions\aihub\content-scripts\vigilia\arranque.js:50:      autoridad: 'cdp_authoritative',
+  extensions\aihub\content-scripts\vigilia\arranque.js:51:      alEnviar: (texto, info) => {
+  extensions\aihub\content-scripts\vigilia\arranque.js:52:        const entregaFinal = info?.__deliveryFinal !== false;
+  extensions\aihub\content-scripts\vigilia\arranque.js:53:        bitacora.anotar('escritor', 'enviado', {
+  extensions\aihub\content-scripts\vigilia\arranque.js:54:          chars: texto.length, esperaMs: info?.esperaMs,
+  extensions\aihub\content-scripts\vigilia\arranque.js:55:          signal: info?.signal || 'dispatch', entregaFinal,
+  extensions\aihub\content-scripts\vigilia\arranque.js:56:        });
+  extensions\aihub\content-scripts\vigilia\arranque.js:57:        if (info?.id) {
+  extensions\aihub\content-scripts\vigilia\arranque.js:58:          cliente.progreso(info.id,
+  extensions\aihub\content-scripts\vigilia\arranque.js:59:            entregaFinal ? (info.borrador ? 'submitted' : 'delivered') : 'multipart_part_delivered', {
+  extensions\aihub\content-scripts\vigilia\arranque.js:60:              tool: info.tool, chars: texto.length, esperaMs: info.esperaMs,
+  extensions\aihub\content-scripts\vigilia\arranque.js:120:      pausa,
+  extensions\aihub\content-scripts\vigilia\arranque.js:121:      // FULL-CDP: el ciclo MAIN conserva APIs manuales/transicionales, pero no
+  extensions\aihub\content-scripts\vigilia\arranque.js:122:      // instala sensor ni rescate DOM. La detección/ejecución automática vive
+  extensions\aihub\content-scripts\vigilia\arranque.js:123:      // exclusivamente en el supervisor de background.
+> extensions\aihub\content-scripts\vigilia\arranque.js:124:      autoridad: 'cdp_authoritative',
+  extensions\aihub\content-scripts\vigilia\arranque.js:125:    });
+  extensions\aihub\content-scripts\vigilia\arranque.js:126:
+> extensions\aihub\content-scripts\vigilia\arranque.js:127:    log('listo', { driver: driver.id, sitio: location.hostname, autoridad: 'cdp_authoritative' });
+  extensions\aihub\content-scripts\vigilia\arranque.js:128:
+  extensions\aihub\content-scripts\vigilia\arranque.js:129:    const alSalir = () => bitacora.guardar();
+  extensions\aihub\content-scripts\vigilia\arranque.js:130:    const alStopRequest = async evento => {
+  extensions\aihub\content-scripts\vigilia\arranque.js:131:      const data = evento?.data;
+  extensions\aihub\content-scripts\vigilia\arranque.js:132:      if (data?.type !== 'AURORA_VIGILIA_STOP_REQUEST') return;
+  extensions\aihub\content-scripts\vigilia\arranque.js:133:      // Kill-switch real por sesión. Background incrementa el epoch antes de
+  extensions\aihub\content-scripts\vigilia\arranque.js:134:      // abortar, cancela Ask/tools/multipart/watchers, detiene generación y
+  extensions\aihub\content-scripts\vigilia\arranque.js:135:      // suelta el lease CDP. Ningún callback viejo puede volver a entregar.
+  extensions\aihub\content-scripts\vigilia\arranque.js:136:      const result = await puente.pedir({
+  extensions\aihub\content-scripts\vigilia\arranque.js:137:        type: 'AURORA_SESSION_STOP_CDP',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:78:
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:79:    async function vigilar(ciclo = {}) {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:80:      try {
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:81:        return await puente.pedir({
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:82:          type: 'VIGILIA_CDP_WATCH',
+> extensions\aihub\content-scripts\vigilia\pi\cliente.js:83:          activation: 'generation_start',
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:84:          persistent: true,
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:85:          ciclo: String(ciclo.id || ''),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:86:          iniciadoEn: Number(ciclo.iniciadoEn) || Date.now(),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:87:          baselineTurnId: String(ciclo.baselineTurnId || ''),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:88:          baselineTurnIds: Array.isArray(ciclo.baselineTurnIds)
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:89:            ? ciclo.baselineTurnIds.map(value => String(value || '')).filter(Boolean).slice(-200)
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:90:            : [],
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:91:          baselineFingerprint: String(ciclo.baselineFingerprint || ''),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:92:          origen: origenActual({ conversacion: String(ciclo.conversacion || '') }),
+  extensions\aihub\content-scripts\vigilia\pi\cliente.js:93:        }, ENTREGAR_MS);
+  extensions\aihub\background.js:3091:  }
+  extensions\aihub\background.js:3092:}
+  extensions\aihub\background.js:3093:
+  extensions\aihub\background.js:3094:async function _vigiliaStartCdpWatch(msg, sender) {
+> extensions\aihub\background.js:3095:  if (String(msg?.activation || '') !== 'generation_start') {
+  extensions\aihub\background.js:3096:    return { ok: false, owned: false, ignored: true, error: 'generation_cycle_required' };
+  extensions\aihub\background.js:3097:  }
+  extensions\aihub\background.js:3098:  if (!globalThis.AuroraCdpDeliver?.deliver) {
+  extensions\aihub\background.js:3099:    return { ok: false, owned: false, error: 'CDP transport unavailable' };
+  extensions\aihub\background.js:3100:  }
+  extensions\aihub\background.js:3101:  if (!_auroraRuntimeHealthy()) {
+  extensions\aihub\background.js:3102:    return { ok: false, owned: false, offline: true, error: 'aurora_offline' };
+  extensions\aihub\background.js:3103:  }
+  extensions\aihub\background.js:3104:  const owner = {
+  extensions\aihub\background.js:3105:    windowId: sender?.tab?.windowId ?? null,
+  extensions\aihub\background.js:3143:    key, owner, sender,
+  extensions\aihub\background.js:3144:    ciclo: String(msg.ciclo || ''),
+  extensions\aihub\background.js:3145:    endpointId: String(msg.endpointId || ''),
+  extensions\aihub\background.js:3146:    persistent: msg.persistent === true,
+> extensions\aihub\background.js:3147:    cycleScoped: msg.activation === 'generation_start',
+  extensions\aihub\background.js:3148:    recovered: msg.ciclo === 'background_recovery',
+  extensions\aihub\background.js:3149:    controller: new AbortController(),
+  extensions\aihub\background.js:3150:    epoch: _auroraSessionEpoch(owner),
+  extensions\aihub\background.js:3151:    startedAt: Date.now(),
+  extensions\aihub\background.js:3152:    lastSeenAt: Date.now(),
+  extensions\aihub\background.js:3153:    baseline: {
+  extensions\aihub\background.js:3154:      turnId: String(msg.baselineTurnId || probe.turnId || probe.turnCount || ''),
+  extensions\aihub\background.js:3155:      turnIds: (() => {
+  extensions\aihub\background.js:3156:        const published = Array.isArray(msg.baselineTurnIds)
+  extensions\aihub\background.js:3157:          ? msg.baselineTurnIds.map(value => String(value || '')).filter(Boolean)
+  extensions\aihub\background.js:3173:  _auroraRecoveredWatchers.delete(key);
+  extensions\aihub\background.js:3174:  if (watch.persistent) void _auroraPersistSupervisorState().catch(() => {});
+  extensions\aihub\background.js:3175:  void _vigiliaShowCdpWatchIndicator(owner, `Aurora: capturando ${String(owner.driver || owner.provider || '')}`)
+  extensions\aihub\background.js:3176:    .then(indicator => {
+> extensions\aihub\background.js:3177:      if (!indicator?.ok) _bgMark('vigilia_cdp_watch_indicator_error', indicator?.error || 'unknown');
+> extensions\aihub\background.js:3178:    }).catch(error => _bgMark('vigilia_cdp_watch_indicator_error', error?.message || String(error)));
+  extensions\aihub\background.js:3179:  void _vigiliaMonitorCdp(watch).catch(error => {
+> extensions\aihub\background.js:3180:    _bgMark('vigilia_cdp_watch_error', error?.message || String(error));
+  extensions\aihub\background.js:3181:  });
+  extensions\aihub\background.js:3182:  return {
+  extensions\aihub\background.js:3183:    ok: true, owned: true, via: 'cdp',
+  extensions\aihub\background.js:3184:    provider: probe.provider || owner.driver || null,
+  extensions\aihub\background.js:3185:    target: target.tabId ? `tab:${target.tabId}` : target.targetUrl,
+  extensions\aihub\background.js:3186:  };
+  extensions\aihub\background.js:3187:}
+  extensions\aihub\background.js:3188:
+  extensions\aihub\background.js:3189:async function _vigiliaEnsureEndpointWatch(endpoint, sender = {}) {
+  extensions\aihub\background.js:3190:  // Endpoint heartbeats are passive identity bookkeeping. They must never be
+  extensions\aihub\background.js:3379:    const syntheticSender = Number.isInteger(owner.tabId)
+  extensions\aihub\background.js:3380:      ? { tab: { id: owner.tabId, windowId: owner.windowId }, frameId: Number(owner.frameId || 0) }
+  extensions\aihub\background.js:3381:      : {};
+  extensions\aihub\background.js:3382:    const result = await _vigiliaStartCdpWatch({
+> extensions\aihub\background.js:3383:      endpointId: saved.endpointId || '',       persistent: true, activation: 'generation_start',
+  extensions\aihub\background.js:3384:      ciclo: saved.ciclo || 'background_recovery', origen: owner,
+  extensions\aihub\background.js:3385:      baselineTurnId: saved.baseline?.turnId || '',
+  extensions\aihub\background.js:3386:      baselineTurnIds: saved.baseline?.turnIds || [],
+  extensions\aihub\background.js:3387:      baselineToolId: saved.baseline?.toolId || '',
+  extensions\aihub\background.js:3388:      baselineFingerprint: saved.baseline?.contentFingerprint || '',
+  extensions\aihub\background.js:3389:    }, syntheticSender).catch(() => null);
+  extensions\aihub\background.js:3390:    if (result?.ok) { _auroraRecoveredWatchers.delete(key); watchers += 1; }
+  extensions\aihub\background.js:3391:  }
+  extensions\aihub\background.js:3392:  // Los resultados completed se conservan sólo para que la UI pueda hacer ACK;
+  extensions\aihub\background.js:3393:  // no hay ningún recovery automático de runs Cloud incompletos. Reanudar una
+  extensions\aihub\background.js:3401:
+  extensions\aihub\background.js:3402:async function _vigiliaPromoteRegisteredEndpoints(_reason = 'registry') {
+  extensions\aihub\background.js:3403:  // Conservado sólo como compatibilidad de nombres. Registrar endpoints no
+  extensions\aihub\background.js:3404:  // autoriza un attach: el único camino de activación es un ciclo nuevo con
+> extensions\aihub\background.js:3405:  // activation='generation_start'.
+  extensions\aihub\background.js:3406:  return [];
+  extensions\aihub\background.js:3407:}
+  extensions\aihub\background.js:3408:
+  extensions\aihub\background.js:3409:async function _vigiliaRequestEndpointHeartbeats(reason = 'background_request') {
+  extensions\aihub\background.js:3410:  const endpoints = await globalThis.AuroraEndpointRegistry?.list?.() || [];
+  extensions\aihub\background.js:3411:  const requests = endpoints
+  extensions\aihub\background.js:3412:    .filter(endpoint => Number.isInteger(endpoint?.tabId) && Number(endpoint.frameId || 0) === 0)
+  extensions\aihub\background.js:3413:    .map(endpoint => chrome.tabs.sendMessage(endpoint.tabId, {
+  extensions\aihub\background.js:3414:      type: 'AURORA_ENDPOINT_HEARTBEAT_REQUEST', reason,
+  extensions\aihub\background.js:3415:    }).catch(() => null));
+  extensions\aihub\background.js:3447:    sendResponse({ ok: true });
+  extensions\aihub\background.js:3448:    return false;
+  extensions\aihub\background.js:3449:  }
+  extensions\aihub\background.js:3450:
+> extensions\aihub\background.js:3451:  if (_vigiliaTipo === 'VIGILIA_CDP_WATCH') {
+  extensions\aihub\background.js:3452:    _vigiliaStartCdpWatch(msg, sender).then(sendResponse);
+  extensions\aihub\background.js:3453:    return true;
+  extensions\aihub\background.js:3454:  }
+  extensions\aihub\background.js:3455:
+  extensions\aihub\background.js:3456:  if (_vigiliaTipo === 'VIGILIA_STEERING_MODE') {
+  extensions\aihub\background.js:3457:    const mode = String(msg.mode || '');
+  extensions\aihub\background.js:3458:    const tabId = Number(msg.tabId);
+  extensions\aihub\background.js:3459:    const frameId = Number(msg.frameId);
+  extensions\aihub\background.js:3460:    const ownerWindowId = Number(msg.__auroraContext?.windowId);
+  extensions\aihub\background.js:3461:    if (!['preserve', 'next_tool', 'after_chain'].includes(mode)
+  extensions\aihub\background.js:3868:    AuroraEndpointRegistry.heartbeat(sender, snapshot, msg.phase || 'heartbeat')
+  extensions\aihub\background.js:3869:      .then(endpoint => {
+  extensions\aihub\background.js:3870:        sendResponse({ ok: true, endpoint });
+  extensions\aihub\background.js:3871:        // El heartbeat sólo registra identidad y estado pasivo. No abre CDP:
+> extensions\aihub\background.js:3872:        // la activación llega por VIGILIA_CDP_WATCH al observar un ciclo nuevo.
+  extensions\aihub\background.js:3873:        void endpoint;
+  extensions\aihub\background.js:3874:
+  extensions\aihub\background.js:3875:      })
+  extensions\aihub\background.js:3876:      .catch(error => sendResponse({ ok: false, error: error?.message || String(error) }));
+  extensions\aihub\background.js:3877:    return true;
+  extensions\aihub\background.js:3878:  }
+  extensions\aihub\background.js:3879:
+  extensions\aihub\background.js:3880:  if (msg.type === 'AURORA_ENDPOINT_RELEASE') {
+  extensions\aihub\background.js:3881:    _vigiliaStopWatchForEndpoint(sender, msg.channelId || '', msg.reason || 'release');
+  extensions\aihub\background.js:3882:    AuroraEndpointRegistry.release(sender, msg.reason || 'release', msg.channelId || null)
+

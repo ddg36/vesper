@@ -1,0 +1,122 @@
+[
+  {
+    "id": "sexy-bikini-pose-atelier",
+    "trigger": "/sexy-bikini",
+    "title": "Chica sexy en micro bikini posando",
+    "domain": "atelier",
+    "category": "style",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, juicy ass. She is wearing a tiny ultra-sexy micro bikini that barely covers anything, the fabric pulled tight so her large pink areolas and hard nipples are clearly visible. She has one hand on her hip, body slightly arched, looking at the viewer with a cheerful, playful and seductive expression. Wearing stylish red-tinted sunglasses. Professional photography, medium shot from mid-thighs up, soft studio lighting, highly detailed skin texture, cinematic quality, sharp focus",
+    "negativeContent": "deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, blurry, overexposed, underexposed, cartoon, anime",
+    "parameters": {
+      "aspect_ratio": "3:4",
+      "steps": 30,
+      "cfg": 6.5,
+      "lora_triggers": []
+    }
+  },
+  {
+    "id": "bouncing-tits-atelier",
+    "trigger": "/bouncing-tits",
+    "title": "Rebote de tetas enormes (imagen)",
+    "domain": "atelier",
+    "category": "style",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large, heavy natural breasts and a round, firm, juicy ass. She is wearing a tiny ultra-sexy micro bikini stretched tight, clearly showing her large pink areolas and hard nipples. She is bouncing her enormous breasts up and down energetically, making them jiggle heavily. One hand on her hip, body slightly arched, cheerful and seductive expression. Wearing stylish red-tinted sunglasses. Professional photography, medium shot from mid-thighs up, soft studio lighting, highly detailed skin texture, visible breast bounce, cinematic quality",
+    "negativeContent": "deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, blurry, flat chest, small breasts",
+    "parameters": {
+      "aspect_ratio": "3:4",
+      "steps": 30,
+      "cfg": 6.5,
+      "lora_triggers": []
+    }
+  },
+  {
+    "id": "twerking-ass-atelier",
+    "trigger": "/twerk-ass",
+    "title": "Twerking mostrando el culo (imagen)",
+    "domain": "atelier",
+    "category": "style",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, thick, juicy ass. She is bent over slightly and twerking hard, aggressively shaking her big round ass, making her cheeks jiggle. Tiny ultra-sexy micro bikini, thong disappearing between her cheeks. Looking back over her shoulder with a cheerful, naughty and seductive expression. Wearing stylish red-tinted sunglasses. Professional photography, medium shot focused on her lower body and ass, soft studio lighting, highly detailed skin texture, cinematic quality",
+    "negativeContent": "deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, blurry, flat ass, small ass",
+    "parameters": {
+      "aspect_ratio": "3:4",
+      "steps": 30,
+      "cfg": 6.5,
+      "lora_triggers": []
+    }
+  },
+  {
+    "id": "creampie-open-legs-atelier",
+    "trigger": "/creampie-open",
+    "title": "Piernas abiertas mostrando vagina llena de semen",
+    "domain": "atelier",
+    "category": "style",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, juicy ass. She is lying on her back on a bed, legs spread wide open and raised, showing her pussy completely filled and overflowing with thick white cum. Semen is dripping slowly from her used hole down her ass and thighs. She is looking at the camera with a cheerful, slutty and satisfied expression, mouth slightly open. Wearing stylish red-tinted sunglasses and a tiny micro bikini pulled completely to the side. Medium close-up focused on her open legs and dripping pussy, soft bedroom lighting, highly detailed wet skin and cum texture, cinematic quality, sharp focus",
+    "negativeContent": "deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, blurry, dry pussy, no cum, closed legs",
+    "parameters": {
+      "aspect_ratio": "3:4",
+      "steps": 30,
+      "cfg": 6.5,
+      "lora_triggers": []
+    }
+  },
+  {
+    "id": "bouncing-tits-cinema",
+    "trigger": "/bouncing-tits-video",
+    "title": "Rebote de tetas enormes (video)",
+    "domain": "cinema",
+    "category": "motion",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large, heavy natural breasts and a round, firm, juicy ass. She is standing and energetically bouncing her enormous breasts up and down and side to side, making them jiggle and bounce heavily with every movement. She is wearing a tiny ultra-sexy micro bikini stretched tight, clearly showing her large pink areolas and hard nipples. One hand on her hip, body slightly arched, looking at the camera with a cheerful, playful and seductive expression. Wearing stylish red-tinted sunglasses. Dynamic camera, medium shot from mid-thighs up, realistic motion, heavy breast bounce and jiggle, soft studio lighting, highly detailed skin texture, cinematic quality, 24fps, smooth animation",
+    "negativeContent": "static, jittery motion, morphing, low framerate, deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy",
+    "parameters": {
+      "camera_motion": "Static",
+      "motion_scale": 90,
+      "fps": 24,
+      "frames": 48
+    }
+  },
+  {
+    "id": "twerking-ass-cinema",
+    "trigger": "/twerk-video",
+    "title": "Twerking mostrando el culo (video)",
+    "domain": "cinema",
+    "category": "motion",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, thick, juicy ass. She is bent over slightly and twerking hard, aggressively shaking and bouncing her big round ass up and down, making her cheeks clap and jiggle heavily with every movement. She is wearing a tiny ultra-sexy micro bikini, the thong disappearing between her cheeks. Looking back over her shoulder at the camera with a cheerful, naughty and seductive expression. Wearing stylish red-tinted sunglasses. Dynamic camera, medium shot focused on her lower body and ass, realistic motion, heavy ass bounce and clap, soft studio lighting, highly detailed skin texture, cinematic quality, 24fps, smooth animation",
+    "negativeContent": "static, jittery motion, morphing, low framerate, deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy",
+    "parameters": {
+      "camera_motion": "Static",
+      "motion_scale": 95,
+      "fps": 24,
+      "frames": 48
+    }
+  },
+  {
+    "id": "bbc-missionary-cinema",
+    "trigger": "/bbc-legs-up",
+    "title": "Negro BBC follándola con patas arriba",
+    "domain": "cinema",
+    "category": "motion",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, juicy ass. She is lying on her back on a bed with her legs raised high and spread wide. A muscular black man with a huge thick BBC is on top of her, thrusting deep and hard into her pussy. Her enormous breasts are bouncing and jiggling heavily up and down with every powerful thrust. She is looking up at him with a cheerful, slutty and ecstatic expression, mouth open moaning in pleasure. Wearing stylish red-tinted sunglasses and a tiny micro bikini pulled to the side. Dynamic camera, medium shot, realistic motion, heavy breast bounce, deep penetrative thrusting, wet skin, soft bedroom lighting, highly detailed, cinematic quality, 24fps, smooth animation",
+    "negativeContent": "static, jittery motion, morphing, low framerate, deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, small penis",
+    "parameters": {
+      "camera_motion": "Slight Dolly",
+      "motion_scale": 90,
+      "fps": 24,
+      "frames": 64
+    }
+  },
+  {
+    "id": "bbc-blowjob-cinema",
+    "trigger": "/bbc-suck",
+    "title": "Chupando verga negra como puta desesperada",
+    "domain": "cinema",
+    "category": "motion",
+    "content": "A stunning sexy young woman with a slim athletic fitness body, thin waist, long sexy legs and a very slim face, but with extremely large natural breasts and a round, firm, juicy ass. She is on her knees sucking a huge thick black cock like a desperate slut, taking it deep into her mouth and throat with wet, sloppy, eager movements. Her big breasts are bouncing and jiggling as she bobs her head up and down hungrily. Saliva is dripping from her lips and the thick cock. She looks up at the camera with a cheerful, slutty and completely desperate expression, eyes full of lust. Wearing stylish red-tinted sunglasses and a tiny micro bikini. Dynamic camera, medium close-up shot, realistic motion, wet messy blowjob, heavy breast bounce, soft lighting, highly detailed, cinematic quality, 24fps, smooth animation",
+    "negativeContent": "static, jittery motion, morphing, low framerate, deformed, distorted, low quality, artifacts, watermark, text, extra limbs, bad anatomy, small penis, dry mouth",
+    "parameters": {
+      "camera_motion": "Slight Push In",
+      "motion_scale": 85,
+      "fps": 24,
+      "frames": 48
+    }
+  }
+]

@@ -1,0 +1,26 @@
+/* Declarative assistant UI, built from Vesper components. */
+.vesper-md .vesper-visual-ui { display:flex; flex-direction:column; gap:var(--vesper-space-3); min-width:0; padding:var(--vesper-space-3); border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-lg); background:var(--vesper-surface-1); }
+.vesper-md .vesper-visual-heading { display:flex; flex-direction:column; gap:4px; }
+.vesper-md .vesper-visual-heading h3 { margin:0; font-size:1.05rem; font-weight:650; line-height:1.35; }
+.vesper-md .vesper-visual-heading p { margin:0; color:var(--vesper-text-dim); font-size:.84rem; line-height:1.45; }
+.vesper-md .vesper-visual-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--vesper-space-2); }
+.vesper-md .vesper-visual-metric { display:flex; flex-direction:column; gap:6px; min-width:0; padding:12px; border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-md); background:var(--vesper-surface-2); }
+.vesper-md .vesper-visual-metric-label { color:var(--vesper-text-dim); font-size:.78rem; line-height:1.4; overflow-wrap:anywhere; }
+.vesper-md .vesper-visual-metric-value { font-size:clamp(1.1rem,4vw,1.55rem); font-weight:700; line-height:1.25; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.vesper-md .vesper-visual-metric-foot { display:flex; flex-wrap:wrap; gap:5px 8px; align-items:center; font-size:.75rem; }
+.vesper-md .vesper-visual-change { font-weight:650; }
+.vesper-md .vesper-visual-change.is-up { color:var(--vesper-success); }
+.vesper-md .vesper-visual-change.is-down { color:var(--vesper-error); }
+.vesper-md .vesper-visual-change.is-neutral, .vesper-md .vesper-visual-muted { color:var(--vesper-text-dim); }
+.vesper-md .vesper-visual-content { display:flex; flex-direction:column; gap:var(--vesper-space-3); min-width:0; }
+.vesper-md .vesper-visual-panel { display:flex; flex-direction:column; gap:var(--vesper-space-2); min-width:0; padding:12px; border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-md); background:var(--vesper-bg); }
+.vesper-md .vesper-visual-panel h4 { margin:0; font-size:.9rem; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
+.vesper-md .vesper-visual-panel-header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.vesper-md .vesper-visual-switch { display:flex; flex:none; align-items:center; gap:2px; }
+.vesper-md .vesper-chat-visual-chart { box-sizing:border-box; width:100%; min-height:225px; padding:8px 4px 0; }
+.vesper-md .vesper-visual-progress-track { height:9px; overflow:hidden; border-radius:999px; background:var(--vesper-surface-3,var(--vesper-border)); }
+.vesper-md .vesper-visual-progress-track > div { height:100%; border-radius:inherit; background:var(--vesper-accent); transition:width 180ms ease; }
+.vesper-md .vesper-visual-progress strong { flex:none; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.vesper-md .vesper-visual-panel .vesper-table-wrap { max-width:100%; }
+@media (max-width:440px) { .vesper-md .vesper-visual-ui { padding:10px; } .vesper-md .vesper-visual-metric { padding:9px; } .vesper-md .vesper-visual-metric-value { font-size:1.08rem; } .vesper-md .vesper-visual-panel { padding:9px; } .vesper-md .vesper-visual-panel-header { align-items:flex-start; flex-direction:column; } }
+@media (prefers-reduced-motion:reduce) { .vesper-md .vesper-visual-progress-track > div { transition:none; } }

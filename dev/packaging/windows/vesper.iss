@@ -1,0 +1,363 @@
+; Vesper complete offline Windows installation (Inno Setup 6).
+; Build only after packaging/windows/build-setup.ps1 has validated all components.
+; The target machine needs no prior Python, WSL, Node, Rust or tunnel agent.
+; Evergreen WebView2 is installed offline only if Windows lacks it.
+#ifndef Stage
+  #error "Build with /DStage=<absolute staging directory>"
+#endif
+#ifndef AppVersion
+  #error "Build with /DAppVersion=<semver>"
+#endif
+#ifndef OutputDir
+  #error "Build with /DOutputDir=<absolute output directory>"
+#endif
+
+[Setup]
+AppId={{B3F48EF6-1AB8-48E1-8C38-EAB668EBB4C9}
+AppName=Vesper
+AppVersion={#AppVersion}
+AppVerName=Vesper {#AppVersion}
+AppPublisher=Vesper
+DefaultDirName={localappdata}\Programs\Vesper
+DefaultGroupName=Vesper
+OutputDir={#OutputDir}
+OutputBaseFilename=Vesper-Setup-{#AppVersion}-x64
+Compression=lzma2/fast
+SolidCompression=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+DisableProgramGroupPage=yes
+DisableDirPage=no
+DisableReadyPage=no
+AlwaysShowDirOnReadyPage=yes
+Uninstallable=yes
+CreateUninstallRegKey=yes
+UninstallFilesDir={app}
+UninstallDisplayName=Vesper
+UninstallDisplayIcon={app}\Vesper.exe
+; The scoped transaction closes only this installation, before payload copying.
+CloseApplications=no
+RestartApplications=no
+SetupLogging=yes
+SetupMutex=Local\VesperUnifiedSetup
+WizardStyle=modern
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Files]
+Source: "{#Stage}\tools\stop-managed.ps1"; DestDir: "{tmp}"; DestName: "vesper-setup-maintenance.ps1"; Flags: dontcopy
+Source: "{#Stage}\runtime\install-files.json"; DestDir: "{tmp}"; DestName: "vesper-setup-files.json"; Flags: dontcopy
+Source: "{#Stage}\runtime\retired-files.json"; DestDir: "{tmp}"; DestName: "vesper-retired-files.json"; Flags: dontcopy
+Source: "{#Stage}\Vesper.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Stage}\runtime\pi\*"; DestDir: "{app}\runtime\pi"; Flags: recursesubdirs createallsubdirs ignoreversion
+; App-local signed release CRT for Vesper and bundled Node.
+Source: "{#Stage}\runtime\native\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Stage}\runtime\native\*.dll"; DestDir: "{app}\runtime\pi"; Flags: ignoreversion
+Source: "{#Stage}\tools\stop-managed.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "{#Stage}\tools\vesper-unified.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "{#Stage}\runtime\install-manifest.json"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "{#Stage}\runtime\install-files.json"; DestDir: "{app}\runtime"; Flags: ignoreversion
+Source: "{#Stage}\runtime\retired-files.json"; DestDir: "{app}\runtime"; Flags: ignoreversion
+; A separate final block avoids extracting 205 MiB when WebView2 is present.
+Source: "{#Stage}\runtime\webview2-installer.exe"; DestDir: "{tmp}"; Check: not WebView2Present; Flags: solidbreak deleteafterinstall
+
+[Icons]
+Name: "{group}\Vesper"; Filename: "{app}\Vesper.exe"
+Name: "{group}\{cm:UninstallVesper}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Vesper"; Filename: "{app}\Vesper.exe"; Tasks: desktopicon
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:AdditionalShortcuts}"
+
+[Run]
+Filename: "{tmp}\webview2-installer.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:PreparingWebView}"; Check: not WebView2Present; Flags: waituntilterminated
+Filename: "{app}\Vesper.exe"; Description: "{cm:LaunchVesper}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; Never wildcard the installation root. Full cleanup is explicitly selected.
+Type: dirifempty; Name: "{app}"
+
+[Code]
+var
+  MaintenanceStarted: Boolean;
+  MaintenanceFinished: Boolean;
+  RecoveryFailed: Boolean;
+  CleanupFailed: Boolean;
+  UninstallRegistrationFailed: Boolean;
+  RemoveVesperData: Boolean;
+
+function GetFileAttributesW(Name: String): Cardinal;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+procedure CheckCleanupPath(Path: String);
+var
+  Parent: String;
+  Attributes: Cardinal;
+begin
+  Path := RemoveBackslashUnlessRoot(ExpandFileName(Path));
+  if Path = ExtractFileDrive(Path) + '\' then
+    RaiseException(CustomMessage('UnsafeCleanupPath'));
+  repeat
+    Attributes := GetFileAttributesW(Path);
+    if (Attributes <> $FFFFFFFF) and ((Attributes and $400) <> 0) then
+      RaiseException(CustomMessage('UnsafeCleanupPath'));
+    Parent := ExtractFileDir(Path);
+    if (Parent = Path) or (Parent = '') then break;
+    Path := Parent;
+  until False;
+end;
+
+function VerifyUninstallerRegistration(): Boolean;
+var
+  KeyName, Location, Command, Uninstaller: String;
+begin
+  KeyName := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3F48EF6-1AB8-48E1-8C38-EAB668EBB4C9}_is1';
+  Result := RegQueryStringValue(HKCU64, KeyName, 'InstallLocation', Location) and
+    RegQueryStringValue(HKCU64, KeyName, 'UninstallString', Command);
+  if not Result then exit;
+  Uninstaller := RemoveQuotes(Command);
+  Result := (CompareText(RemoveBackslashUnlessRoot(Location), ExpandConstant('{app}')) = 0) and
+    (CompareText(ExtractFileDir(Uninstaller), ExpandConstant('{app}')) = 0) and
+    (Pos('unins', Lowercase(ExtractFileName(Uninstaller))) = 1) and
+    FileExists(Uninstaller) and FileExists(ChangeFileExt(Uninstaller, '.dat'));
+  Log('Vesper uninstaller registration verified: ' + IntToStr(Ord(Result)));
+end;
+
+function RemoveAbandonedTestRegistration(): Boolean;
+var
+  KeyName, Location, Command: String;
+begin
+  Result := True;
+  KeyName := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\VesperInstallerIsolatedTest_is1';
+  if not RegKeyExists(HKCU64, KeyName) then exit;
+  if RegQueryStringValue(HKCU64, KeyName, 'InstallLocation', Location) and
+     RegQueryStringValue(HKCU64, KeyName, 'UninstallString', Command) and
+     (CompareText(RemoveBackslashUnlessRoot(Location), 'C:\vs-lean-test\app') = 0) and
+     (CompareText(RemoveQuotes(Command), 'C:\vs-lean-test\app\unins000.exe') = 0) and
+     not DirExists('C:\vs-lean-test') then begin
+    Result := RegDeleteKeyIncludingSubkeys(HKCU64, KeyName);
+    Log('Abandoned Vesper test registration removed: ' + IntToStr(Ord(Result)));
+  end;
+end;
+
+function InitializeUninstall(): Boolean;
+var
+  Choice, Index: Integer;
+begin
+  Result := True;
+  RemoveVesperData := False;
+  for Index := 1 to ParamCount do
+    if CompareText(ParamStr(Index), '/REMOVEDATA') = 0 then RemoveVesperData := True;
+  if not UninstallSilent then begin
+    Choice := MsgBox(FmtMessage(CustomMessage('RemoveDataQuestion'), [
+      ExpandConstant('{app}'), ExpandConstant('{localappdata}\vesper')]),
+      mbConfirmation, MB_YESNOCANCEL or MB_DEFBUTTON2);
+    Result := Choice <> IDCANCEL;
+    RemoveVesperData := Choice = IDYES;
+  end;
+end;
+
+procedure RemoveOwnedDirectory(Path: String);
+begin
+  CheckCleanupPath(ExtractFileDir(Path));
+  if DirExists(Path) then
+    if not DelTree(Path, True, True, True) then
+      RaiseException(FmtMessage(CustomMessage('UninstallCleanupFailed'), [Path]));
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Parameters, Backup: String;
+  ExitCode: Integer;
+begin
+  if CurUninstallStep = usUninstall then begin
+    if RemoveVesperData then begin
+      CheckCleanupPath(ExpandConstant('{app}'));
+      CheckCleanupPath(ExpandConstant('{localappdata}\vesper'));
+    end;
+    Parameters := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' +
+      ExpandConstant('{app}\tools\stop-managed.ps1') + '" -InstallDir "' +
+      ExpandConstant('{app}') + '" -Action Uninstall -StatePath "' +
+      ExpandConstant('{tmp}\vesper-uninstall-state.json') + '"';
+    if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+        Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then begin
+      SuppressibleMsgBox(CustomMessage('UninstallStopFailed'), mbError, MB_OK, IDOK);
+      Abort;
+    end;
+  end;
+  if (CurUninstallStep = usPostUninstall) and RemoveVesperData then begin
+    RemoveOwnedDirectory(ExpandConstant('{app}\runtime'));
+    RemoveOwnedDirectory(ExpandConstant('{app}\sidecars'));
+    RemoveOwnedDirectory(ExpandConstant('{app}\tools'));
+    Backup := ExpandConstant('{app}\Vesper.exe.pre-mcp-access.bak');
+    if FileExists(Backup) then
+      if not DeleteFile(Backup) then
+        RaiseException(FmtMessage(CustomMessage('UninstallCleanupFailed'), [Backup]));
+    RemoveOwnedDirectory(ExpandConstant('{localappdata}\vesper'));
+    // Remove only an empty root, after Inno removes its tracked files.
+    RemoveDir(ExpandConstant('{app}'));
+  end;
+end;
+
+function RunMaintenance(Action: String; Verify: Boolean): Boolean;
+var
+  Parameters: String;
+  ExitCode: Integer;
+begin
+  Parameters := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' +
+    ExpandConstant('{tmp}\vesper-setup-maintenance.ps1') + '" -InstallDir "' +
+    ExpandConstant('{app}') + '" -Action ' + Action;
+  if Verify then Parameters := Parameters + ' -ExpectedVersion "{#AppVersion}"';
+  if (Action = 'Prepare') or (Action = 'Clean') then Parameters := Parameters + ' -PayloadManifest "' +
+    ExpandConstant('{tmp}\vesper-setup-files.json') + '"';
+  if Action = 'Clean' then Parameters := Parameters + ' -RetiredManifest "' +
+    ExpandConstant('{tmp}\vesper-retired-files.json') + '"';
+  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode);
+  Result := Result and (ExitCode = 0);
+  Log('Vesper maintenance ' + Action + ': exit=' + IntToStr(ExitCode));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  ExtractTemporaryFile('vesper-setup-maintenance.ps1');
+  ExtractTemporaryFile('vesper-setup-files.json');
+  ExtractTemporaryFile('vesper-retired-files.json');
+  WizardForm.PreparingLabel.Caption := CustomMessage('StoppingVesper');
+  MaintenanceStarted := True;
+  MaintenanceFinished := False;
+  if not RunMaintenance('Prepare', False) then begin
+    Result := CustomMessage('StopFailed');
+    MaintenanceFinished := RunMaintenance('Restore', False);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and MaintenanceStarted then begin
+    CleanupFailed := not RunMaintenance('Clean', False);
+    MaintenanceFinished := RunMaintenance('Restore', True);
+    UninstallRegistrationFailed := not VerifyUninstallerRegistration();
+    if not RemoveAbandonedTestRegistration() then UninstallRegistrationFailed := True;
+    if UninstallRegistrationFailed then
+      SuppressibleMsgBox(CustomMessage('UninstallRegistrationFailed'), mbError, MB_OK, IDOK);
+    if CleanupFailed then
+      SuppressibleMsgBox(CustomMessage('CleanupFailed'), mbError, MB_OK, IDOK);
+    if not MaintenanceFinished then begin
+      RecoveryFailed := True;
+      SuppressibleMsgBox(CustomMessage('RecoveryFailed'), mbError, MB_OK, IDOK);
+    end;
+  end;
+end;
+
+procedure DeinitializeSetup();
+begin
+  if MaintenanceStarted and not MaintenanceFinished then
+    if not RunMaintenance('Restore', False) then
+      Log(CustomMessage('RecoveryFailed'));
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := 0;
+  if CleanupFailed then Result := 11;
+  if RecoveryFailed then Result := 10;
+  if UninstallRegistrationFailed then Result := 12;
+end;
+
+function WebView2Present(): Boolean;
+var
+  Version: String;
+  KeyName: String;
+begin
+  KeyName := 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  Result := (RegQueryStringValue(HKCU, KeyName, 'pv', Version) and
+             (Version <> '') and (Version <> '0.0.0.0')) or
+            (RegQueryStringValue(HKLM32, KeyName, 'pv', Version) and
+             (Version <> '') and (Version <> '0.0.0.0'));
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo,
+  MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+var
+  Operation, DataPath, WebViewStatus: String;
+begin
+  if FileExists(AddBackslash(WizardDirValue()) + 'Vesper.exe') then
+    Operation := CustomMessage('RepairOperation')
+  else Operation := CustomMessage('InstallOperation');
+  DataPath := GetEnv('VESPER_DATA_DIR');
+  if DataPath = '' then DataPath := ExpandConstant('{localappdata}\vesper');
+  if WebView2Present() then WebViewStatus := CustomMessage('WebViewReuse')
+  else WebViewStatus := CustomMessage('WebViewInstall');
+  Result := Operation + NewLine + NewLine + MemoDirInfo + NewLine + NewLine +
+    CustomMessage('IncludedComponents') + NewLine +
+    Space + FmtMessage(CustomMessage('CoreComponent'), ['{#AppVersion}']) + NewLine +
+    Space + CustomMessage('AuroraComponent') + NewLine +
+    Space + CustomMessage('PiComponent') + NewLine +
+    Space + CustomMessage('UninstallerComponent') + NewLine +
+    Space + WebViewStatus + NewLine + NewLine +
+    CustomMessage('UserDataFolder') + NewLine + Space + DataPath + NewLine +
+    Space + CustomMessage('DataPreserved') + NewLine + NewLine +
+    CustomMessage('BrowserPairing') + NewLine +
+    CustomMessage('TunnelComponent') + NewLine +
+    CustomMessage('ModelConfiguration');
+  if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
+end;
+
+[CustomMessages]
+DesktopShortcut=Create a desktop shortcut
+es.DesktopShortcut=Crear un acceso directo en el escritorio
+AdditionalShortcuts=Additional shortcuts:
+es.AdditionalShortcuts=Accesos directos adicionales:
+PreparingWebView=Preparing Microsoft WebView2...
+es.PreparingWebView=Preparando Microsoft WebView2...
+LaunchVesper=Start Vesper in the notification area
+es.LaunchVesper=Iniciar Vesper en el área de notificación
+RepairOperation=Update or repair Vesper in the selected folder
+es.RepairOperation=Actualizar o reparar Vesper en la carpeta seleccionada
+InstallOperation=Install Vesper in the selected folder
+es.InstallOperation=Instalar Vesper en la carpeta seleccionada
+IncludedComponents=Included components (installed together):
+es.IncludedComponents=Componentes incluidos (se instalan juntos):
+CoreComponent=Vesper %1: desktop app, interface and SQLite support
+es.CoreComponent=Vesper %1: aplicación de escritorio, interfaz y soporte SQLite
+AuroraComponent=Native Rust MCP server and Aurora Hub bridge, with MCP initially off
+es.AuroraComponent=Servidor MCP nativo en Rust y puente Aurora Hub, con MCP apagado por defecto
+PiComponent=Pi coding agent and its private Node.js runtime
+es.PiComponent=Agente Pi y su entorno privado de Node.js
+TunnelComponent=Optional ngrok connection from Settings, using your installed ngrok agent
+es.TunnelComponent=Conexión opcional con ngrok desde Ajustes usando el agente instalado por el usuario
+UninstallerComponent=Uninstaller in the application folder and Start menu shortcuts
+es.UninstallerComponent=Desinstalador en la carpeta del programa y accesos en el menú Inicio
+WebViewReuse=Microsoft WebView2: already present; reuse the installed runtime
+es.WebViewReuse=Microsoft WebView2: ya está disponible; se reutiliza el entorno instalado
+WebViewInstall=Microsoft WebView2: install the bundled Microsoft runtime
+es.WebViewInstall=Microsoft WebView2: se instalará el entorno de Microsoft incluido
+UserDataFolder=User data (separate from the program):
+es.UserDataFolder=Datos del usuario (separados del programa):
+DataPreserved=Existing profiles, chats, settings and credentials are preserved.
+es.DataPreserved=Se conservan los perfiles, chats, configuración y credenciales existentes.
+BrowserPairing=Aurora Hub is available separately for Chrome and Edge.
+es.BrowserPairing=Aurora Hub se descarga por separado para Chrome y Edge.
+ModelConfiguration=Your model/provider and public tunnel need your own configuration. WSL is not required.
+es.ModelConfiguration=El modelo/proveedor y el túnel público requieren tu configuración. No se necesita WSL.
+UninstallVesper=Uninstall Vesper
+es.UninstallVesper=Desinstalar Vesper
+RemoveDataQuestion=Remove all Vesper data as well?%n%nYes: remove remaining Vesper runtime files in %1 and permanently delete %2 (profiles, chats, workspaces, settings and tokens).%n%nNo: uninstall the program and keep your data.%n%nExternal folders, browser profiles and standalone Pi are preserved.
+es.RemoveDataQuestion=¿Eliminar también todos los datos de Vesper?%n%nSí: quitar los archivos restantes de Vesper en %1 y borrar definitivamente %2 (perfiles, chats, espacios de trabajo, configuración y tokens).%n%nNo: desinstalar el programa y conservar tus datos.%n%nSe conservan las carpetas externas, los perfiles del navegador y Pi independiente.
+UninstallCleanupFailed=Some Vesper files could not be removed: %1. Close programs using this path and remove the remaining files.
+es.UninstallCleanupFailed=No se pudieron eliminar algunos archivos de Vesper: %1. Cierra los programas que usan esa ruta y elimina los archivos restantes.
+UnsafeCleanupPath=Full cleanup stopped because its folder is a drive root or has a linked parent. Your data was preserved.
+es.UnsafeCleanupPath=La limpieza completa se detuvo porque la carpeta es una raíz de unidad o tiene una carpeta superior enlazada. Se conservaron tus datos.
+UninstallStopFailed=Uninstall stopped before removing program files because Vesper or its startup entries could not be removed. See the uninstall log in the Windows temporary folder.
+es.UninstallStopFailed=La desinstalación se detuvo antes de borrar el programa porque no se pudo detener Vesper o quitar sus arranques automáticos. Revisa el registro de desinstalación en la carpeta temporal de Windows.
+UninstallRegistrationFailed=Setup could not verify its uninstaller in the installation folder or remove the obsolete test entry. Run this Setup again to repair the installation.
+es.UninstallRegistrationFailed=No se pudo verificar el desinstalador en la carpeta de instalación o quitar la entrada obsoleta de pruebas. Ejecuta este instalador de nuevo para reparar la instalación.
+CleanupFailed=Vesper was updated, but some obsolete package files could not be removed. See the maintenance log for the remaining paths.
+StoppingVesper=Stopping Vesper and its managed components before updating...
+StopFailed=Setup stopped before replacing files because Vesper could not release all installation files. See the recovery result in your Vesper data folder under maintenance.
+RecoveryFailed=The files were installed, but Vesper recovery or health verification failed. See the update log in your Vesper data folder under maintenance and run tools\stop-managed.ps1 -InstallDir "<installation folder>" -Action Restore.

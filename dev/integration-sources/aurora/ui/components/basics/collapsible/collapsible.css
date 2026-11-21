@@ -1,0 +1,80 @@
+.au-collapsible {
+  display: flex;
+  flex-direction: column;
+}
+
+.au-collapsible-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--aurora-text-dim);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.au-collapsible-trigger:hover:not(:disabled) {
+  color: var(--aurora-accent);
+}
+
+.au-collapsible-chevron {
+  transition: transform var(--aurora-duration-fast) var(--aurora-ease);
+}
+
+.au-collapsible-trigger[aria-expanded="true"] .au-collapsible-chevron {
+  transform: rotate(180deg);
+}
+
+.au-collapsible-content-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--aurora-duration) var(--aurora-ease);
+}
+
+.au-collapsible-content-wrap[data-state="open"] {
+  grid-template-rows: 1fr;
+}
+
+.au-collapsible-content {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.au-collapsible-demo {
+  padding: 12px 14px;
+  border: 1px solid var(--aurora-border);
+  border-radius: var(--aurora-radius-md);
+  background: var(--aurora-bg);
+}
+
+.au-collapsible-demo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--aurora-text);
+  margin-bottom: 4px;
+}
+
+.au-collapsible-demo-item {
+  padding: 6px 0;
+  border-top: 1px solid var(--aurora-border);
+  font-size: 12.5px;
+  color: var(--aurora-text-dim);
+  font-family: ui-monospace, monospace;
+}
+
+.au-collapsible-faq .au-collapsible-trigger {
+  font-size: 13px;
+  color: var(--aurora-text);
+}
+
+.au-collapsible-demo-text {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--aurora-text-dim);
+  line-height: 1.5;
+}

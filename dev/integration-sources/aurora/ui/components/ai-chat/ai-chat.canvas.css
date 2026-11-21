@@ -1,0 +1,54 @@
+/* ══════════════════════════════════════════════════════
+   PANEL CANVAS — Editor + Preview
+   El panel en sí (editor, tabs, preview) es 100% Preact/Twind ahora
+   (ui/components/ai-chat.views/canvas.js, Button/Chip estándar) — acá sólo
+   queda el layout de grid que ubica el panel al costado del chat.
+   ══════════════════════════════════════════════════════ */
+
+@media print {
+}
+
+/* CANVAS LAYOUT — grid: chat izq, canvas der */
+
+.llama-view.canvas-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto auto;
+  gap: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.llama-view.canvas-open > :not(.canvas-panel) {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.llama-view.canvas-open .canvas-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-left: 1px solid var(--aurora-border);
+  /* Antes 40% opaco + backdrop-filter:blur(8px) para disimular lo que se ve
+     detrás. Sin GPU, blur es carísimo (todo el navegador comparte un solo
+     proceso de compositing) — subimos la opacidad en vez de blurear. */
+  background: color-mix(in srgb, var(--aurora-bg) 92%, transparent);
+}
+
+.llama-view.canvas-open .llama-params-panel { grid-row: 1; }
+.llama-view.canvas-open .llama-history-panel { grid-row: 2; }
+.llama-view.canvas-open .llama-toolbar-panel { grid-row: 3; }
+.llama-view.canvas-open .chat-container { grid-row: 4; }
+.llama-view.canvas-open .tool-activity-bar { grid-row: 5; }
+.llama-view.canvas-open.llama-view.canvas-open.llama-view.canvas-open .image-preview-bar { grid-row: 6; }
+.llama-view.canvas-open .cloud-panel { grid-row: 7; }
+.llama-view.canvas-open .chat-control-buttons { grid-row: 8; }
+.llama-view.canvas-open .chat-input-area { grid-row: 9; }
+
+.llama-view:not(.canvas-open) .canvas-panel {
+  display: none;
+}

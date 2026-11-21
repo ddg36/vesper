@@ -1,0 +1,80 @@
+.nav-rail-experimental-group {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed color-mix(in srgb, var(--aurora-warning, var(--aurora-accent)) 48%, var(--aurora-divider));
+}
+
+.nav-rail-button.is-labs-root {
+  color: var(--aurora-warning, var(--aurora-accent));
+}
+
+.nav-rail-button.is-labs-root.fx-active {
+  background: color-mix(in srgb, var(--aurora-warning, var(--aurora-accent)) 11%, transparent) !important;
+}
+
+.nav-rail-button.is-labs-root.fx-active::after {
+  background: var(--aurora-warning, var(--aurora-accent));
+}
+
+.nav-rail-experimental-group::before {
+  content: 'LAB';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 3px;
+  background: var(--aurora-surface);
+  color: var(--aurora-warning, var(--aurora-accent));
+  font-size: 6px;
+  font-weight: 800;
+  line-height: 10px;
+  letter-spacing: .08em;
+}
+
+.nav-rail-button.is-experimental {
+  color: color-mix(in srgb, var(--aurora-warning, var(--aurora-accent)) 78%, var(--aurora-text-dim));
+}
+
+.nav-rail-button.is-experimental::before {
+  content: 'β';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  color: var(--aurora-warning, var(--aurora-accent));
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: .92;
+}
+
+.nav-rail-button.is-experimental.fx-active {
+  color: var(--aurora-warning, var(--aurora-accent)) !important;
+  background: color-mix(in srgb, var(--aurora-warning, var(--aurora-accent)) 11%, transparent) !important;
+}
+
+.nav-rail-button.is-experimental.fx-active::after {
+  background: var(--aurora-warning, var(--aurora-accent));
+}
+
+/* El rail ya hace scroll vertical; en ventanas bajas reducimos únicamente el
+   chrome del bloque Labs para conservar más targets visibles sin ensancharlo. */
+@media (max-height: 700px) {
+  .nav-rail-experimental-group {
+    gap: 1px;
+    margin-top: 2px;
+    padding-top: 5px;
+  }
+
+  .nav-rail-experimental-group::before {
+    top: -5px;
+    font-size: 5px;
+    line-height: 8px;
+  }
+}
