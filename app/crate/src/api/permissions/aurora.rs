@@ -5,7 +5,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 
 use super::person;
 use crate::api::ApiError;
@@ -16,7 +16,9 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/permissions/aurora-tools", get(tools))
+        .route("/permissions/aurora-tool-policy", get(tool_policy))
         .route("/permissions/aurora-rules", post(create))
+        .route("/permissions/aurora-rules/bulk", post(bulk))
         .route("/permissions/aurora-rules/:id", axum::routing::patch(change).delete(remove))
         .route("/permissions/aurora-events", get(events))
 }
@@ -24,6 +26,13 @@ pub(super) fn routes() -> Router<AppState> {
 async fn tools(caller: Caller) -> Result<Json<Vec<&'static str>>, ApiError> {
     person(&caller)?;
     Ok(Json(crate::tools::aurora_tools().map(|tool| tool.name).collect()))
+}
+
+async fn tool_policy(caller: Caller) -> Result<Json<Vec<Value>>, ApiError> {
+    person(&caller)?;
+    Ok(Json(crate::tools::aurora_tools().map(|tool|
+        json!({"name":tool.name, "confirmation":crate::tools::confirmation_mode(tool.name)})
+    ).collect()))
 }
 
 #[derive(Deserialize)]
@@ -57,6 +66,13 @@ struct ChangeRule {
     decision: Decision,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BulkRules {
+    tools: Vec<String>,
+    decision: Decision,
+}
+
 fn error(status: StatusCode, code: &str) -> ApiError {
     ApiError::new(status, code)
 }
@@ -75,6 +91,13 @@ async fn insert_rule(
     risk: &str,
     decision: &str,
 ) -> Result<String, ApiError> {
+    let mut connection = db.acquire().await?;
+    save_rule(&mut connection, user_id, tool, risk, decision).await
+}
+
+async fn save_rule(
+    connection: &mut SqliteConnection, user_id: i64, tool: &str, risk: &str, decision: &str,
+) -> Result<String, ApiError> {
     let valid_target = if tool == "*" {
         matches!(risk, "low" | "medium" | "high")
     } else {
@@ -87,7 +110,7 @@ async fn insert_rule(
         let exists: Option<(String,)> = sqlx::query_as(
             "SELECT t.name FROM mcp_tools t JOIN mcp_servers s ON s.id = t.server_id
              WHERE s.user_id = ? AND s.name = 'aurora' AND t.name = ? LIMIT 1",
-        ).bind(user_id).bind(tool).fetch_optional(db).await?;
+        ).bind(user_id).bind(tool).fetch_optional(&mut *connection).await?;
         if exists.is_none() {
             return Err(error(StatusCode::NOT_FOUND, "permission.aurora_tool_not_found"));
         }
@@ -97,7 +120,7 @@ async fn insert_rule(
         "INSERT INTO permissions (id, user_id, scope, target, resource, client, risk, decision, origin, created_at)
          VALUES (?, ?, 'mcp', ?, '', '', ?, ?, 'config', ?)
          ON CONFLICT (user_id, scope, target, resource, client, risk, coalesce(chat_id, ''))
-         DO UPDATE SET decision = excluded.decision, origin = 'config'
+         DO UPDATE SET decision = excluded.decision, origin = 'config', expires_at = NULL
          RETURNING id",
     )
     .bind(uuid::Uuid::new_v4().to_string())
@@ -106,7 +129,7 @@ async fn insert_rule(
     .bind(risk)
     .bind(decision)
     .bind(now_ms())
-    .fetch_one(db)
+    .fetch_one(connection)
     .await?;
     Ok(id)
 }
@@ -149,6 +172,34 @@ async fn create(
     record(&state, &caller, "permission.aurora.create", &format!("mcp.aurora.{}", body.tool),
         &body.risk, Some(body.decision.as_str())).await?;
     Ok(Json(json!({"id": id, "decision": body.decision.as_str()})))
+}
+
+async fn save_selected(
+    db: &SqlitePool, user_id: i64, tools: &[String], decision: &str,
+) -> Result<(), ApiError> {
+    if tools.is_empty() || tools.len() > 512 {
+        return Err(error(StatusCode::BAD_REQUEST, "permission.invalid_selection"));
+    }
+    let mut transaction = db.begin().await?;
+    for tool in tools {
+        save_rule(&mut transaction, user_id, tool, "", decision).await?;
+    }
+    transaction.commit().await?;
+    Ok(())
+}
+
+async fn bulk(
+    State(state): State<AppState>, caller: Caller, Json(body): Json<BulkRules>,
+) -> Result<Json<Value>, ApiError> {
+    person(&caller)?;
+    let mut tools = body.tools;
+    tools.sort_unstable();
+    tools.dedup();
+    save_selected(&state.db, caller.user_id, &tools, body.decision.as_str()).await?;
+    audit::record(&state.db, caller.user_id, Some(&caller.session_id), "permission.aurora.bulk",
+        &caller.client, &json!({"tools":tools, "decision":body.decision.as_str()})).await?;
+    state.hub.publish(caller.user_id, json!({"type":"permissions_changed"}));
+    Ok(Json(json!({"updated":tools.len()})))
 }
 
 async fn change(
@@ -272,6 +323,26 @@ mod tests {
         req.target = "mcp.aurora.aurora.browser.tabs".into();
         let specific = insert_rule(&db.pool, 1, "aurora.browser.tabs", "", "ask").await.ok().expect("specific rule inserted");
         assert_eq!(permissions::resolve(&db.pool, &req).await.unwrap(), (permissions::Decision::Ask, Some(specific)));
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn aurora_batch_updates_only_selection_and_rolls_back_when_invalid() {
+        let db = fixture().await;
+        insert_rule(&db.pool, 1, "aurora.web.search", "", "deny").await.unwrap();
+        let selected = ["aurora.browser.tabs".into(), "aurora.web.fetch".into()];
+        save_selected(&db.pool, 1, &selected, "allow").await.unwrap();
+        let load = |tool: &'static str| permissions::Request {
+            user_id: 1, scope: "tool".into(), target: tool.into(), client: "mcp".into(),
+            risk: "low".into(), ..Default::default()
+        };
+        assert_eq!(permissions::resolve(&db.pool, &load("aurora.web.search")).await.unwrap().0, permissions::Decision::Deny);
+        for tool in ["aurora.browser.tabs", "aurora.web.fetch"] {
+            assert_eq!(permissions::resolve(&db.pool, &load(tool)).await.unwrap().0, permissions::Decision::Allow);
+        }
+        let invalid = ["aurora.browser.tabs".into(), "aurora.secret.tool".into()];
+        assert!(save_selected(&db.pool, 1, &invalid, "deny").await.is_err());
+        assert_eq!(permissions::resolve(&db.pool, &load("aurora.browser.tabs")).await.unwrap().0, permissions::Decision::Allow);
         db.close().await;
     }
 }

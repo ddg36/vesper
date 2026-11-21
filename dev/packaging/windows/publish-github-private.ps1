@@ -5,7 +5,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$Repository,
     [Parameter(Mandatory=$true)][string]$Installer,
-    [Parameter(Mandatory=$true)][string]$Version
+    [Parameter(Mandatory=$true)][string]$Version,
+    [string]$BrowserExtension = ""
 )
 $ErrorActionPreference = 'Stop'
 if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
@@ -33,6 +34,12 @@ $target = (Resolve-Path -LiteralPath $Installer).ProviderPath
 if ([IO.Path]::GetFileName($target) -ne "Vesper-Setup-$Version-x64.exe") {
     throw 'Installer must be a complete Vesper-Setup-<version>-x64.exe matching the version.'
 }
+if ($BrowserExtension) {
+    $BrowserExtension = (Resolve-Path -LiteralPath $BrowserExtension).ProviderPath
+    if ([IO.Path]::GetFileName($BrowserExtension) -notmatch '^Aurora-Hub-\d+(?:\.\d+){1,3}\.zip$') {
+        throw 'The browser extension must be a versioned Aurora-Hub ZIP.'
+    }
+}
 $temporary = Join-Path $env:TEMP ("vesper-gh-release-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $temporary | Out-Null
 try {
@@ -51,7 +58,7 @@ try {
     $payload = @{
         tag_name = $tag
         name = "Vesper $Version"
-        body = "Vesper Unified (including Aurora and MCP) for Windows x64."
+        body = "Vesper Unified (including native Aurora and MCP) for Windows x64. Aurora Hub is provided as a separate browser-extension ZIP and must be installed or reloaded in the browser independently."
         draft = $true
         prerelease = $false
     } | ConvertTo-Json
@@ -61,7 +68,9 @@ try {
     if (-not $uploadEndpoint.StartsWith("https://uploads.github.com/repos/$Repository/releases/")) {
         throw 'Unexpected GitHub upload address.'
     }
-    foreach ($asset in @($target, (Join-Path $temporary 'stable\manifest.json'))) {
+    $assets = @($target, (Join-Path $temporary 'stable\manifest.json'))
+    if ($BrowserExtension) { $assets += $BrowserExtension }
+    foreach ($asset in $assets) {
         $name = [Uri]::EscapeDataString([IO.Path]::GetFileName($asset))
         $url = "$uploadEndpoint" + "?name=$name"
         $uploaded = Invoke-RestMethod -Method Post -Uri $url -Headers $headers -InFile $asset -ContentType 'application/octet-stream'

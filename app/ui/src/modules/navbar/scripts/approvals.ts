@@ -10,7 +10,7 @@ export interface Approval {
   action: string;
   chat_id: string | null;
   session_id: string | null;
-  command: { scope?: string; target?: string; resource?: string; risk?: string; client?: string; rememberable?: boolean };
+  command: { scope?: string; target?: string; resource?: string; risk?: string; client?: string; rememberable?: boolean; requires_per_action?: boolean };
   created_at: number;
   expires_at: number;
 }
@@ -22,9 +22,14 @@ export function canRememberApproval({ command }: Approval) {
   return !(command.scope === 'mcp' && command.target?.startsWith('mcp.remote.'));
 }
 
-export function canAlwaysAllowMcpApproval({ action, command, session_id }: Approval) {
-  return !!session_id && action === 'permission' && command.client === 'mcp' && command.scope === 'pi'
-    && ['bash', 'edit', 'write'].includes(command.target ?? '');
+export function mcpAlwaysAllowLabel({ action, command, session_id }: Approval) {
+  if (!session_id || action !== 'permission' || command.client !== 'mcp' || command.requires_per_action) return null;
+  if (command.scope === 'tool' && ['aurora.browser.click_confirm', 'aurora.browser.click_xy_confirm'].includes(command.target ?? '')) {
+    return 'mcp.allow_and_remember_clicks';
+  }
+  const pi = command.scope === 'pi' && ['bash', 'edit', 'write'].includes(command.target ?? '');
+  const ordinary = command.rememberable === true && ['tool', 'pi', 'mcp'].includes(command.scope ?? '');
+  return pi || ordinary ? 'mcp.allow_and_never_ask' : null;
 }
 
 export function useApprovals() {

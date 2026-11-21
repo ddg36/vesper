@@ -12,7 +12,7 @@ import {
 } from '/ui/components/basics/sidebar/Sidebar.tsx';
 import { t } from '../../../i18n';
 import { usePlace } from '../../../place';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { onNavigate, takeLink } from '../../../navigate';
 import { Appearance } from './appearance/Appearance';
 import { ComfyUISettings } from './comfyui/ComfyUISettings';
@@ -22,7 +22,7 @@ import { Language } from './Language';
 import { Learning } from './Learning';
 import { McpServers } from './McpServers';
 import { McpGatewayAccess } from './McpGatewayAccess';
-import { McpPiPermissions } from './McpPiPermissions';
+import { McpClientPermissions } from './McpClientPermissions';
 import { McpHost } from './McpHost';
 import { PcLink } from './PcLink';
 import { TextModes } from './TextModes';
@@ -53,7 +53,7 @@ const categories: { id: Category; icon: string; title: () => string }[] = [
   { id: 'pc', icon: 'globe', title: () => t('pclink.title') },
 ];
 const visible = () => categories.filter(item => item.id !== 'pc' || onAPhone());
-const MCP_SECTIONS = ['connections', 'servers'] as const;
+const MCP_SECTIONS = ['connections', 'clients', 'servers'] as const;
 type McpSection = typeof MCP_SECTIONS[number];
 
 export function Settings() {
@@ -65,17 +65,10 @@ export function Settings() {
   const [mcpExpanded, setMcpExpanded] = usePlace('settings.mcp.expanded', true, v => typeof v === 'boolean');
   const [mcpSection, setMcpSection] = usePlace<McpSection>('settings.mcp.section', 'connections',
     v => MCP_SECTIONS.some(section => section === v));
-  const [mcpClientId, setMcpClientId] = useState('');
   useEffect(() => {
     const open = () => {
       const link = takeLink('settings');
       if (link?.id === 'app-sync') setChosen('app-sync');
-      if (link?.id === 'mcp-permissions') {
-        setMcpClientId(link.data?.mcpClientId ?? '');
-        setSecurityExpanded(true);
-        setControlOwner('aurora');
-        setChosen('permissions');
-      }
     };
     open();
     return onNavigate(link => { if (link.view === 'settings') open(); });
@@ -96,7 +89,6 @@ export function Settings() {
       case 'security':
       case 'permissions': {
         if (controlOwner === 'aurora') return <Stack gap={3}>
-          <McpPiPermissions requestedClientId={mcpClientId} />
           <AuroraToolPermissions />
           <Collapsible>
             <CollapsibleTrigger>{t('mcp.gateway_access_title')}</CollapsibleTrigger>
@@ -114,13 +106,17 @@ export function Settings() {
       }
       case 'history': return <PermissionHistory />;
       case 'devices': return <Devices />;
-      case 'mcp': return mcpSection === 'servers' ? <McpServers connections /> : <Stack gap={3}>
-        <McpHost />
-        <Collapsible>
-          <CollapsibleTrigger>{t('settings.aurora_connection.title')}</CollapsibleTrigger>
-          <CollapsibleContent><AuroraConnection /></CollapsibleContent>
-        </Collapsible>
-      </Stack>;
+      case 'mcp': {
+        if (mcpSection === 'servers') return <McpServers connections />;
+        if (mcpSection === 'clients') return <McpClientPermissions />;
+        return <Stack gap={3}>
+          <McpHost />
+          <Collapsible>
+            <CollapsibleTrigger>{t('settings.aurora_connection.title')}</CollapsibleTrigger>
+            <CollapsibleContent><AuroraConnection /></CollapsibleContent>
+          </Collapsible>
+        </Stack>;
+      }
       case 'pc': return <PcLink />;
     }
   };

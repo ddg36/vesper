@@ -33,6 +33,13 @@ if ($BuildVesper) {
 if (-not (Test-Path $VesperExe -PathType Leaf)) {
     throw "Missing native Windows Vesper.exe: $VesperExe. Build with tools/windows.ps1 on an MSVC-capable Windows build machine."
 }
+# The build and the installer must report the same version. Copying a newer EXE
+# over an older installation without running Setup leaves Windows' registered
+# DisplayVersion stale, so only a full version-matched Setup is an update.
+$exeVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo([IO.Path]::GetFullPath($VesperExe)).ProductVersion
+if ($exeVersion -ne $Version -and $exeVersion -ne "$Version.0") {
+    throw "Vesper executable version ($exeVersion) does not match installer version ($Version)."
+}
 if (-not (Test-Path (Join-Path $NativeRuntime 'vcruntime140.dll') -PathType Leaf) -or
     -not (Test-Path (Join-Path $NativeRuntime 'msvcp140.dll') -PathType Leaf)) {
     throw "Missing signed redistributable app-local C++ runtime: $NativeRuntime. Run prepare-crt.ps1 first."

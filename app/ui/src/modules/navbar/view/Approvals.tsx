@@ -6,8 +6,7 @@ import { Button } from '/ui/components/basics/button/Button.tsx';
 import { TypographyInlineCode } from '/ui/components/basics/typography/Typography.tsx';
 import { useState } from 'preact/hooks';
 import { errorText, t } from '../../../i18n';
-import { navigate } from '../../../navigate';
-import { canAlwaysAllowMcpApproval, canRememberApproval, useApprovals } from '../scripts/approvals';
+import { mcpAlwaysAllowLabel, canRememberApproval, useApprovals } from '../scripts/approvals';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
 
 const RISK_BADGE: Record<string, string> = { low: 'secondary', medium: 'blue', high: 'destructive' };
@@ -38,25 +37,23 @@ export function Approvals() {
       {problem && <Alert tone="err" icon="warning" onDismiss={() => setProblem('')}>{problem}</Alert>}
       {pending.map(approval => {
         const { target = '?', resource = '', risk = 'medium', client } = approval.command;
-        const rememberable = canRememberApproval(approval);
+        const persistent = mcpAlwaysAllowLabel(approval);
+        const rememberable = !persistent && canRememberApproval(approval);
         const mcpPermission = client === 'mcp' && approval.action === 'permission';
         return (
           <Alert key={approval.id} tone={risk === 'high' ? 'err' : 'warn'} icon="warning">
             <Row gap={3} justify="between" wrap className="vesper-approval">
               <span>
                 {title(target, client)} <Badge variant={RISK_BADGE[risk] ?? 'outline'}>{t(`approval.risk_${risk}`)}</Badge>
+                {approval.command.requires_per_action && <span> · {t('mcp.confirm_this_action')}</span>}
                 {resource && <div class="vesper-approval-resource"><TypographyInlineCode>{resource}</TypographyInlineCode></div>}
               </span>
               <Row as="span" gap={1} wrap>
                 <Button size="sm" variant="primary" disabled={!!responding} onClick={() => respond(approval.id, true)}>{t(mcpPermission ? 'mcp.allow_once' : 'approval.allow')}</Button>
-                {canAlwaysAllowMcpApproval(approval) &&
-                  <Button size="sm" disabled={!!responding} onClick={() => respond(approval.id, true, false, true)}>{t('mcp.allow_always_for_client')}</Button>}
+                {persistent &&
+                  <Button size="sm" disabled={!!responding} onClick={() => respond(approval.id, true, false, true)}>{t(persistent)}</Button>}
                 {rememberable && <Button size="sm" disabled={!!responding} onClick={() => respond(approval.id, true, true)}>{t('approval.always')}</Button>}
                 <Button size="sm" disabled={!!responding} onClick={() => respond(approval.id, false)}>{t('approval.deny')}</Button>
-                {mcpPermission &&
-                  <Button size="sm" variant="outline" onClick={() => navigate({
-                    view: 'settings', id: 'mcp-permissions', data: { mcpClientId: approval.session_id ?? undefined },
-                  })}>{t('mcp.manage_permissions')}</Button>}
                 {rememberable && <Button size="sm" variant="ghost" disabled={!!responding} onClick={() => respond(approval.id, false, true)}>{t('approval.never')}</Button>}
               </Row>
             </Row>

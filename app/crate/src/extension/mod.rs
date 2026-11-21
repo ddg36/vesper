@@ -16,7 +16,18 @@ use tokio::sync::{mpsc, oneshot};
 // AppState): tools reach it without threading state through ToolCtx.
 struct Links {
     by_user: HashMap<i64, Vec<Connection>>,
-    pending: HashMap<String, (i64, u64, oneshot::Sender<Result<Value, String>>)>,
+    pending: HashMap<String, (i64, u64, oneshot::Sender<Result<Value, CommandFailure>>)>,
+}
+
+pub(crate) struct CommandFailure {
+    pub message: String,
+    pub data: Value,
+}
+
+impl From<&str> for CommandFailure {
+    fn from(message: &str) -> Self {
+        Self { message: message.into(), data: Value::Null }
+    }
 }
 
 struct Connection {
@@ -99,7 +110,7 @@ pub fn answer(user_id: i64, conn: u64, id: &str, ok: bool, data: Value, error: O
         let _ = done.send(if ok {
             Ok(data)
         } else {
-            Err(error.unwrap_or_else(|| "extension.failed".into()))
+            Err(CommandFailure { message: error.unwrap_or_else(|| "extension.failed".into()), data })
         });
     }
 }
@@ -111,6 +122,12 @@ pub async fn command(
     params: Value,
     timeout: Duration,
 ) -> Result<Value, String> {
+    command_detailed(user_id, cmd, params, timeout).await.map_err(|failure| failure.message)
+}
+
+pub(crate) async fn command_detailed(
+    user_id: i64, cmd: &str, params: Value, timeout: Duration,
+) -> Result<Value, CommandFailure> {
     let id = uuid::Uuid::new_v4().to_string();
     let (done, answer) = oneshot::channel();
     {

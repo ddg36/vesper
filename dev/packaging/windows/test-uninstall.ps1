@@ -87,6 +87,8 @@ end;
     New-ItemProperty -LiteralPath $staleReg -Name UninstallString -Value "`"$work\abandoned\app\unins000.exe`"" | Out-Null
     InstallFixture
     $memo = Get-Content -LiteralPath (Join-Path $work 'ready.txt') -Raw -Encoding UTF8
+    $registered = Get-ItemProperty -LiteralPath $reg
+    Assert ($registered.DisplayVersion -eq '0.0.0') 'Windows DisplayVersion does not match the installed Setup version'
     Assert ($memo.Contains($app) -and $memo.Contains($data)) 'Ready page omitted the actual program/data destinations'
     Assert ($memo.Contains('Included components') -and $memo.Contains('Aurora') -and $memo.Contains('Node.js') -and $memo.Contains('Microsoft WebView2')) 'Ready page omitted installed components'
     Assert ($memo.Contains('Aurora Hub is available separately')) 'Ready page must identify Aurora Hub as a separate download'

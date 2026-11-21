@@ -84,7 +84,8 @@ export function Rules({ mcp = false }: { mcp?: boolean }) {
   if (!rules) return error ? <Alert tone="err" icon="warning">{errorText(error)}</Alert> : null;
   const visible = mcp
     ? rules.filter(rule => rule.scope === 'mcp' && rule.target !== 'mcp.remote.*'
-      && !rule.target.startsWith('mcp.aurora.') && !rule.target.startsWith('mcp.pi.'))
+      && !rule.target.startsWith('mcp.aurora.') && !rule.target.startsWith('mcp.pi.')
+      && !rule.target.startsWith('mcp.connector.'))
     : rules.filter(rule => rule.scope !== 'mcp' && !isAuroraNativeRule(rule));
   return (
     <Stack as="section" gap={3}>

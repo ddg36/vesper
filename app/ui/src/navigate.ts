@@ -8,7 +8,7 @@ export interface Link {
   input?: string;
   /** Something for the target to take in: pages to draw on (UI Studio), an image to attach (the chat),
    *  a workflow to open (ComfyUI, API format) and the kind of picture it is for. */
-  data?: { pages?: unknown[]; image?: string; workflow?: unknown; name?: string; mode?: string; workspace?: string; path?: string; mcpClientId?: string };
+  data?: { pages?: unknown[]; image?: string; workflow?: unknown; name?: string; mode?: string; workspace?: string; path?: string };
 }
 
 const listeners = new Set<(link: Link) => void>();

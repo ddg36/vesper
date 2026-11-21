@@ -108,7 +108,7 @@ browser_tool!(
     }
 );
 browser_tool!(
-    CLICK_CONFIRM, "click_confirm", "Request human approval to click a control from the current snapshot.",
+    CLICK_CONFIRM, "click_confirm", "Click a snapshot control. Requires human approval for protected clicks; approved clients can click routine controls directly.",
     "page_act", "high", ["tab_id", "snapshot"], {
         "tab_id": {"type":"integer","minimum":1,"maximum":2147483647},
         "idx": {"type":"integer","minimum":0,"maximum":1500},
@@ -160,7 +160,7 @@ browser_tool!(
     }
 );
 browser_tool!(
-    CLICK_COORDINATE_CONFIRM, "click_xy_confirm", "Request human approval before clicking a screenshot coordinate.",
+    CLICK_COORDINATE_CONFIRM, "click_xy_confirm", "Click a screenshot coordinate. Requires human approval for protected clicks.",
     "page_click_xy", "high", ["tab_id", "x", "y"], {
         "tab_id": {"type":"integer","minimum":1,"maximum":2147483647},
         "x": {"type":"integer","minimum":0,"maximum":32768},
@@ -201,6 +201,36 @@ fn resource(args: &Value) -> String {
     }
 }
 
+fn prepare_control(args: &mut Value, action: &str) -> Result<(), String> {
+    if args["idx"].is_null() && args["ref"].is_null() {
+        return Err("browser.control_required".into());
+    }
+    args["firma"] = args["snapshot"].take();
+    args["accion"] = json!(if action == "type" { "escribir" } else { "clic" });
+    Ok(())
+}
+
+/// The regular click path enforces the extension's target validation and
+/// irreversible-action guard. A refusal is distinct from an uncertain outcome.
+pub(super) async fn try_routine_click(
+    user_id: i64, session: &str, tool: &str, mut args: Value,
+) -> Result<Option<Value>, String> {
+    let command = if tool == CLICK_CONFIRM.name {
+        prepare_control(&mut args, "click")?;
+        "page_act"
+    } else {
+        "page_click_xy"
+    };
+    args["owner"] = json!(format!("vesper-{session}"));
+    args["aprobado"] = json!(false);
+    match crate::extension::command_detailed(user_id, command, args, Duration::from_secs(35)).await {
+        Ok(result) => Ok(Some(result)),
+        Err(failure) if failure.data["riesgoso"] == true
+            || (tool == CLICK_COORDINATE_CONFIRM.name && failure.data["bajo"]["riesgoso"] == true) => Ok(None),
+        Err(failure) => Err(failure.message),
+    }
+}
+
 fn dispatch(ctx: ToolCtx, command: &'static str, action: &'static str, mut args: Value) -> BoxRun {
     Box::pin(async move {
         if matches!(action, "open" | "navigate") {
@@ -218,11 +248,7 @@ fn dispatch(ctx: ToolCtx, command: &'static str, action: &'static str, mut args:
         }
         match action {
             "click" | "click_confirm" | "type" | "hover" => {
-                if args["idx"].is_null() && args["ref"].is_null() {
-                    return Err("browser.control_required".into());
-                }
-                args["firma"] = args["snapshot"].take();
-                args["accion"] = json!(if action == "type" { "escribir" } else { "clic" });
+                prepare_control(&mut args, action)?;
             }
             "back" | "forward" | "reload" => args["action"] = json!(action),
             "wait" => {

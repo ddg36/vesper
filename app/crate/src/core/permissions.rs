@@ -191,6 +191,12 @@ pub async fn remember(db: &SqlitePool, req: &Request, allow: bool) -> Result<Str
 pub const PERMISSION_ACTION: &str = "permission";
 pub const MCP_PI_CONFIRM_TOOLS: [&str; 3] = ["bash", "edit", "write"];
 pub const MCP_PI_RULE_PREFIX: &str = "mcp.pi.";
+pub(crate) const MCP_CONNECTOR_RULE_PREFIX: &str = "mcp.connector.";
+
+pub(crate) fn mcp_connector_rule_target(tool: &str) -> String {
+    let prefix = if MCP_PI_CONFIRM_TOOLS.contains(&tool) { MCP_PI_RULE_PREFIX } else { MCP_CONNECTOR_RULE_PREFIX };
+    format!("{prefix}{tool}")
+}
 
 // A linked client can still be managed while its OAuth access token is refreshable.
 pub(crate) const ACTIVE_MCP_CLIENT: &str = "s.user_id = ?2 AND s.client = 'mcp' AND s.revoked_at IS NULL
@@ -205,7 +211,7 @@ pub(crate) async fn set_mcp_pi_permission<'e>(
     tool: &str,
     decision: Decision,
 ) -> Result<Option<String>, sqlx::Error> {
-    let target = format!("{MCP_PI_RULE_PREFIX}{tool}");
+    let target = mcp_connector_rule_target(tool);
     sqlx::query_scalar(&format!(
         "INSERT INTO permissions (id, user_id, scope, target, resource, client, decision, origin, created_at)
          SELECT ?3, s.user_id, 'mcp', ?4, s.id, 'mcp', ?5, 'config', ?1
@@ -215,6 +221,19 @@ pub(crate) async fn set_mcp_pi_permission<'e>(
          RETURNING id"
     )).bind(now_ms()).bind(user_id).bind(uuid::Uuid::new_v4().to_string()).bind(target)
         .bind(decision.as_str()).bind(session_id).fetch_optional(executor).await
+}
+
+async fn connector_decision(
+    db: &SqlitePool, req: &Request, session_id: &str,
+) -> Result<Option<(String, Decision)>, sqlx::Error> {
+    if req.client != "mcp" { return Ok(None); }
+    let rule: Option<(String, String)> = sqlx::query_as(
+        "SELECT id, decision FROM permissions WHERE user_id = ? AND scope = 'mcp'
+         AND target = ? AND resource = ? AND client = 'mcp' AND risk = ''
+         AND chat_id IS NULL AND (expires_at IS NULL OR expires_at > ?)"
+    ).bind(req.user_id).bind(mcp_connector_rule_target(&req.target))
+        .bind(session_id).bind(now_ms()).fetch_optional(db).await?;
+    Ok(rule.map(|(id, decision)| (id, Decision::parse(&decision))))
 }
 
 pub fn can_remember(approval: &Approval) -> bool {
@@ -331,7 +350,18 @@ pub async fn decide(
         .await?;
         return Ok(Some(false));
     }
-    let (mut decision, rule) = resolve(db, req).await?;
+    let (mut decision, mut rule) = resolve(db, req).await?;
+    if let Some((id, connector)) = connector_decision(db, req, session_id).await? {
+        if (connector == Decision::Ask && decision != Decision::Deny)
+            || (connector == Decision::Allow && decision == Decision::Deny)
+        {
+            return Ok(None);
+        }
+        if connector != Decision::Ask {
+            decision = connector;
+            rule = Some(id);
+        }
+    }
     let mut mode = None;
     if decision == Decision::Ask {
         let chat_mode = match relay {
@@ -442,17 +472,19 @@ pub async fn check(
     if let Some(allow) = decide(db, req, session_id).await? {
         return Ok(if allow { Verdict::Allow } else { Verdict::Deny });
     }
-    ask(db, hub, req, session_id, false).await
+    let conflict = req.client == "mcp" && resolve(db, req).await?.0 == Decision::Deny;
+    ask(db, hub, req, session_id, conflict, conflict).await
 }
 
 async fn ask(
-    db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str, force: bool,
+    db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str, force: bool, requires_per_action: bool,
 ) -> Result<Verdict, ApprovalError> {
     let detail = json!({ "scope": req.scope, "target": req.target, "resource": truncate_chars(&req.resource, 500), "risk": req.risk, "rule": null });
     let command = json!({
         "scope": req.scope, "target": req.target, "resource": req.resource,
         "client": req.client, "chat_id": req.chat_id, "risk": req.risk,
         "rememberable": !force,
+        "requires_per_action": requires_per_action,
     });
     let new = NewApproval {
         user_id: req.user_id,
@@ -532,18 +564,33 @@ pub async fn check_and_wait(
 pub async fn confirm_and_wait(
     db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str,
 ) -> Result<bool, ApprovalError> {
-    if resolve(db, req).await?.0 == Decision::Deny { return Ok(false); }
+    confirm(db, hub, req, session_id, false).await
+}
+
+pub(crate) async fn confirm_protected_action(
+    db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str,
+) -> Result<bool, ApprovalError> {
+    confirm(db, hub, req, session_id, true).await
+}
+
+async fn confirm(
+    db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str, requires_per_action: bool,
+) -> Result<bool, ApprovalError> {
+    let shared = resolve(db, req).await?.0;
+    let connector = connector_decision(db, req, session_id).await?;
+    if connector.as_ref().is_some_and(|(_, decision)| *decision == Decision::Deny) {
+        return Ok(false);
+    }
+    if shared == Decision::Deny {
+        if connector.as_ref().is_some_and(|(_, decision)| *decision == Decision::Allow) {
+            return wait(db, ask(db, hub, req, session_id, true, true).await?).await;
+        }
+        return Ok(false);
+    }
     if req.scope == "pi" && req.client == "mcp" && MCP_PI_CONFIRM_TOOLS.contains(&req.target.as_str()) {
         // Only an explicit rule for this credential can answer this prompt.
         // Global Allow and the ordinary risk defaults do not opt a client in.
-        let rule: Option<(String, String)> = sqlx::query_as(
-            "SELECT id, decision FROM permissions WHERE user_id = ? AND scope = 'mcp'
-             AND target = ? AND resource = ? AND client = 'mcp' AND risk = ''
-             AND chat_id IS NULL AND (expires_at IS NULL OR expires_at > ?)"
-        ).bind(req.user_id).bind(format!("{MCP_PI_RULE_PREFIX}{}", req.target))
-            .bind(session_id).bind(now_ms()).fetch_optional(db).await?;
-        if let Some((id, decision)) = rule {
-            let decision = Decision::parse(&decision);
+        if let Some((id, decision)) = connector {
             if decision != Decision::Ask {
                 audit::record(db, req.user_id, Some(session_id),
                     &format!("permission.{}", decision.as_str()), &req.client,
@@ -552,7 +599,7 @@ pub async fn confirm_and_wait(
             }
         }
     }
-    wait(db, ask(db, hub, req, session_id, true).await?).await
+    wait(db, ask(db, hub, req, session_id, true, requires_per_action).await?).await
 }
 
 async fn wait(db: &SqlitePool, verdict: Verdict) -> Result<bool, ApprovalError> {

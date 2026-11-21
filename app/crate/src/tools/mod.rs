@@ -163,6 +163,15 @@ pub(crate) fn aurora_tools() -> impl Iterator<Item = &'static Tool> {
     CATALOG.iter().filter(|tool| tool.name.starts_with("aurora.") || tool.name == "ui_studio")
 }
 
+pub(crate) fn confirmation_mode(name: &str) -> Option<&'static str> {
+    match name {
+        "aurora.browser.click_confirm" | "aurora.browser.click_xy_confirm" => Some("protected_click"),
+        "aurora.browser.key_confirm" | "aurora.bg_bash" | "aurora.forms.fill" | "aurora.price.scan" => Some("always"),
+        "ui_studio" | "aurora.clipboard.save" | "aurora.cdp.call" | "aurora.cdp.batch" => Some("high"),
+        _ => None,
+    }
+}
+
 /// The name Pi knows a tool by (`web.fetch` → `vesper_web_fetch`).
 pub fn pi_name(name: &str) -> String {
     format!("vesper_{}", name.replace('.', "_"))
@@ -251,10 +260,8 @@ async fn call_tool(
         scope: "tool",
         risk,
         resource,
-        confirm: confirm || matches!(name, "aurora.browser.click_confirm" | "aurora.browser.click_xy_confirm" |
-            "aurora.browser.key_confirm" | "aurora.bg_bash" | "aurora.forms.fill" | "aurora.price.scan")
-            || name == "ui_studio" && risk == "high"
-            || matches!(name, "aurora.clipboard.save" | "aurora.cdp.call" | "aurora.cdp.batch") && risk == "high",
+        confirm: confirm || matches!(confirmation_mode(name), Some("always" | "protected_click"))
+            || risk == "high" && matches!(confirmation_mode(name), Some("high")),
         persist_result: true,
         // Codex image generation is a long-running, quota-consuming task.
         timeout: if name == "codex.image_generate" { Duration::from_secs(420) } else { RUN_TIMEOUT },
@@ -316,7 +323,12 @@ where
         chat_id: caller.chat_id.clone(),
         risk: gate.risk.into(),
     };
-    let allowed = if gate.confirm {
+    let routine_click = gate.confirm && caller.client == "mcp"
+        && matches!(confirmation_mode(name), Some("protected_click"))
+        && permissions::decide(db, &req, caller.session_id).await? == Some(true);
+    let allowed = if routine_click {
+        true
+    } else if gate.confirm {
         permissions::confirm_and_wait(db, hub, &req, caller.session_id).await?
     } else {
         permissions::check_and_wait(db, hub, &req, caller.session_id).await?
@@ -344,14 +356,38 @@ where
     }
 
     let started = Instant::now();
-    let outcome = match tokio::time::timeout(gate.timeout, run(args)).await {
-        Ok(outcome) => outcome,
-        Err(_) => Err("tool.timeout".into()),
+    // Only a structured refusal from the browser allows a confirmed retry.
+    // Timeouts and other failures can have uncertain side effects.
+    let guarded = if routine_click {
+        browser::try_routine_click(caller.user_id, caller.session_id, name, args.clone()).await
+    } else {
+        Ok(None)
+    };
+    let outcome = match guarded {
+        Ok(Some(result)) => Ok(result),
+        Err(error) => Err(ToolError::Failed(error)),
+        Ok(None) => {
+            let approval = if routine_click {
+                permissions::confirm_protected_action(db, hub, &req, caller.session_id).await
+            } else {
+                Ok(true)
+            };
+            match approval {
+                Ok(true) => match tokio::time::timeout(gate.timeout, run(args)).await {
+                    Ok(outcome) => outcome.map_err(ToolError::Failed),
+                    Err(_) => Err(ToolError::Failed("tool.timeout".into())),
+                },
+                Ok(false) => Err(ToolError::Denied),
+                Err(error) => Err(ToolError::Approval(error)),
+            }
+        }
     };
     let duration = started.elapsed().as_millis() as i64;
     let (status, full, error) = match &outcome {
         Ok(data) => ("done", gate.persist_result.then(|| data.to_string()), None),
-        Err(err) => ("failed", None, Some(err.clone())),
+        Err(ToolError::Denied) => ("denied", None, Some("permission.denied".into())),
+        Err(ToolError::Failed(err)) => ("failed", None, Some(err.clone())),
+        Err(err) => ("failed", None, Some(err.to_string())),
     };
     sqlx::query(
         "UPDATE tool_runs SET status = ?, result_preview = ?, result_bytes = ?, pending_result = ?, error = ?, duration_ms = ?, finished_at = ? WHERE id = ?",
@@ -368,7 +404,7 @@ where
     .bind(&id)
     .execute(db)
     .await?;
-    outcome.map_err(ToolError::Failed)
+    outcome
 }
 
 /// The first answer to this request id, if it was already asked.
@@ -404,6 +440,71 @@ async fn replay(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn saved_browser_click_rule_uses_the_guard_before_asking() {
+        use crate::core::{approvals, sessions};
+        use crate::db::testing::TestDb;
+        use crate::extension;
+
+        let db = TestDb::new().await;
+        let user = 400_713;
+        db.ok("INSERT INTO users (id,name,created_at) VALUES (400713,'browser-test',0)").await;
+        let session = sessions::create(&db.pool, user, "mcp", None, None).await.unwrap();
+        let name = browser::CLICK_CONFIRM.name;
+        permissions::set_mcp_pi_permission(&db.pool, user, &session.id, name, permissions::Decision::Allow)
+            .await.unwrap().unwrap();
+        let hub = Arc::new(Hub::default());
+        let mut events = hub.subscribe(user);
+        let (connection, mut commands) = extension::connect(user);
+        extension::identify_aurora_hub(user, connection);
+        let start = || {
+            let pool = db.pool.clone();
+            let hub = hub.clone();
+            let session = session.id.clone();
+            tokio::spawn(async move {
+                let caller = Caller { user_id: user, session_id: &session, client: "mcp", chat_id: None };
+                run(&pool, &hub, &caller, name, json!({"tab_id":1,"snapshot":"test","idx":0}), None).await
+            })
+        };
+        async fn next_command(commands: &mut tokio::sync::mpsc::UnboundedReceiver<String>) -> Value {
+            let message = tokio::time::timeout(Duration::from_secs(3), commands.recv()).await.unwrap().unwrap();
+            serde_json::from_str(&message).unwrap()
+        }
+        let routine = start();
+        let first = next_command(&mut commands).await;
+        assert_eq!(first["cmd"], "page_act");
+        assert_eq!(first["params"]["aprobado"], false);
+        extension::answer(user, connection, first["id"].as_str().unwrap(), true, json!({"ok":true}), None);
+        assert!(routine.await.unwrap().is_ok());
+        assert!(approvals::list_pending(&db.pool, user).await.unwrap().is_empty());
+
+        let protected = start();
+        let first = next_command(&mut commands).await;
+        assert_eq!(first["params"]["aprobado"], false);
+        extension::answer(user, connection, first["id"].as_str().unwrap(), false,
+            json!({"riesgoso":true}), Some("protected click".into()));
+        let event = tokio::time::timeout(Duration::from_secs(3), events.recv()).await.unwrap().unwrap();
+        assert_eq!(event["type"], "approval_requested");
+        let approval = &event["approval"];
+        assert_eq!(approval["command"]["requires_per_action"], true);
+        assert!(commands.try_recv().is_err());
+        approvals::resolve(&db.pool, approval["id"].as_str().unwrap(), user, true).await.unwrap();
+        let confirmed = next_command(&mut commands).await;
+        assert_eq!(confirmed["params"]["aprobado"], true);
+        extension::answer(user, connection, confirmed["id"].as_str().unwrap(), true, json!({"ok":true}), None);
+        assert!(protected.await.unwrap().is_ok());
+
+        let failed = start();
+        let first = next_command(&mut commands).await;
+        extension::answer(user, connection, first["id"].as_str().unwrap(), false,
+            Value::Null, Some("stale snapshot".into()));
+        assert!(matches!(failed.await.unwrap(), Err(ToolError::Failed(reason)) if reason == "stale snapshot"));
+        assert!(approvals::list_pending(&db.pool, user).await.unwrap().is_empty());
+        assert!(commands.try_recv().is_err());
+        extension::disconnect(user, connection);
+        db.close().await;
+    }
     use crate::db::testing::TestDb;
 
     #[tokio::test]

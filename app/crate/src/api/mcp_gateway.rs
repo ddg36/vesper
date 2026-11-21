@@ -19,6 +19,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/mcp/gateway/access", get(access_status).patch(update_access))
         .route("/mcp/gateway/pi-permissions", get(pi_permissions).patch(update_pi_permission))
+        .route("/mcp/gateway/connector-tools", get(connector_tools).patch(update_connector_tools))
 }
 
 /// The MCP listener has no application UI, login, or extension WebSocket router.
@@ -251,6 +252,106 @@ async fn pi_permissions(
     Ok(Json(json!({"clients":clients, "tools":permissions::MCP_PI_CONFIRM_TOOLS})))
 }
 
+pub(super) fn connector_catalog() -> Vec<String> {
+    super::mcp::catalog().into_iter().filter_map(|tool| {
+        let name = tool["name"].as_str()?;
+        // These entries delegate to a gated tool or only describe the catalog.
+        (!matches!(name, "aurora_vesper_status" | "aurora_vesper_call") && !name.starts_with("vesper_scratchpad_"))
+            .then(|| name.to_owned())
+    }).collect()
+}
+
+async fn connector_tools(
+    State(state): State<AppState>, caller: Caller,
+) -> Result<Json<Value>, ApiError> {
+    super::auth::person(&caller)?;
+    let clients: Vec<(String, Option<String>, i64)> = sqlx::query_as(&format!(
+        "SELECT s.id, s.label, s.created_at FROM sessions s WHERE {}
+         ORDER BY s.last_used_at DESC, s.id", permissions::ACTIVE_MCP_CLIENT
+    )).bind(now_ms()).bind(caller.user_id).fetch_all(&state.db).await?;
+    let rules: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT resource, target, decision FROM permissions WHERE user_id = ? AND scope = 'mcp'
+         AND client = 'mcp' AND risk = '' AND chat_id IS NULL
+         AND (target LIKE 'mcp.connector.%' OR target LIKE 'mcp.pi.%')
+         AND (expires_at IS NULL OR expires_at > ?)"
+    ).bind(caller.user_id).bind(now_ms()).fetch_all(&state.db).await?;
+    let clients = clients.into_iter().map(|(id, label, created_at)| {
+        let decisions: HashMap<_, _> = rules.iter().filter(|(client, _, _)| client == &id)
+            .filter_map(|(_, target, decision)| target.strip_prefix(permissions::MCP_CONNECTOR_RULE_PREFIX)
+                .or_else(|| target.strip_prefix(permissions::MCP_PI_RULE_PREFIX)).map(|tool| (tool, decision)))
+            .collect();
+        json!({"id":id,"label":label,"created_at":created_at,"decisions":decisions})
+    }).collect::<Vec<_>>();
+    let tools = connector_catalog().into_iter().map(|name| {
+        let confirmation = match name.as_str() {
+            "aurora.agent.spawn" | "subagent.spawn" => Some("conditional"),
+            _ => crate::tools::confirmation_mode(&name),
+        };
+        let inherited_ask = permissions::MCP_PI_CONFIRM_TOOLS.contains(&name.as_str());
+        json!({"name":name,"confirmation":confirmation,"inherited_ask":inherited_ask})
+    }).collect::<Vec<_>>();
+    Ok(Json(json!({"clients":clients,"tools":tools})))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConnectorToolUpdate {
+    client_id: String,
+    tools: Vec<String>,
+    decision: String,
+}
+
+async fn save_connector_tools(
+    db: &sqlx::SqlitePool, user_id: i64, client_id: &str, tools: &[String],
+    decision: Option<permissions::Decision>,
+) -> Result<(), ApiError> {
+    let catalog = connector_catalog();
+    if tools.is_empty() || tools.len() > 512 || tools.iter().any(|tool| !catalog.contains(tool)) {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "permission.invalid_selection"));
+    }
+    let mut transaction = db.begin().await?;
+    if let Some(decision) = decision {
+        for tool in tools {
+            let saved = permissions::set_mcp_pi_permission(
+                &mut *transaction, user_id, client_id, tool, decision,
+            ).await?;
+            if saved.is_none() {
+                return Err(ApiError::new(StatusCode::NOT_FOUND, "mcp.pi_client_not_found"));
+            }
+        }
+    } else {
+        for tool in tools {
+            sqlx::query("DELETE FROM permissions WHERE user_id = ? AND scope = 'mcp'
+                AND target = ? AND resource = ? AND client = 'mcp' AND risk = '' AND chat_id IS NULL")
+                .bind(user_id).bind(permissions::mcp_connector_rule_target(tool)).bind(client_id)
+                .execute(&mut *transaction).await?;
+        }
+    }
+    transaction.commit().await?;
+    Ok(())
+}
+
+async fn update_connector_tools(
+    State(state): State<AppState>, caller: Caller, Json(body): Json<ConnectorToolUpdate>,
+) -> Result<Json<Value>, ApiError> {
+    super::auth::person(&caller)?;
+    let decision = match body.decision.as_str() {
+        "allow" => Some(permissions::Decision::Allow),
+        "ask" => Some(permissions::Decision::Ask),
+        "deny" => Some(permissions::Decision::Deny),
+        "inherit" => None,
+        _ => return Err(ApiError::new(StatusCode::BAD_REQUEST, "mcp.invalid_decision")),
+    };
+    let mut tools = body.tools;
+    tools.sort_unstable();
+    tools.dedup();
+    save_connector_tools(&state.db, caller.user_id, &body.client_id, &tools, decision).await?;
+    audit::record(&state.db, caller.user_id, Some(&caller.session_id), "mcp.connector_permissions.changed",
+        &caller.client, &json!({"client_id":body.client_id,"tools":tools,"decision":body.decision})).await?;
+    state.hub.publish(caller.user_id, json!({"type":"permissions_changed"}));
+    Ok(Json(json!({"updated":tools.len()})))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PiPermissionUpdate { client_id: String, tool: String, decision: String }
@@ -333,6 +434,36 @@ async fn permitted_remote_tool(state: &AppState, caller: &Caller, name: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn connector_batch_is_scoped_to_the_selected_tools_and_client() {
+        let db = crate::db::testing::TestDb::new().await;
+        db.ok("INSERT INTO users (id,name,created_at) VALUES (1,'owner',0)").await;
+        db.ok("INSERT INTO permissions (id,user_id,scope,target,decision,origin,created_at)
+               VALUES ('shared-search',1,'mcp','mcp.aurora.aurora.web.search','ask','config',0)").await;
+        let client = crate::core::sessions::create(&db.pool, 1, "mcp", Some("browser"), None).await.unwrap();
+        let other = crate::core::sessions::create(&db.pool, 1, "mcp", Some("other"), None).await.unwrap();
+        let selected = ["aurora.web.search".into(), "aurora.browser.click".into(), "bash".into()];
+        save_connector_tools(&db.pool, 1, &client.id, &selected, Some(permissions::Decision::Allow)).await.unwrap();
+        let req = permissions::Request { user_id: 1, scope: "tool".into(),
+            client: "mcp".into(), target: "aurora.web.search".into(), risk: "low".into(), ..Default::default() };
+        assert_eq!(permissions::decide(&db.pool, &req, &client.id).await.unwrap(), Some(true));
+        assert_eq!(permissions::decide(&db.pool, &req, &other.id).await.unwrap(), None);
+        assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.connector.aurora.web.fetch'").await, 0);
+        assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.pi.bash'").await, 1);
+
+        let invalid = ["aurora.web.search".into(), "missing".into()];
+        assert!(save_connector_tools(&db.pool, 1, &client.id, &invalid, Some(permissions::Decision::Deny)).await.is_err());
+        assert_eq!(permissions::decide(&db.pool, &req, &client.id).await.unwrap(), Some(true));
+        db.ok("UPDATE permissions SET decision = 'deny' WHERE id = 'shared-search'").await;
+        assert_eq!(permissions::decide(&db.pool, &req, &client.id).await.unwrap(), None);
+        assert_eq!(permissions::decide(&db.pool, &req, &other.id).await.unwrap(), Some(false));
+
+        save_connector_tools(&db.pool, 1, &client.id, &["aurora.web.search".into()], None).await.unwrap();
+        assert_eq!(permissions::decide(&db.pool, &req, &client.id).await.unwrap(), Some(false));
+        assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.connector.aurora.browser.click'").await, 1);
+        db.close().await;
+    }
     use axum::{body::{to_bytes, Body}, http::Request};
     use crate::core::sessions;
     use crate::db::testing::TestDb;

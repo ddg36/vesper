@@ -44,9 +44,14 @@ async fn approve_for_mcp_client(db: &SqlitePool, id: &str, user_id: i64) -> Resu
     let mut approval = approvals::resolve_on(&mut transaction, id, user_id, true).await?;
     let command = &approval.command.0;
     let target = command["target"].as_str().unwrap_or_default();
+    let scope = command["scope"].as_str().unwrap_or_default();
+    let pi = scope == "pi" && permissions::MCP_PI_CONFIRM_TOOLS.contains(&target);
+    let routine_click = scope == "tool" && crate::tools::confirmation_mode(target) == Some("protected_click");
+    let ordinary = command["rememberable"] == true && matches!(scope, "tool" | "pi" | "mcp")
+        && super::mcp_gateway::connector_catalog().iter().any(|name| name == target);
     let session = approval.session_id.as_deref().filter(|_| {
         approval.action == permissions::PERMISSION_ACTION && command["client"] == "mcp"
-            && command["scope"] == "pi" && permissions::MCP_PI_CONFIRM_TOOLS.contains(&target)
+            && command["requires_per_action"] != true && (pi || routine_click || ordinary)
     }).ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "approval.mcp_rule_unavailable"))?;
     let rule = permissions::set_mcp_pi_permission(
         &mut *transaction, user_id, session, target, permissions::Decision::Allow,
@@ -173,6 +178,29 @@ mod tests {
         assert!(approve_for_mcp_client(&db.pool, &request.id, 1).await.is_err());
         assert_eq!(approvals::list_pending(&db.pool, 1).await.unwrap()[0].id, request.id);
         assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.pi.bash'").await, 0);
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn always_allow_saves_ordinary_mcp_tools_and_preserves_action_confirmation() {
+        let db = TestDb::new().await;
+        db.ok("INSERT INTO users (id,name,created_at) VALUES (1,'owner',0)").await;
+        let client = sessions::create(&db.pool, 1, "mcp", None, None).await.unwrap();
+        let pending = |target: &str, per_action: bool| approvals::create_pending(&db.pool, approvals::NewApproval {
+            user_id: 1, chat_id: None, session_id: Some(&client.id),
+            action: permissions::PERMISSION_ACTION,
+            command: json!({"client":"mcp","scope":"tool","target":target,
+                "rememberable":!per_action,"requires_per_action":per_action}),
+            reason: None,
+        });
+        let ordinary = pending("aurora.web.search", false).await.unwrap();
+        let approved = approve_for_mcp_client(&db.pool, &ordinary.id, 1).await.unwrap();
+        assert!(approved.permission_id.is_some());
+        let protected = pending("aurora.browser.click_confirm", true).await.unwrap();
+        assert!(approve_for_mcp_client(&db.pool, &protected.id, 1).await.is_err());
+        assert_eq!(approvals::list_pending(&db.pool, 1).await.unwrap()[0].id, protected.id);
+        assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.connector.aurora.web.search'").await, 1);
+        assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.connector.aurora.browser.click_confirm'").await, 0);
         db.close().await;
     }
 }

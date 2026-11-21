@@ -11,7 +11,7 @@ import { TypographyInlineCode, TypographyMuted } from '/ui/components/basics/typ
 import { api } from '../../../api';
 import { onEvent } from '../../../events';
 import { errorText, t } from '../../../i18n';
-import { canAlwaysAllowMcpApproval, useApprovals } from '../../navbar/scripts/approvals';
+import { mcpAlwaysAllowLabel, useApprovals } from '../../navbar/scripts/approvals';
 
 type Mode = 'allow' | 'ask' | 'deny';
 interface AccessStatus {
@@ -80,9 +80,9 @@ export function McpPendingRequests({ clients }: { clients: Record<string, string
           {request.command.resource && <TypographyMuted>{request.command.resource}</TypographyMuted>}
         </Stack>
         <Button size="sm" disabled={busy} onClick={() => respond(request.id, true)}>{t('mcp.allow_once')}</Button>
-        {canAlwaysAllowMcpApproval(request) &&
+        {mcpAlwaysAllowLabel(request) &&
           <Button size="sm" variant="outline" disabled={busy}
-            onClick={() => respond(request.id, true, true)}>{t('mcp.allow_always_for_client')}</Button>}
+            onClick={() => respond(request.id, true, true)}>{t(mcpAlwaysAllowLabel(request)!)}</Button>}
         <Button size="sm" variant="outline" disabled={busy} onClick={() => respond(request.id, false)}>{t('rules.decision_deny')}</Button>
       </Row>)}
     </Stack></CardContent>

@@ -5,7 +5,6 @@ import { Badge } from '/ui/components/basics/badge/Badge.tsx';
 import { Button } from '/ui/components/basics/button/Button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/card/Card.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '/ui/components/basics/collapsible/Collapsible.tsx';
-import { Input } from '/ui/components/basics/input/Input.tsx';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
 import { TypographyInlineCode, TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
 import { api } from '../../../api';
@@ -14,6 +13,7 @@ import { errorText, t } from '../../../i18n';
 import { useApprovals } from '../../navbar/scripts/approvals';
 import { isAuroraNativeRule, isDefault, type Rule, useRules } from '../scripts/rules';
 import { RuleTable, ruleWhere, type RuleChoice, type RuleRow } from './Rules';
+import { ToolPermissionsTable, type ToolPermission } from './ToolPermissionsTable';
 
 type Audit = { action: string; tool: string | null; risk?: string | null; decision: string | null; created_at: number };
 type History = { id: string; tool: string | null; status: string; created_at: number };
@@ -38,16 +38,15 @@ function errorOf(value: any) {
 export function AuroraToolPermissions() {
   const { rules, error: rulesError, reload: reloadRules } = useRules();
   const { pending, answer } = useApprovals();
-  const [tools, setTools] = useState<string[]>([]);
+  const [tools, setTools] = useState<Pick<ToolPermission, 'name' | 'confirmation'>[]>([]);
   const [events, setEvents] = useState<Audit[]>([]);
   const [history, setHistory] = useState<History[]>([]);
-  const [search, setSearch] = useState('');
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [supported, setSupported] = useState(false);
   const reload = () => Promise.all([
-      api<string[]>('/permissions/aurora-tools'),
+      api<Pick<ToolPermission, 'name' | 'confirmation'>[]>('/permissions/aurora-tool-policy'),
       api<Audit[]>('/permissions/aurora-events'),
       api<History[]>('/permissions/history'),
     ]).then(([all, records, requests]) => {
@@ -57,7 +56,7 @@ export function AuroraToolPermissions() {
       setSupported(true);
       setTools(all);
       setEvents(records);
-      setHistory(requests.filter(e => e.tool && (e.tool.startsWith(PREFIX) || all.includes(e.tool))).slice(0, 20));
+      setHistory(requests.filter(e => e.tool && (e.tool.startsWith(PREFIX) || all.some(tool => tool.name === e.tool))).slice(0, 20));
       setLoaded(true);
       setProblem('');
     }).catch(e => {
@@ -73,10 +72,9 @@ export function AuroraToolPermissions() {
   }, []);
 
   const matching = (rules ?? []).filter(rule => isAuroraRule(rule) || isAuroraNativeRule(rule));
-  const applicable = (label: string) => label.toLowerCase().includes(search.trim().toLowerCase());
   const auroraPending = pending.filter(({ action, command }) => action === 'permission' && command.client !== 'mcp' && command.target && (
     (command.scope === 'mcp' && command.target.startsWith(PREFIX)) ||
-    (command.scope === 'tool' && tools.includes(command.target))
+    (command.scope === 'tool' && tools.some(tool => tool.name === command.target))
   ));
   const apply = (key: string, request: Promise<unknown>) => {
     setBusy(key);
@@ -109,7 +107,10 @@ export function AuroraToolPermissions() {
     };
   };
   const defaults = RISKS.map(risk => globalRow('*', risk, riskLabel(risk)));
-  const known = tools.map(tool => globalRow(tool, '', tool));
+  const known: ToolPermission[] = tools.map(tool => {
+    const row = globalRow(tool.name, '', tool.name);
+    return { ...tool, decision: row.decision, inheritLabel: row.inheritLabel ?? t('settings.aurora_rules.inherit') };
+  });
   const saved: RuleRow[] = matching.filter(rule => !assigned.has(rule.id)).map(rule => ({
     id: rule.id, label: nameOf(rule.target), risk: rule.risk, where: ruleWhere(rule),
     what: <Stack gap={1}>{nameOf(rule.target)}{rule.resource && <TypographyInlineCode>{rule.resource}</TypographyInlineCode>}</Stack>,
@@ -119,30 +120,39 @@ export function AuroraToolPermissions() {
     },
     remove: () => { void remove(rule); },
   }));
-  const visibleTools = [...known, ...saved].filter(row => applicable(row.label));
   const disabled = !!busy || !rules || !supported;
+  const saveTools = async (names: string[], decision: RuleChoice) => {
+    if (decision === 'inherit') {
+      const rule = matching.find(value => globalRule(value, names[0], ''));
+      if (rule) await api(ruleEndpoint(rule), undefined, 'DELETE');
+    } else {
+      await api('/permissions/aurora-rules/bulk', { tools: names, decision });
+    }
+    await reloadRules();
+  };
 
   return <Stack as="section" gap={3}>
     <Card size="sm">
-      <CardHeader><CardTitle>{t('settings.aurora_rules.title')}</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t('settings.aurora_rules.by_tool')}</CardTitle></CardHeader>
       <CardContent><Stack gap={3}>
-        <TypographyMuted>{t('settings.aurora_rules.intro')}</TypographyMuted>
+        <TypographyMuted>{t('rules.shared_tool_policy')}</TypographyMuted>
         {problem && <Alert tone="err" icon="warning" onDismiss={() => setProblem('')}>{problem}</Alert>}
         {rulesError && <Alert tone="err" icon="warning">{errorText(rulesError)}</Alert>}
         {!loaded && <TypographyMuted>{t('common.loading')}</TypographyMuted>}
-        {supported && <RuleTable rows={defaults} disabled={disabled} />}
+        {supported && <ToolPermissionsTable tools={known} disabled={disabled} save={saveTools} />}
         {!supported && loaded && <Button size="sm" variant="outline" icon="refresh" onClick={reload}>{t('settings.audit_refresh')}</Button>}
       </Stack></CardContent>
     </Card>
     {supported && <Collapsible>
-      <CollapsibleTrigger>{t('settings.aurora_rules.by_tool')}</CollapsibleTrigger>
+      <CollapsibleTrigger>{t('settings.aurora_rules.title')}</CollapsibleTrigger>
       <CollapsibleContent><Stack gap={2}>
-        <TypographyMuted>{t('settings.aurora_rules.rule_note')}</TypographyMuted>
-        <Input value={search} onInput={(e: any) => setSearch(e.currentTarget.value)}
-          placeholder={t('settings.aurora_rules.search')} aria-label={t('settings.aurora_rules.search')} />
-        {visibleTools.length ? <RuleTable rows={visibleTools} disabled={disabled} /> :
-          <TypographyMuted>{t('settings.aurora_rules.no_matches')}</TypographyMuted>}
+        <TypographyMuted>{t('settings.aurora_rules.intro')}</TypographyMuted>
+        <RuleTable rows={defaults} disabled={disabled} />
       </Stack></CollapsibleContent>
+    </Collapsible>}
+    {saved.length > 0 && <Collapsible>
+      <CollapsibleTrigger>{t('settings.aurora_rules.saved', { count: saved.length })}</CollapsibleTrigger>
+      <CollapsibleContent><RuleTable rows={saved} disabled={disabled} /></CollapsibleContent>
     </Collapsible>}
     {auroraPending.length > 0 && <Card size="sm">
       <CardHeader><CardTitle>{t('settings.aurora_rules.pending', { count: auroraPending.length })}</CardTitle></CardHeader>
@@ -163,7 +173,7 @@ export function AuroraToolPermissions() {
         {events.length === 0 && history.length === 0 && <TypographyMuted>{t('settings.audit_empty')}</TypographyMuted>}
         {events.slice(0, 15).map((event, index) => <Row key={event.created_at + ':' + index} gap={2} align="center" wrap>
           <TypographyMuted>{new Date(event.created_at).toLocaleString()}</TypographyMuted>
-          <TypographyInlineCode>{event.tool === PREFIX + '*' && event.risk ? riskLabel(event.risk) : nameOf(event.tool ?? '')}</TypographyInlineCode>
+          {event.tool && <TypographyInlineCode>{event.tool === PREFIX + '*' && event.risk ? riskLabel(event.risk) : nameOf(event.tool)}</TypographyInlineCode>}
           <Badge variant="outline">{actionText(event.action)}{event.decision ? ': ' + t('rules.decision_' + event.decision) : ''}</Badge>
         </Row>)}
         {history.slice(0, 15).map(entry => <Row key={entry.id} gap={2} align="center" wrap>

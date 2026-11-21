@@ -564,7 +564,7 @@ fn pi_tool_name(name: &str) -> Option<&str> {
     super::tools::PI_TOOLS.contains(&name).then_some(name)
 }
 
-fn catalog() -> Vec<Value> {
+pub(super) fn catalog() -> Vec<Value> {
     let mut native: Vec<Value> = tools::catalog().into_iter().filter(|t| t["name"] != "codex.image_generate")
         .map(|tool| {
             let mut descriptor = json!({"name":tool["name"],"description":tool["description"],"inputSchema":tool["input_schema"]});
