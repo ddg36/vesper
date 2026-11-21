@@ -85,6 +85,16 @@ var
   CleanupFailed: Boolean;
   UninstallRegistrationFailed: Boolean;
   RemoveVesperData: Boolean;
+  RequirementsPage: TWizardPage;
+  PiRequirementStatus: TNewStaticText;
+  NodeRequirementStatus: TNewStaticText;
+  RequirementsHint: TNewStaticText;
+  RequirementsCheckButton: TNewButton;
+  PiReady: Boolean;
+  NodeReady: Boolean;
+  PiFoundPath: String;
+  NodeFoundPath: String;
+  NodeFoundVersion: String;
 
 function GetFileAttributesW(Name: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
@@ -285,12 +295,12 @@ begin
   Log('Vesper maintenance ' + Action + ': exit=' + IntToStr(ExitCode));
 end;
 
-function PathHasFile(FileName: String): Boolean;
+function FindOnPath(FileName: String): String;
 var
   Folders, Folder: String;
   Divider: Integer;
 begin
-  Result := False;
+  Result := '';
   Folders := GetEnv('PATH') + ';';
   while Folders <> '' do begin
     Divider := Pos(';', Folders);
@@ -301,40 +311,201 @@ begin
     if (Folder[1] = '"') and (Folder[Length(Folder)] = '"') then
       Folder := Copy(Folder, 2, Length(Folder) - 2);
     if FileExists(AddBackslash(Folder) + FileName) then begin
-      Result := True;
+      Result := AddBackslash(Folder) + FileName;
       exit;
     end;
   end;
 end;
 
-function ExternalPiPresent(): Boolean;
+function IsPrivatePiRuntime(Path: String): Boolean;
 begin
-  Result := (GetEnv('VESPER_PI_BIN') <> '') and FileExists(GetEnv('VESPER_PI_BIN'));
-  if Result then exit;
-  Result := PathHasFile('pi.cmd') or PathHasFile('pi.exe') or
-    FileExists(ExpandConstant('{userappdata}\npm\pi.cmd')) or
-    FileExists(ExpandConstant('{localappdata}\pi-node\current\pi.cmd')) or
-    FileExists(ExpandConstant('{userprofile}\.pi\agent\bin\pi.cmd'));
+  // Old Vesper releases embedded Node and Pi under runtime\pi.
+  // Those files will disappear on upgrade, so never count them as prerequisites.
+  Result := Pos('\runtime\pi\', Lowercase(Path)) > 0;
 end;
 
-function ExternalNodePresent(): Boolean;
+function TestNodeCandidate(Path: String): Boolean;
+var
+  VersionMS, VersionLS: Cardinal;
+  Major, Minor, Patch, ExitCode: Integer;
 begin
-  Result := (GetEnv('VESPER_NODE_BIN') <> '') and FileExists(GetEnv('VESPER_NODE_BIN'));
-  if Result then exit;
-  Result := PathHasFile('node.exe') or
-    FileExists(ExpandConstant('{autopf}\nodejs\node.exe')) or
-    FileExists(ExpandConstant('{localappdata}\pi-node\current\node.exe'));
+  Result := False;
+  if not FileExists(Path) or IsPrivatePiRuntime(Path) then exit;
+  if CompareText(ExtractFileExt(Path), '.exe') <> 0 then exit;
+  if not GetVersionNumbers(Path, VersionMS, VersionLS) then exit;
+  Major := VersionMS shr 16;
+  Minor := VersionMS and $FFFF;
+  Patch := VersionLS shr 16;
+  if NodeFoundPath = '' then begin
+    NodeFoundPath := Path;
+    NodeFoundVersion := IntToStr(Major) + '.' + IntToStr(Minor) + '.' + IntToStr(Patch);
+  end;
+  if (Major < 20) or ((Major = 20) and (Minor < 10)) then exit;
+  if not Exec(Path, '--version', '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then exit;
+  if ExitCode <> 0 then exit;
+  NodeFoundPath := Path;
+  NodeFoundVersion := IntToStr(Major) + '.' + IntToStr(Minor) + '.' + IntToStr(Patch);
+  Result := True;
+end;
+
+function FindExternalNode(): Boolean;
+var
+  Candidate: String;
+begin
+  NodeFoundPath := '';
+  NodeFoundVersion := '';
+  Result := False;
+  Candidate := GetEnv('VESPER_NODE_BIN');
+  if (Candidate <> '') and TestNodeCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := FindOnPath('node.exe');
+  if (Candidate <> '') and TestNodeCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := ExpandConstant('{autopf}\nodejs\node.exe');
+  if TestNodeCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := ExpandConstant('{localappdata}\pi-node\current\node.exe');
+  if TestNodeCandidate(Candidate) then begin Result := True; exit; end;
+end;
+
+function TestPiCandidate(Path: String): Boolean;
+var
+  Extension, Executable, Arguments: String;
+  ExitCode: Integer;
+begin
+  Result := False;
+  if not FileExists(Path) or IsPrivatePiRuntime(Path) or not NodeReady then exit;
+  Extension := Lowercase(ExtractFileExt(Path));
+  if (Extension = '.cmd') or (Extension = '.bat') then begin
+    Executable := ExpandConstant('{cmd}');
+    Arguments := '/D /S /C ""' + Path + '" --version"';
+  end else if Extension = '.js' then begin
+    Executable := NodeFoundPath;
+    Arguments := '"' + Path + '" --version';
+  end else if Extension = '.exe' then begin
+    Executable := Path;
+    Arguments := '--version';
+  end else exit;
+  if not Exec(Executable, Arguments, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) then exit;
+  Result := ExitCode = 0;
+  if Result then PiFoundPath := Path;
+end;
+
+function FindExternalPi(): Boolean;
+var
+  Candidate: String;
+begin
+  PiFoundPath := '';
+  Result := False;
+  Candidate := GetEnv('VESPER_PI_BIN');
+  if (Candidate <> '') and TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := FindOnPath('pi.cmd');
+  if (Candidate <> '') and TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := FindOnPath('pi.exe');
+  if (Candidate <> '') and TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := ExpandConstant('{userappdata}\npm\pi.cmd');
+  if TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  Candidate := ExpandConstant('{localappdata}\pi-node\current\pi.cmd');
+  if TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  if GetEnv('USERPROFILE') <> '' then begin
+    Candidate := AddBackslash(GetEnv('USERPROFILE')) + '.pi\agent\bin\pi.cmd';
+    if TestPiCandidate(Candidate) then begin Result := True; exit; end;
+  end;
+end;
+
+function CheckExternalRequirements(): Boolean;
+begin
+  // No installer files or maintenance operations are performed here.
+  NodeReady := FindExternalNode();
+  PiReady := FindExternalPi();
+  Result := NodeReady and PiReady;
+  Log('External prerequisites: node=' + IntToStr(Ord(NodeReady)) +
+      ', pi=' + IntToStr(Ord(PiReady)));
+end;
+
+procedure RefreshRequirements();
+var
+  Ready: Boolean;
+begin
+  Ready := CheckExternalRequirements();
+  if NodeReady then
+    NodeRequirementStatus.Caption := CustomMessage('NodeCheckOK') + ' ' +
+      NodeFoundVersion + #13#10 + NodeFoundPath
+  else if NodeFoundVersion <> '' then
+    NodeRequirementStatus.Caption := CustomMessage('NodeCheckOld') + ' ' +
+      NodeFoundVersion + ' (' + NodeFoundPath + ')'
+  else NodeRequirementStatus.Caption := CustomMessage('NodeCheckMissing');
+  if PiReady then
+    PiRequirementStatus.Caption := CustomMessage('PiCheckOK') + #13#10 + PiFoundPath
+  else PiRequirementStatus.Caption := CustomMessage('PiCheckMissing');
+  if Ready then
+    RequirementsHint.Caption := CustomMessage('RequirementsReady')
+  else RequirementsHint.Caption := CustomMessage('RequirementsBlocked');
+  WizardForm.NextButton.Enabled := Ready;
+end;
+
+procedure RecheckRequirementsClick(Sender: TObject);
+begin
+  RefreshRequirements();
+end;
+
+procedure InitializeWizard();
+begin
+  RequirementsPage := CreateCustomPage(wpSelectDir,
+    CustomMessage('RequirementsPageTitle'), CustomMessage('RequirementsPageDescription'));
+  NodeRequirementStatus := TNewStaticText.Create(RequirementsPage);
+  NodeRequirementStatus.Parent := RequirementsPage.Surface;
+  NodeRequirementStatus.Left := 0;
+  NodeRequirementStatus.Top := ScaleY(8);
+  NodeRequirementStatus.Width := RequirementsPage.SurfaceWidth;
+  NodeRequirementStatus.Height := ScaleY(55);
+  NodeRequirementStatus.AutoSize := False;
+  NodeRequirementStatus.WordWrap := True;
+  PiRequirementStatus := TNewStaticText.Create(RequirementsPage);
+  PiRequirementStatus.Parent := RequirementsPage.Surface;
+  PiRequirementStatus.Left := 0;
+  PiRequirementStatus.Top := ScaleY(85);
+  PiRequirementStatus.Width := RequirementsPage.SurfaceWidth;
+  PiRequirementStatus.Height := ScaleY(55);
+  PiRequirementStatus.AutoSize := False;
+  PiRequirementStatus.WordWrap := True;
+  RequirementsHint := TNewStaticText.Create(RequirementsPage);
+  RequirementsHint.Parent := RequirementsPage.Surface;
+  RequirementsHint.Left := 0;
+  RequirementsHint.Top := ScaleY(160);
+  RequirementsHint.Width := RequirementsPage.SurfaceWidth;
+  RequirementsHint.Height := ScaleY(60);
+  RequirementsHint.AutoSize := False;
+  RequirementsHint.WordWrap := True;
+  RequirementsCheckButton := TNewButton.Create(RequirementsPage);
+  RequirementsCheckButton.Parent := RequirementsPage.Surface;
+  RequirementsCheckButton.Left := 0;
+  RequirementsCheckButton.Top := ScaleY(245);
+  RequirementsCheckButton.Width := ScaleX(185);
+  RequirementsCheckButton.Height := ScaleY(27);
+  RequirementsCheckButton.Caption := CustomMessage('RecheckRequirements');
+  RequirementsCheckButton.OnClick := @RecheckRequirementsClick;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = RequirementsPage.ID then RefreshRequirements();
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID = RequirementsPage.ID then begin
+    RefreshRequirements();
+    Result := NodeReady and PiReady;
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if not ExternalPiPresent() then begin
-    Result := CustomMessage('MissingPiPrerequisite');
-    exit;
-  end;
-  if not ExternalNodePresent() then begin
-    Result := CustomMessage('MissingNodePrerequisite');
+  // This guard also covers /SILENT and /VERYSILENT, where the wizard page
+  // does not require a human to press Next. Reject before copying any file.
+  if not CheckExternalRequirements() then begin
+    if not NodeReady then Result := CustomMessage('MissingNodePrerequisite')
+    else Result := CustomMessage('MissingPiPrerequisite');
     exit;
   end;
   // Windows cleanup tools can remove a protected temporary directory while
@@ -455,6 +626,26 @@ PiPrerequisite=Pi coding agent must already be installed
 es.PiPrerequisite=El agente Pi debe estar instalado previamente
 NodePrerequisite=Node.js 20.10+ must already be installed
 es.NodePrerequisite=Node.js 20.10+ debe estar instalado previamente
+RequirementsPageTitle=Check requirements
+es.RequirementsPageTitle=Comprobar requisitos
+RequirementsPageDescription=Vesper needs external Pi and Node.js before installation
+es.RequirementsPageDescription=Vesper necesita Pi y Node.js externos antes de instalarse
+NodeCheckOK=[OK] Node.js detected:
+es.NodeCheckOK=[CORRECTO] Node.js detectado:
+NodeCheckOld=[MISSING] Node.js 20.10+ required. Found outdated version:
+es.NodeCheckOld=[FALTA] Se requiere Node.js 20.10+. Versión antigua detectada:
+NodeCheckMissing=[MISSING] Node.js 20.10+ not found. Install from nodejs.org.
+es.NodeCheckMissing=[FALTA] No se detectó Node.js 20.10+. Instálalo desde nodejs.org.
+PiCheckOK=[OK] Pi coding agent detected:
+es.PiCheckOK=[CORRECTO] Agente Pi detectado:
+PiCheckMissing=[MISSING] Pi coding agent not found or cannot run.%nInstall separately: npm install -g @earendil-works/pi-coding-agent
+es.PiCheckMissing=[FALTA] Pi no está instalado o no puede ejecutarse.%nInstálalo por separado: npm install -g @earendil-works/pi-coding-agent
+RequirementsReady=All requirements passed. You can proceed without installing anything else.
+es.RequirementsReady=Todos los requisitos están correctos. Puedes continuar sin instalar nada adicional.
+RequirementsBlocked=Installation is BLOCKED. Install the missing tools separately, then click Check again. Restart Setup if Windows PATH was recently changed.
+es.RequirementsBlocked=Instalación BLOQUEADA. Instala los requisitos faltantes por separado y pulsa Comprobar otra vez. Reinicia el instalador si cambió PATH.
+RecheckRequirements=Check again
+es.RecheckRequirements=Comprobar otra vez
 MissingPiPrerequisite=Pi coding agent is required before installing Vesper. Install Pi separately, then restart this Setup. Vesper does not include or install Pi.
 es.MissingPiPrerequisite=Debes instalar el agente Pi por separado antes de instalar Vesper. Instala Pi y vuelve a ejecutar este instalador. Vesper no incluye ni instala Pi.
 MissingNodePrerequisite=Node.js 20.10+ is required before installing Vesper. Install Node.js separately, then restart this Setup.

@@ -18,6 +18,11 @@ $reg = $regBase + '{' + $id + '}_is1'
 $staleReg = $regBase + $testKey
 $uninstaller = Join-Path $app 'unins000.exe'
 $checks = 0
+$originalPiBin = $env:VESPER_PI_BIN
+$originalNodeBin = $env:VESPER_NODE_BIN
+$originalFixtureBlockNode = $env:VESPER_FIXTURE_BLOCK_NODE
+$originalFixtureBlockPi = $env:VESPER_FIXTURE_BLOCK_PI
+$originalFixtureOldNode = $env:VESPER_FIXTURE_OLD_NODE
 function Assert($condition, [string]$message) {
     if (-not $condition) { throw $message }
     $script:checks++
@@ -48,6 +53,20 @@ function UninstallFixture([string]$extra = '') {
 }
 New-Item -ItemType Directory -Path $stage,$data,$outside,$legacyTemp -Force | Out-Null
 try {
+    # Deterministic, disposable prerequisites, never relying on an installed
+    # user's Pi or shipping the old bundled Node in the production installer.
+    $testBin = Join-Path $work 'test-prerequisites'
+    New-Item -ItemType Directory -Path $testBin -Force | Out-Null
+    $nodeSource = Join-Path $PSScriptRoot 'runtime-pi\node.exe'
+    if (-not (Test-Path -LiteralPath $nodeSource -PathType Leaf)) {
+        $nodeSource = (Get-Command node.exe -ErrorAction Stop).Source
+    }
+    $testNode = Join-Path $testBin 'node.exe'
+    Copy-Item -LiteralPath $nodeSource -Destination $testNode
+    $testPi = Join-Path $testBin 'pi.cmd'
+    [IO.File]::WriteAllText($testPi, "@echo off`r`necho 1.5.2`r`nexit /b 0`r`n", [Text.Encoding]::ASCII)
+    $env:VESPER_NODE_BIN = $testNode
+    $env:VESPER_PI_BIN = $testPi
     foreach ($file in @('Vesper.exe','runtime\native\fixture.dll',
         'runtime\webview2-installer.exe','runtime\install-manifest.json',
         'runtime\install-files.json','runtime\retired-files.json',
@@ -83,6 +102,16 @@ end;
     $needle = "TempRoot := GetEnv('TEMP');"
     if (-not $source.Contains($needle)) { throw 'Cannot isolate legacy temp cleanup for fixture' }
     $source = $source.Replace($needle, ("TempRoot := '" + $legacyTemp.Replace("'", "''") + "';"))
+    # Test-only fault injection at the final prerequisite gate. This is
+    # substituted only in the disposable fixture, never the release script.
+    foreach ($pair in @(
+        @('Minor := VersionMS and $FFFF;', "Minor := VersionMS and `$FFFF; if GetEnv('VESPER_FIXTURE_OLD_NODE') = '1' then begin Major := 20; Minor := 9; end;"),
+        @('NodeReady := FindExternalNode();', "NodeReady := (GetEnv('VESPER_FIXTURE_BLOCK_NODE') <> '1') and FindExternalNode();"),
+        @('PiReady := FindExternalPi();', "PiReady := (GetEnv('VESPER_FIXTURE_BLOCK_PI') <> '1') and FindExternalPi();")
+    )) {
+        if (-not $source.Contains($pair[0])) { throw ('Cannot inject fixture prerequisite failure: ' + $pair[0]) }
+        $source = $source.Replace($pair[0], $pair[1])
+    }
     $source = $source.Replace('[CustomMessages]', ($capture + '[CustomMessages]'))
     # No WebView2 or application executable may run from a synthetic payload.
     $source = [regex]::Replace($source, '(?ms)^\[Run\].*?(?=^\[UninstallDelete\])', '')
@@ -94,6 +123,27 @@ end;
     New-Item -Path $staleReg -Force | Out-Null
     New-ItemProperty -LiteralPath $staleReg -Name InstallLocation -Value "$work\abandoned\app\" | Out-Null
     New-ItemProperty -LiteralPath $staleReg -Name UninstallString -Value "`"$work\abandoned\app\unins000.exe`"" | Out-Null
+    $env:VESPER_FIXTURE_BLOCK_NODE = '1'
+    $code = RunHidden (Join-Path $work 'Vesper-Setup-0.0.0-x64.exe') "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=`"`" /LOG=`"$work\blocked-node.log`""
+    Assert ($code -ne 0) 'Silent setup proceeded with missing Node.js'
+    Assert ((Get-Content -LiteralPath (Join-Path $work 'blocked-node.log') -Raw) -match 'External prerequisites: node=0, pi=0') 'Missing Node.js was rejected by an unrelated Setup error'
+    Assert (-not (Test-Path -LiteralPath $reg)) 'Missing Node.js created a Windows uninstall registration'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe'))) 'Missing Node.js still copied application files'
+    $env:VESPER_FIXTURE_BLOCK_NODE = '0'
+    $env:VESPER_FIXTURE_OLD_NODE = '1'
+    $code = RunHidden (Join-Path $work 'Vesper-Setup-0.0.0-x64.exe') "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=`"`" /LOG=`"$work\blocked-old-node.log`""
+    Assert ($code -ne 0) 'Silent setup accepted obsolete Node.js 20.9'
+    Assert ((Get-Content -LiteralPath (Join-Path $work 'blocked-old-node.log') -Raw) -match 'External prerequisites: node=0, pi=0') 'Old Node.js was rejected by an unrelated Setup error'
+    Assert (-not (Test-Path -LiteralPath $reg)) 'Old Node.js created a Windows uninstall registration'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe'))) 'Obsolete Node.js still copied application files'
+    $env:VESPER_FIXTURE_OLD_NODE = '0'
+    $env:VESPER_FIXTURE_BLOCK_PI = '1'
+    $code = RunHidden (Join-Path $work 'Vesper-Setup-0.0.0-x64.exe') "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en /TASKS=`"`" /LOG=`"$work\blocked-pi.log`""
+    Assert ($code -ne 0) 'Silent setup proceeded with missing Pi'
+    Assert ((Get-Content -LiteralPath (Join-Path $work 'blocked-pi.log') -Raw) -match 'External prerequisites: node=1, pi=0') 'Missing Pi was rejected by an unrelated Setup error'
+    Assert (-not (Test-Path -LiteralPath $reg)) 'Missing Pi created a Windows uninstall registration'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe'))) 'Missing Pi still copied application files'
+    $env:VESPER_FIXTURE_BLOCK_PI = '0'
     InstallFixture
     $memo = Get-Content -LiteralPath (Join-Path $work 'ready.txt') -Raw -Encoding UTF8
     $registered = Get-ItemProperty -LiteralPath $reg
@@ -184,6 +234,11 @@ end;
     Assert (-not (Test-Path -LiteralPath $roaming)) 'Fresh full cleanup left roaming data'
     Write-Output "WINDOWS_UNINSTALL_LIFECYCLE_OK checks=$checks"
 } finally {
+    $env:VESPER_PI_BIN = $originalPiBin
+    $env:VESPER_NODE_BIN = $originalNodeBin
+    $env:VESPER_FIXTURE_BLOCK_NODE = $originalFixtureBlockNode
+    $env:VESPER_FIXTURE_BLOCK_PI = $originalFixtureBlockPi
+    $env:VESPER_FIXTURE_OLD_NODE = $originalFixtureOldNode
     # Never leave a fixture uninstall entry referencing a removed directory.
     if (Test-Path -LiteralPath $uninstaller) {
         $block = Join-Path $app 'block-uninstall'

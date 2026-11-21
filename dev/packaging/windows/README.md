@@ -8,10 +8,19 @@ separate ZIP. ngrok uses the user's installed agent. No Python or WSL is require
 ## What is installed
 
 Interactive Setup always shows the destination folder, including during repair
-or update. Before copying files, its Ready page lists the core app, Aurora/MCP
-in Rust, the uninstaller and the detected WebView2 action. Pi and Node appear
-under a separate **external prerequisites** heading. Setup checks that Pi and
-Node are present before copying files. It also shows the separate data directory,
+or update. Immediately after choosing the destination, a mandatory **Check
+requirements** page detects external Node.js **20.10+** (including its actual
+Windows executable version and a `--version` smoke test) and the independently
+installed Pi CLI (which must successfully respond to `--version`). Each row
+shows OK/missing/outdated plus the detected location. **Next is disabled** while
+anything is missing. After installing requirements separately, click **Check
+again**; restart Setup if the user's PATH changed during the wizard. Neither
+runtime is downloaded, installed, nor modified by Setup. The obsolete Vesper-
+embedded `runtime/pi` is never accepted as a prerequisite. The same mandatory
+gate runs immediately before file changes in silent and normal installations;
+failing it aborts Setup without replacing any application files. The Ready page
+lists the core app, Aurora/MCP in Rust, the uninstaller and the detected WebView2
+action, plus the separate external prerequisites. It also shows the data directory,
 data-preservation policy and manual browser/model/tunnel configuration.
 The summary uses the currently selected destination and `VESPER_DATA_DIR`
 when set. Both Spanish and English are available. Silent command-line

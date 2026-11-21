@@ -22,7 +22,9 @@ foreach ($file in $files) {
     }
 }
 $inno = Get-Content (Join-Path $PSScriptRoot 'vesper.iss') -Raw
-foreach ($name in @('Vesper.exe', 'runtime\webview2', 'vesper-unified.ps1', '[UninstallDelete]', 'PiPrerequisite')) {
+foreach ($name in @('Vesper.exe', 'runtime\webview2', 'vesper-unified.ps1', '[UninstallDelete]',
+        'PiPrerequisite', 'RequirementsPageTitle', 'NodeCheckOK', 'CheckExternalRequirements',
+        'WizardForm.NextButton.Enabled := Ready', 'if not CheckExternalRequirements() then')) {
     if (-not $inno.Contains($name)) { throw "Missing required installer item: $name" }
 }
 foreach ($name in @('sidecars', 'runtime\pi', 'runtime\python', 'runtime\tunnel', 'tools\openai-tunnel')) {
