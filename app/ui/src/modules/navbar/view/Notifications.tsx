@@ -3,6 +3,7 @@
 // appears only when music is active, using only basics.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Badge } from '/ui/components/basics/badge/Badge.tsx';
+import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Button } from '/ui/components/basics/button/Button.tsx';
 import { Empty, EmptyTitle } from '/ui/components/basics/empty/Empty.tsx';
 import { Icon } from '/ui/components/basics/icon/Icon.tsx';
@@ -71,7 +72,7 @@ function text(n: Notification) {
 }
 
 export function Notifications() {
- const { list, loaded, unread, read, dismiss } = useNotifications();
+ const { list, loaded, error, reload, unread, read, dismiss } = useNotifications();
  const [open, setOpen] = useState(false);
  const [ringCycle, setRingCycle] = useState(0);
  const previous = useRef<Map<string, { occurrences: number; updated_at: number }> | null>(null);
@@ -93,7 +94,7 @@ export function Notifications() {
  setOpen(false);
  };
  return (
- <Popover open={open} onOpenChange={setOpen} className="vesper-notifications">
+ <Popover open={open} onOpenChange={next => { setOpen(next); if (next) void reload(); }} className="vesper-notifications">
  <PopoverTrigger>
  <Button iconOnly variant="ghost" className={ringCycle ? 'vesper-notifications-bell is-ringing' : 'vesper-notifications-bell'} title={t('notifications.title')} aria-label={t('notifications.title')}>
   <Icon key={ringCycle} name="bell" size={16} />
@@ -102,7 +103,8 @@ export function Notifications() {
  </PopoverTrigger>
  <PopoverContent align="end" className="vesper-notifications-panel"><Stack gap={2}>
  <MusicMiniWidget />
- {list.length === 0? (
+ {error && <Alert tone="err">{t('notifications.unavailable')} <Button size="xs" variant="outline" icon="refresh" onClick={() => void reload()}>{t('notifications.retry')}</Button></Alert>}
+ {!loaded ? <TypographyMuted>{t('notifications.loading')}</TypographyMuted> : list.length === 0 && !error ? (
  <Empty><EmptyTitle>{t('notifications.none')}</EmptyTitle></Empty>
  ) : (
  <Stack gap={1}>

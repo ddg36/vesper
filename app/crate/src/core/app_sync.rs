@@ -286,7 +286,9 @@ pub async fn notify_updates(db: &SqlitePool, hub: &crate::core::hub::Hub) -> Res
         let prior: Option<(String,)> = sqlx::query_as(
             "SELECT value FROM user_settings WHERE user_id = ? AND key = 'app_sync.notified'")
             .bind(user_id).fetch_optional(db).await?;
-        if prior.is_some_and(|(v,)| v == version) { continue; }
+        // user_settings.value enforces json_valid(value); compare and save JSON.
+        let marker = serde_json::json!(version).to_string();
+        if prior.is_some_and(|(v,)| v == marker) { continue; }
         let dedup = format!("app_sync:{version}");
         crate::core::notifications::notify(db, hub,
             crate::core::notifications::NewNotification {
@@ -299,7 +301,7 @@ pub async fn notify_updates(db: &SqlitePool, hub: &crate::core::hub::Hub) -> Res
                 dedup_key: Some(&dedup),
             }).await?;
         sqlx::query("INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (?, 'app_sync.notified', ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
-            .bind(user_id).bind(version).bind(crate::core::now_ms()).execute(db).await?;
+            .bind(user_id).bind(marker).bind(crate::core::now_ms()).execute(db).await?;
     }
     Ok(())
 }
@@ -307,6 +309,19 @@ pub async fn notify_updates(db: &SqlitePool, hub: &crate::core::hub::Hub) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn update_notification_marker_satisfies_json_checked_settings() {
+        let db = crate::db::testing::TestDb::new().await;
+        db.ok("INSERT INTO users (id, name, created_at) VALUES (1, 'tester', 0)").await;
+        let marker = serde_json::json!("0.7.10").to_string();
+        sqlx::query("INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (1, 'app_sync.notified', ?, 0)")
+            .bind(&marker).execute(&db.pool).await.unwrap();
+        let (stored,): (String,) = sqlx::query_as("SELECT value FROM user_settings WHERE user_id = 1 AND key = 'app_sync.notified'")
+            .fetch_one(&db.pool).await.unwrap();
+        assert_eq!(serde_json::from_str::<String>(&stored).unwrap(), "0.7.10");
+        db.close().await;
+    }
     #[test]
     fn accepts_private_repository_configuration_only() {
         assert!(crate::core::app_sync_github::validate_feed(&Feed {

@@ -22,22 +22,38 @@ export interface Notification {
 export function useNotifications() {
   const [list, setList] = useState<Notification[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
   const reload = () => api<Notification[]>('/notifications').then(items => {
     setList(items);
     setLoaded(true);
-  }, () => {});
+    setError(false);
+  }, () => {
+    // Do not present an empty inbox when the backend request actually failed.
+    setLoaded(true);
+    setError(true);
+  });
 
   useEffect(() => {
-    reload();
-    return onEvent(event => {
-      if (event.type === 'open' || event.type === 'notifications_changed' || event.type === 'lagged') reload();
+    void reload();
+    const onResume = () => { if (document.visibilityState === 'visible') void reload(); };
+    window.addEventListener('focus', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    const unsubscribe = onEvent(event => {
+      if (event.type === 'open' || event.type === 'notifications_changed' || event.type === 'lagged') void reload();
     });
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
   }, []);
 
   const change = (id: string, action: 'read' | 'dismiss') => api(`/notifications/${id}/${action}`, {}).then(reload, reload);
   return {
     list,
     loaded,
+    error,
+    reload,
     unread: list.filter(n => !n.read_at).length,
     read: (id: string) => change(id, 'read'),
     dismiss: (id: string) => change(id, 'dismiss'),
