@@ -159,10 +159,62 @@ end;
 
 procedure RemoveOwnedDirectory(Path: String);
 begin
-  CheckCleanupPath(ExtractFileDir(Path));
+  // Validate the directory itself, not only its parent. A junction at the
+  // cleanup root must never redirect recursive deletion outside Vesper.
+  CheckCleanupPath(Path);
   if DirExists(Path) then
     if not DelTree(Path, True, True, True) then
       RaiseException(FmtMessage(CustomMessage('UninstallCleanupFailed'), [Path]));
+end;
+
+function IsLegacyUpgradeTempName(Name: String): Boolean;
+var
+  Suffix: String;
+  Index: Integer;
+begin
+  Result := False;
+  if Copy(Lowercase(Name), 1, 15) <> 'vesper-upgrade-' then exit;
+  Suffix := Copy(Name, 16, Length(Name));
+  if Length(Suffix) <> 3 then exit;
+  for Index := 1 to 3 do
+    if (Suffix[Index] < '0') or (Suffix[Index] > '9') then exit;
+  Result := True;
+end;
+
+procedure RemoveKnownLegacyTempLogs();
+var
+  TempRoot, Folder, SetupLog, ResultFile: String;
+  Entry: TFindRec;
+begin
+  // Early installer automation stored diagnostic logs outside the Vesper data
+  // directory. Remove only the two exact log files of a recognized versioned
+  // folder. Never recursively delete a generic Vesper* directory.
+  TempRoot := GetEnv('TEMP');
+  if not DirExists(TempRoot) then exit;
+  if FindFirst(AddBackslash(TempRoot) + 'vesper-upgrade-*', Entry) then begin
+    try
+      repeat
+        if IsLegacyUpgradeTempName(Entry.Name) then begin
+          Folder := AddBackslash(TempRoot) + Entry.Name;
+          if not DirExists(Folder) then continue;
+          SetupLog := AddBackslash(Folder) + 'setup.log';
+          ResultFile := AddBackslash(Folder) + 'result.json';
+          if FileExists(SetupLog) and FileExists(ResultFile) then begin
+            try
+              CheckCleanupPath(Folder);
+              DeleteFile(SetupLog);
+              DeleteFile(ResultFile);
+              RemoveDir(Folder);
+            except
+              Log('Skipped unsafe or locked legacy update logs: ' + Folder);
+            end;
+          end;
+        end;
+      until not FindNext(Entry);
+    finally
+      FindClose(Entry);
+    end;
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -174,11 +226,14 @@ begin
     if RemoveVesperData then begin
       CheckCleanupPath(ExpandConstant('{app}'));
       CheckCleanupPath(ExpandConstant('{localappdata}\vesper'));
+      CheckCleanupPath(ExpandConstant('{localappdata}\com.vesper.app'));
+      CheckCleanupPath(ExpandConstant('{userappdata}\vesper'));
     end;
     Parameters := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "' +
       ExpandConstant('{app}\tools\stop-managed.ps1') + '" -InstallDir "' +
       ExpandConstant('{app}') + '" -Action Uninstall -StatePath "' +
       ExpandConstant('{tmp}\vesper-uninstall-state.json') + '"';
+    if RemoveVesperData then Parameters := Parameters + ' -RemoveUserData';
     if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
         Parameters, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then begin
       SuppressibleMsgBox(CustomMessage('UninstallStopFailed'), mbError, MB_OK, IDOK);
@@ -194,8 +249,20 @@ begin
       if not DeleteFile(Backup) then
         RaiseException(FmtMessage(CustomMessage('UninstallCleanupFailed'), [Backup]));
     RemoveOwnedDirectory(ExpandConstant('{localappdata}\vesper'));
+    // Tauri/WebView2 stores cookies, IndexedDB, cache and service-worker data
+    // separately from the Rust backend. Keep these on a normal uninstall;
+    // remove them only after the user explicitly chooses full deletion.
+    RemoveOwnedDirectory(ExpandConstant('{localappdata}\com.vesper.app'));
+    RemoveOwnedDirectory(ExpandConstant('{userappdata}\vesper'));
+    RemoveKnownLegacyTempLogs();
     // Remove only an empty root, after Inno removes its tracked files.
     RemoveDir(ExpandConstant('{app}'));
+  end;
+  if CurUninstallStep = usPostUninstall then begin
+    // Maintenance state in the uninstaller's private Temp directory is no
+    // longer needed after shutdown succeeded, including in keep-data mode.
+    DeleteFile(ExpandConstant('{tmp}\vesper-uninstall-state.json'));
+    DeleteFile(ExpandConstant('{tmp}\vesper-uninstall-state.json.log'));
   end;
 end;
 
@@ -412,8 +479,8 @@ ModelConfiguration=Your model/provider and public tunnel need your own configura
 es.ModelConfiguration=El modelo/proveedor y el túnel público requieren tu configuración. No se necesita WSL.
 UninstallVesper=Uninstall Vesper
 es.UninstallVesper=Desinstalar Vesper
-RemoveDataQuestion=Remove all Vesper data as well?%n%nYes: remove remaining Vesper runtime files in %1 and permanently delete %2 (profiles, chats, workspaces, settings and tokens).%n%nNo: uninstall the program and keep your data.%n%nExternal folders, browser profiles and standalone Pi are preserved.
-es.RemoveDataQuestion=¿Eliminar también todos los datos de Vesper?%n%nSí: quitar los archivos restantes de Vesper en %1 y borrar definitivamente %2 (perfiles, chats, espacios de trabajo, configuración y tokens).%n%nNo: desinstalar el programa y conservar tus datos.%n%nSe conservan las carpetas externas, los perfiles del navegador y Pi independiente.
+RemoveDataQuestion=Delete ALL Vesper data and caches?%n%nYes: permanently delete the remaining runtime files in %1, %2 (profiles, chats, settings, credentials), the Vesper WebView2 profile (cookies, cache, IndexedDB), and old Vesper roaming data.%n%nNo: uninstall only the program and retain personal data, browser cache and login state.%n%nOwned startup tasks are removed in both modes. Unrelated applications, downloaded installers, external folders, browser profiles outside Vesper and standalone Pi/Node are never removed.%n%nCancel: keep Vesper installed.
+es.RemoveDataQuestion=¿Eliminar TODOS los datos y cachés de Vesper?%n%nSí: borrar definitivamente los archivos restantes en %1, %2 (perfiles, chats, configuración y credenciales), el perfil WebView2 propio de Vesper (cookies, caché, IndexedDB) y los datos antiguos de Vesper en Roaming.%n%nNo: desinstalar solo el programa y conservar datos personales, caché e inicio de sesión.%n%nLas tareas de inicio de Vesper se eliminan en ambos casos. No se tocan otras aplicaciones, instaladores descargados, carpetas externas, perfiles de otros navegadores ni Pi/Node independientes.%n%nCancelar: mantener Vesper instalado.
 UninstallCleanupFailed=Some Vesper files could not be removed: %1. Close programs using this path and remove the remaining files.
 es.UninstallCleanupFailed=No se pudieron eliminar algunos archivos de Vesper: %1. Cierra los programas que usan esa ruta y elimina los archivos restantes.
 UnsafeCleanupPath=Full cleanup stopped because its folder is a drive root or has a linked parent. Your data was preserved.

@@ -90,6 +90,49 @@ try {
     try { RunFixture } catch { $failed = $_.Exception.Message -like '*Cannot remove owned service*' }
     Assert $failed 'A failed service deletion was reported as success'
     ResetFixture
+    # A historical installer task must be matched by its exact action, not by
+    # a broad Vesper* name search. It is obsolete after an uninstall.
+    $date = '20261114'
+    $oldInstaller = Join-Path $env:USERPROFILE "Downloads\Vesper-Setup-0.6.0-$date-x64.exe"
+    $oldLog = Join-Path $env:USERPROFILE "Downloads\vesper-install-$date.log"
+    $global:VesperUninstallFixture.tasks = @([pscustomobject]@{
+        TaskName="VesperInstall$date";TaskPath='\';Settings=[pscustomobject]@{Enabled=$true}
+        Actions=@([pscustomobject]@{Execute=$oldInstaller;Arguments=('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + $oldLog + '"')})
+    })
+    $global:VesperUninstallFixture.services = @()
+    RunFixture
+    Assert ($global:VesperUninstallFixture.operations.Contains('remove-task')) 'Historical Vesper setup task survived uninstall'
+    ResetFixture
+    $global:VesperUninstallFixture.tasks[0].TaskName = "VesperInstall$date"
+    $global:VesperUninstallFixture.tasks[0].Actions[0].Execute = $oldInstaller
+    $global:VesperUninstallFixture.tasks[0].Actions[0].Arguments = '/SILENT /OTHER-COMMAND'
+    $global:VesperUninstallFixture.services = @()
+    RunFixture
+    Assert ($global:VesperUninstallFixture.operations.Count -eq 0) 'Changed legacy task was deleted'
+    $previousLocalAppData = $env:LOCALAPPDATA
+    try {
+        # Simulate the default install path left by an old 0.6.x installation.
+        # Never write to or remove the developer's actual AppData folder.
+        $env:LOCALAPPDATA = Join-Path $work 'legacy-appdata'
+        $oldExe = Join-Path $env:LOCALAPPDATA 'Programs\Vesper\Vesper.exe'
+        ResetFixture
+        $global:VesperUninstallFixture.tasks[0].TaskName = 'VesperLaunch20261114'
+        $global:VesperUninstallFixture.tasks[0].Actions[0].Execute = $oldExe
+        $global:VesperUninstallFixture.services = @()
+        RunFixture
+        Assert ($global:VesperUninstallFixture.operations.Contains('remove-task')) 'Historical Vesper launcher task survived uninstall'
+        ResetFixture
+        $global:VesperUninstallFixture.tasks[0].TaskName = 'VesperLaunch20261114'
+        $global:VesperUninstallFixture.tasks[0].Actions[0].Execute = $oldExe
+        $global:VesperUninstallFixture.services = @()
+        New-Item -Path (Split-Path $oldExe) -ItemType Directory -Force | Out-Null
+        Set-Content -LiteralPath $oldExe -Value 'another installed Vesper executable'
+        RunFixture
+        Assert ($global:VesperUninstallFixture.operations.Count -eq 0) 'A task belonging to another surviving installation was removed'
+    } finally {
+        $env:LOCALAPPDATA = $previousLocalAppData
+    }
+    ResetFixture
     RunFixture 'Stop'
     Assert (-not $global:VesperUninstallFixture.operations.Contains('remove-task') -and -not $global:VesperUninstallFixture.operations.Contains('remove-service')) 'Explicit Stop removed startup registrations'
     ResetFixture

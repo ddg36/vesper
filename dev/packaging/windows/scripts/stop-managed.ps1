@@ -6,7 +6,8 @@ param(
     [string]$StatePath,
     [string]$PayloadManifest,
     [string]$RetiredManifest,
-    [string]$ExpectedVersion
+    [string]$ExpectedVersion,
+    [switch]$RemoveUserData
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -165,8 +166,41 @@ function OwnController($command) {
     }
     return $false
 }
+function KnownLegacyVesperTask($task) {
+    # Historical 0.6.x test installers created scheduled tasks outside the
+    # installed app. Remove them only when the entire action is recognizable.
+    # A task belonging to another surviving Vesper installation is not ours.
+    if ($Action -ne 'Uninstall' -or $task.TaskPath -ne '\') { return $false }
+    $actions = @($task.Actions)
+    if ($actions.Count -ne 1) { return $false }
+    $entry = $actions[0]
+    if ($task.TaskName -match '^VesperLaunch[0-9]{8}$') {
+        $oldExe = Join-Path $env:LOCALAPPDATA 'Programs\Vesper\Vesper.exe'
+        return (-not $entry.Arguments) -and (SamePath $entry.Execute $oldExe) -and
+            ((SamePath $oldExe $Exe) -or -not (Test-Path -LiteralPath $oldExe -PathType Leaf))
+    }
+    if ($task.TaskName -match '^VesperInstall([0-9]{8})$') {
+        $date = $matches[1]
+        $oldInstaller = Join-Path $env:USERPROFILE "Downloads\Vesper-Setup-0.6.0-$date-x64.exe"
+        $oldLog = Join-Path $env:USERPROFILE "Downloads\vesper-install-$date.log"
+        $expected = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + $oldLog + '"'
+        return (SamePath $entry.Execute $oldInstaller) -and
+            ([string]::Equals(([string]$entry.Arguments).Trim(), $expected,
+                [StringComparison]::OrdinalIgnoreCase))
+    }
+    return $false
+}
 function Inventory {
     $all = @(Get-CimInstance Win32_Process)
+    if ($Action -eq 'Uninstall' -and $RemoveUserData) {
+        # Tauri WebView2 can outlive the parent executable. It is a shared
+        # Microsoft runtime: never kill other applications' WebView processes.
+        $foreign = @($all | Where-Object {
+            $_.Name -eq 'Vesper.exe' -and $_.ExecutablePath -and
+            -not (SamePath $_.ExecutablePath $Exe)
+        })
+        if ($foreign.Count) { throw 'Another Vesper instance is running; cannot remove the shared WebView2 profile' }
+    }
     # The installer may itself be a descendant of Vesper's update API. Protect
     # its ancestor chain up to (but excluding) the application being updated.
     $protected = @{}; $ancestorId = $PID
@@ -177,9 +211,16 @@ function Inventory {
         $ancestorId = $ancestor.ParentProcessId
     }
     $owned = @{}
+    $profileArg = '--user-data-dir="' + (Join-Path $env:LOCALAPPDATA 'com.vesper.app\EBWebView') + '"'
     foreach ($p in $all) {
         if ($protected.ContainsKey([int]$p.ProcessId)) { continue }
-        if ((Inside $p.ExecutablePath) -and $p.Name -notmatch '^(unins|Vesper-Setup)') { $owned[[int]$p.ProcessId] = $p }
+        if ($Action -eq 'Uninstall' -and $RemoveUserData -and
+            $p.Name -eq 'msedgewebview2.exe' -and $p.CommandLine -and
+            $p.CommandLine.IndexOf($profileArg, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+            $p.CommandLine -match '(?i)--webview-exe-name=Vesper\.exe(?:\s|$)') {
+            $owned[[int]$p.ProcessId] = $p
+        }
+        elseif ((Inside $p.ExecutablePath) -and $p.Name -notmatch '^(unins|Vesper-Setup)') { $owned[[int]$p.ProcessId] = $p }
         elseif ($p.Name -in @('powershell.exe','pwsh.exe') -and (OwnController $p.CommandLine)) { $owned[[int]$p.ProcessId] = $p }
     }
     # Snapshot descendants before parents exit; creation times guard PID reuse.
@@ -362,14 +403,18 @@ if ($Action -eq 'Restore') {
 }
 if (Test-Path -LiteralPath $Marker) { throw "Pending maintenance; use -Action Restore -StatePath `"$StatePath`". Log: $LogPath" }
 $processes = @(Inventory)
-$tasks = @(Get-ScheduledTask | Where-Object { @($_.Actions | Where-Object { (OwnController $_.Arguments) -or (SamePath $_.Execute $Exe) }).Count })
+$tasks = @(Get-ScheduledTask | Where-Object {
+    (KnownLegacyVesperTask $_) -or
+    @($_.Actions | Where-Object { (OwnController $_.Arguments) -or (SamePath $_.Execute $Exe) }).Count
+})
 $services = @(Get-CimInstance Win32_Service | Where-Object {
     $image = if ($_.PathName -match '^"([^"]+)"') { $matches[1] } else { ($_.PathName -split '\s+')[0] }
     Inside $image
 })
 if ($Action -eq 'Uninstall') {
     foreach ($task in $tasks) {
-        if (@($task.Actions | Where-Object { -not ((OwnController $_.Arguments) -or (SamePath $_.Execute $Exe)) }).Count) {
+        if (-not (KnownLegacyVesperTask $task) -and
+            @($task.Actions | Where-Object { -not ((OwnController $_.Arguments) -or (SamePath $_.Execute $Exe)) }).Count) {
             throw "Cannot uninstall a shared startup task: $($task.TaskName)"
         }
     }
@@ -429,7 +474,7 @@ if ($Action -eq 'Uninstall') {
         $current = Get-ScheduledTask -TaskName $task.TaskName -TaskPath $task.TaskPath -ErrorAction SilentlyContinue
         if (-not $current) { continue }
         $foreign = @($current.Actions | Where-Object { -not ((OwnController $_.Arguments) -or (SamePath $_.Execute $Exe)) })
-        if ($foreign.Count -or -not @($current.Actions).Count) {
+        if (($foreign.Count -and -not (KnownLegacyVesperTask $current)) -or -not @($current.Actions).Count) {
             throw "Preserved a changed or shared startup task: $($task.TaskName)"
         }
         Unregister-ScheduledTask -InputObject $current -Confirm:$false

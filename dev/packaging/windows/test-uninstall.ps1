@@ -6,6 +6,9 @@ $ErrorActionPreference = 'Stop'
 $work = Join-Path $env:TEMP ('vesper-uninstall-' + [guid]::NewGuid().ToString('N').Substring(0,8))
 $app = Join-Path $work 'app'
 $data = Join-Path $work 'data\vesper'
+$webview = Join-Path $work 'webview\com.vesper.app'
+$roaming = Join-Path $work 'roaming\vesper'
+$legacyTemp = Join-Path $work 'legacy-temp'
 $outside = Join-Path $work 'outside'
 $stage = Join-Path $work 'stage'
 $id = [guid]::NewGuid().ToString().ToUpperInvariant()
@@ -43,7 +46,7 @@ function InstallFixture([string]$language = 'en') {
 function UninstallFixture([string]$extra = '') {
     return RunHidden $uninstaller "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$work\uninstall.log`" $extra"
 }
-New-Item -ItemType Directory -Path $stage,$data,$outside -Force | Out-Null
+New-Item -ItemType Directory -Path $stage,$data,$outside,$legacyTemp -Force | Out-Null
 try {
     foreach ($file in @('Vesper.exe','runtime\native\fixture.dll',
         'runtime\webview2-installer.exe','runtime\install-manifest.json',
@@ -52,7 +55,7 @@ try {
     # Isolate the lifecycle from live process/task management. The real shutdown
     # helper has separate command-mocked tests; no runtime is required here.
     WriteFixture 'tools\stop-managed.ps1' @'
-param($InstallDir, $Action, $StatePath, $PayloadManifest, $RetiredManifest, $ExpectedVersion)
+param($InstallDir, $Action, $StatePath, $PayloadManifest, $RetiredManifest, $ExpectedVersion, [switch]$RemoveUserData)
 if ($Action -eq 'Uninstall' -and (Test-Path -LiteralPath (Join-Path $InstallDir 'block-uninstall'))) { exit 17 }
 exit 0
 '@
@@ -63,6 +66,8 @@ exit 0
         Replace('SetupMutex=Local\VesperUnifiedSetup', ('SetupMutex=Local\VesperLifecycle-' + $id)).
         Replace('DefaultDirName={localappdata}\Programs\Vesper', ('DefaultDirName=' + $app)).
         Replace('DefaultGroupName=Vesper', ('DefaultGroupName=Vesper lifecycle ' + $id)).
+        Replace('{localappdata}\com.vesper.app', $webview).
+        Replace('{userappdata}\vesper', $roaming).
         Replace('{localappdata}\vesper', $data)
     # Capture the actual Ready page text without adding test hooks to production.
     $capture = @"
@@ -74,6 +79,10 @@ begin
 end;
 
 "@
+    # The legacy temp-log sweep must be isolated from the machine's real TEMP.
+    $needle = "TempRoot := GetEnv('TEMP');"
+    if (-not $source.Contains($needle)) { throw 'Cannot isolate legacy temp cleanup for fixture' }
+    $source = $source.Replace($needle, ("TempRoot := '" + $legacyTemp.Replace("'", "''") + "';"))
     $source = $source.Replace('[CustomMessages]', ($capture + '[CustomMessages]'))
     # No WebView2 or application executable may run from a synthetic payload.
     $source = [regex]::Replace($source, '(?ms)^\[Run\].*?(?=^\[UninstallDelete\])', '')
@@ -101,7 +110,16 @@ end;
     Assert ($entry.UninstallString -eq "`"$uninstaller`"") 'Windows registered a different uninstaller path'
     Assert (-not (Test-Path -LiteralPath $staleReg)) 'Precisely matched stale registration survived'
     Set-Content -LiteralPath (Join-Path $data 'keep.txt') -Value 'user data'
+    New-Item -Path (Join-Path $webview 'EBWebView\Default\Cache'),$roaming -ItemType Directory -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $webview 'EBWebView\Default\Cache\keep.txt') -Value 'WebView session data'
+    Set-Content -LiteralPath (Join-Path $roaming 'keep.txt') -Value 'Roaming user data'
     Set-Content -LiteralPath (Join-Path $outside 'keep.txt') -Value 'external data'
+    $recognized = Join-Path $legacyTemp 'vesper-upgrade-074'
+    $unrelated = Join-Path $legacyTemp 'vesper-upgrade-not-vesper'
+    New-Item -ItemType Directory -Path $recognized,$unrelated -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $recognized 'setup.log') -Value 'owned historic log'
+    Set-Content -LiteralPath (Join-Path $recognized 'result.json') -Value '{}'
+    Set-Content -LiteralPath (Join-Path $unrelated 'keep.txt') -Value 'unrelated temp content'
     # Same-version installation must repair a missing uninstaller in place.
     Remove-Item -LiteralPath $uninstaller -Force
     InstallFixture
@@ -111,6 +129,9 @@ end;
     $code = UninstallFixture
     Assert ($code -eq 0) "Normal uninstall failed: $code"
     Assert (Test-Path -LiteralPath (Join-Path $data 'keep.txt')) 'Normal uninstall deleted user data'
+    Assert (Test-Path -LiteralPath (Join-Path $webview 'EBWebView\Default\Cache\keep.txt')) 'Normal uninstall deleted the WebView2 profile'
+    Assert (Test-Path -LiteralPath (Join-Path $roaming 'keep.txt')) 'Normal uninstall deleted roaming user data'
+    Assert (Test-Path -LiteralPath (Join-Path $recognized 'setup.log')) 'Keep-data uninstall removed historic update logs'
     Assert (-not (Test-Path -LiteralPath $reg)) 'Uninstall left its registration behind'
     InstallFixture
     Set-Content -LiteralPath (Join-Path $app 'block-uninstall') -Value 'force shutdown failure'
@@ -125,6 +146,13 @@ end;
     Assert (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe')) 'Unsafe cleanup removed program files'
     [IO.Directory]::Delete($data)
     Move-Item -LiteralPath ($data + '-saved') -Destination $data
+    Move-Item -LiteralPath $webview -Destination ($webview + '-saved')
+    New-Item -ItemType Junction -Path $webview -Target $outside | Out-Null
+    $code = UninstallFixture '/REMOVEDATA'
+    Assert ($code -ne 0) 'A linked WebView2 profile was accepted for full cleanup'
+    Assert (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe')) 'Unsafe WebView2 cleanup removed program files'
+    [IO.Directory]::Delete($webview)
+    Move-Item -LiteralPath ($webview + '-saved') -Destination $webview
     Set-Content -LiteralPath (Join-Path $app 'runtime\generated-cache.txt') -Value 'runtime cache'
     Set-Content -LiteralPath (Join-Path $app 'Vesper.exe.pre-mcp-access.bak') -Value 'old runtime'
     Set-Content -LiteralPath (Join-Path $app 'unrelated-user-file.txt') -Value 'preserve unknown root file'
@@ -132,6 +160,10 @@ end;
     $code = UninstallFixture '/REMOVEDATA'
     Assert ($code -eq 0) "Full cleanup failed: $code"
     Assert (-not (Test-Path -LiteralPath $data)) 'Full cleanup left user data behind'
+    Assert (-not (Test-Path -LiteralPath $webview)) 'Full cleanup left the WebView2 profile and cookies'
+    Assert (-not (Test-Path -LiteralPath $roaming)) 'Full cleanup left roaming user data'
+    Assert (-not (Test-Path -LiteralPath $recognized)) 'Full cleanup left recognized historic update logs'
+    Assert (Test-Path -LiteralPath (Join-Path $unrelated 'keep.txt')) 'Full cleanup removed an unrelated temp directory'
     Assert (-not (Test-Path -LiteralPath (Join-Path $app 'runtime'))) 'Full cleanup left generated runtime files'
     Assert (-not (Test-Path -LiteralPath (Join-Path $app 'Vesper.exe.pre-mcp-access.bak'))) 'Full cleanup left the obsolete executable backup'
     Assert (-not (Test-Path -LiteralPath $reg)) 'Full cleanup left its uninstall registration'
@@ -141,11 +173,15 @@ end;
     InstallFixture 'es'
     $memo = Get-Content -LiteralPath (Join-Path $work 'ready.txt') -Raw -Encoding UTF8
     Assert ($memo.Contains('Componentes incluidos') -and $memo.Contains('Datos del usuario')) 'Spanish summary was not localized'
-    New-Item -ItemType Directory -Path $data -Force | Out-Null
+    New-Item -ItemType Directory -Path $data,$webview,$roaming -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $data 'keep.txt') -Value 'user data'
+    Set-Content -LiteralPath (Join-Path $webview 'keep.txt') -Value 'WebView profile'
+    Set-Content -LiteralPath (Join-Path $roaming 'keep.txt') -Value 'Roaming data'
     $code = UninstallFixture '/REMOVEDATA'
     Assert ($code -eq 0) "Clean installation uninstall failed: $code"
     Assert (-not (Test-Path -LiteralPath $app)) 'An installation with no foreign files left its program folder behind'
+    Assert (-not (Test-Path -LiteralPath $webview)) 'Fresh full cleanup left the WebView2 profile'
+    Assert (-not (Test-Path -LiteralPath $roaming)) 'Fresh full cleanup left roaming data'
     Write-Output "WINDOWS_UNINSTALL_LIFECYCLE_OK checks=$checks"
 } finally {
     # Never leave a fixture uninstall entry referencing a removed directory.

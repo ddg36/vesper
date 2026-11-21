@@ -30,15 +30,27 @@ The reviewed Aurora Hub asset hashes are checked when building the separate ZIP.
   this runtime; its Evergreen security updates remain Microsoft's responsibility.
 
 Application data is separate, in `%LOCALAPPDATA%\vesper`. Normal uninstall
-preserves user profiles, chat history, workspaces and secrets. The uninstaller
-offers an explicit complete-cleanup choice (default **No**); choosing **Yes**
-permanently removes that data directory, remaining files in the installation's
-`runtime/`, `sidecars/` and `tools/`, and the known obsolete
-`Vesper.exe.pre-mcp-access.bak`. External workspaces, custom `VESPER_DATA_DIR`
-locations, browser profiles, preview installations and standalone Pi remain
-outside this scope. Silent uninstall preserves data unless `/REMOVEDATA` is
-explicitly supplied. Linked parents abort complete cleanup; recursive deletion
-uses Inno's `DelTree`, which does not traverse directory reparse points.
+preserves profiles, chats, login state and secrets, but removes the installed
+program and verified Vesper-owned startup entries. The interactive uninstaller
+prompts for complete cleanup (default **No**, with **Cancel** available).
+Selecting **Yes** also permanently deletes `%LOCALAPPDATA%\vesper`, Vesper's
+own `%LOCALAPPDATA%\com.vesper.app` WebView2 profile (cookies, IndexedDB and
+cache), legacy `%APPDATA%\vesper`, remaining installed `runtime/`, `sidecars/`,
+`tools/` and the known obsolete Vesper executable backup. It recognizes old
+`VesperInstallYYYYMMDD` and `VesperLaunchYYYYMMDD` scheduled tasks only if
+their **single action exactly matches** the historical Vesper launcher or
+installer. The full-clean option also stops WebView2 processes explicitly
+bound to the native Vesper profile, without terminating another app's WebView2,
+and removes exact `setup.log`/`result.json` in recognizable old
+`%TEMP%\vesper-upgrade-NNN` folders. Unknown files survive.
+
+Downloaded installers, external workspaces, custom `VESPER_DATA_DIR` paths,
+other applications' browser profiles, independent Pi/Node installations and
+the shared Microsoft WebView2 runtime are never removed. Silent uninstall
+preserves personal data unless `/REMOVEDATA` is explicitly supplied. Linked
+cleanup roots abort complete deletion before uninstall begins; recursive
+`DelTree` does not follow directory reparse points. A full cleanup cannot
+proceed if another Vesper installation is running and shares the profile.
 
 Setup always generates its uninstaller and uninstall log in `{app}`, next to
 `Vesper.exe`, registers that same path in Windows, and adds an uninstall shortcut
