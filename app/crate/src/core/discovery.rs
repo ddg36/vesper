@@ -38,7 +38,15 @@ fn which(name: &str) -> Option<PathBuf> {
 fn scan_path(name: &str) -> Vec<PathBuf> {
     let path_var = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&path_var)
-        .map(|dir| dir.join(name))
+        .flat_map(|dir| {
+            #[cfg(windows)]
+            {
+                // Windows cannot execute a Unix-style extensionless npm shim.
+                [".exe", ".cmd", ".bat"].map(|ext| dir.join(format!("{name}{ext}"))).to_vec()
+            }
+            #[cfg(not(windows))]
+            { vec![dir.join(name)] }
+        })
         .filter(|c| c.is_file())
         .collect()
 }
@@ -60,10 +68,27 @@ pub fn find_pi() -> Option<PathBuf> {
     }
     find_binary("pi", &[]).or_else(|| {
         let home = home()?;
-        [".bun/bin/pi", ".local/bin/pi", ".npm-global/bin/pi"]
-            .iter()
-            .map(|rel| home.join(rel))
-            .find(|p| p.is_file())
+        #[cfg(windows)]
+        {
+            let roaming = std::env::var_os("APPDATA").map(PathBuf::from);
+            let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+            let locations = [
+                home.join(".pi/agent/bin/pi.cmd"),
+                home.join(".pi/agent/bin/pi.exe"),
+                home.join(".npm-global/bin/pi.cmd"),
+            ];
+            locations.into_iter()
+                .chain(roaming.map(|dir| dir.join("npm/pi.cmd")))
+                .chain(local.map(|dir| dir.join("pi-node/current/pi.cmd")))
+                .find(|p| p.is_file())
+        }
+        #[cfg(not(windows))]
+        {
+            [".bun/bin/pi", ".local/bin/pi", ".npm-global/bin/pi"]
+                .iter()
+                .map(|rel| home.join(rel))
+                .find(|p| p.is_file())
+        }
     })
 }
 
@@ -96,6 +121,15 @@ pub fn find_node() -> Option<PathBuf> {
     }
     let mut candidates = find_binary_all("node", &["nodejs"]);
     if let Some(home) = home() {
+        #[cfg(windows)]
+        {
+            if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+                candidates.push(PathBuf::from(local).join("pi-node/current/node.exe"));
+            }
+            if let Some(program_files) = std::env::var_os("ProgramFiles") {
+                candidates.push(PathBuf::from(program_files).join("nodejs/node.exe"));
+            }
+        }
         for base in [
             ".nvm/versions/node",
             ".fnm/node-versions",
@@ -106,6 +140,9 @@ pub fn find_node() -> Option<PathBuf> {
             };
             for entry in entries.flatten() {
                 for rel in ["bin/node", "installation/bin/node"] {
+                    #[cfg(windows)]
+                    let node = entry.path().join(format!("{rel}.exe"));
+                    #[cfg(not(windows))]
                     let node = entry.path().join(rel);
                     if node.is_file() {
                         candidates.push(node);

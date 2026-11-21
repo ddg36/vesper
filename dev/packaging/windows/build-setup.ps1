@@ -1,11 +1,10 @@
 # Build an OFFLINE, per-user Windows setup. Nothing is downloaded at install time.
-# Build machine prerequisites: Windows Rust/MSVC, Inno Setup 6, Pi/Node
-# and offline WebView2. Release payload verification is a dedicated Rust tool.
+# Build machine prerequisites: Windows Rust/MSVC, Inno Setup 6 and WebView2.
+# Pi and Node are external prerequisites, never bundled or modified by Setup.
 # Never copy personal .env, session data or tokens into the setup.
 [CmdletBinding()]
 param(
     [string]$VesperExe = "",
-    [string]$PiRuntime = "",
     [string]$NativeRuntime = "",
     [string]$WebView2Installer = "",
     [string]$InnoCompiler = "",
@@ -19,7 +18,6 @@ $Root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $Version = [regex]::Match((Get-Content (Join-Path $Root 'app\crate\Cargo.toml') -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
 if (-not $Version) { throw 'Cannot determine Vesper version' }
 if (-not $VesperExe) { $VesperExe = Join-Path $Root "tmp\build\windows\Vesper-$Version-x64.exe" }
-if (-not $PiRuntime) { $PiRuntime = Join-Path $Root 'dev\packaging\windows\runtime-pi' }
 if (-not $NativeRuntime) { $NativeRuntime = Join-Path $Root 'dev\packaging\windows\runtime-native' }
 if (-not $WebView2Installer) { $WebView2Installer = Join-Path $Root 'dev\packaging\windows\runtime-webview2-installer.exe' }
 if (-not $OutputDir) { $OutputDir = Join-Path $Root 'tmp\releases\windows\current' }
@@ -43,11 +41,6 @@ if ($exeVersion -ne $Version -and $exeVersion -ne "$Version.0") {
 if (-not (Test-Path (Join-Path $NativeRuntime 'vcruntime140.dll') -PathType Leaf) -or
     -not (Test-Path (Join-Path $NativeRuntime 'msvcp140.dll') -PathType Leaf)) {
     throw "Missing signed redistributable app-local C++ runtime: $NativeRuntime. Run prepare-crt.ps1 first."
-}
-if (-not (Test-Path (Join-Path $PiRuntime 'node.exe') -PathType Leaf) -or
-    -not (Test-Path (Join-Path $PiRuntime 'PI-LICENSE.txt') -PathType Leaf) -or
-    -not (Test-Path (Join-Path $PiRuntime 'node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js') -PathType Leaf)) {
-    throw "Missing bundled Pi CLI and Node.js: $PiRuntime. Copy a clean official Pi+Node installation into runtime-pi."
 }
 if (-not (Test-Path $WebView2Installer -PathType Leaf)) {
     throw "Missing offline Microsoft WebView2 setup: $WebView2Installer. Run prepare-webview2.ps1 first."
@@ -79,9 +72,6 @@ $ReleaseTool = Join-Path $ReleaseToolTarget 'debug\vesper-release-payload.exe'
 if (-not (Test-Path $ReleaseTool -PathType Leaf)) {
     throw 'Compiled Rust release payload tool missing'
 }
-& (Join-Path $PiRuntime 'node.exe') (Join-Path $PiRuntime 'node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js') --version
-if ($LASTEXITCODE -ne 0) { throw 'Bundled Pi + Node smoke test failed' }
-
 # Keep the staging path short: deeply nested Node modules otherwise exceed
 # Windows MAX_PATH during Copy-Item or Inno source enumeration.
 $work = Join-Path $env:TEMP ('vs-bld-' + [guid]::NewGuid().ToString('N').Substring(0,8))
@@ -92,8 +82,6 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $stage 'runtime\native'), (Join-Path $stage 'tools') -Force | Out-Null
     & $ReleaseTool build-browser $IntegrationSources $work
     if ($LASTEXITCODE -ne 0) { throw 'Standalone Aurora Hub staging failed' }
-    & $ReleaseTool copy $PiRuntime (Join-Path $stage 'runtime\pi') 'runtime/pi'
-    if ($LASTEXITCODE -ne 0) { throw 'Pi release staging failed' }
     Copy-Item -Path (Join-Path $NativeRuntime '*') -Destination (Join-Path $stage 'runtime\native')
     Copy-Item $WebView2Installer (Join-Path $stage 'runtime\webview2-installer.exe')
     Copy-Item (Join-Path $PSScriptRoot 'scripts\stop-managed.ps1') (Join-Path $stage 'tools\stop-managed.ps1')
@@ -104,8 +92,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Release payload filtering failed' }
     & $ReleaseTool audit $stage
     if ($LASTEXITCODE -ne 0) { throw 'Release payload contains development files' }
-    & (Join-Path $stage 'runtime\pi\node.exe') (Join-Path $stage 'runtime\pi\node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js') --version
-    if ($LASTEXITCODE -ne 0) { throw 'Filtered Pi runtime failed validation' }
     $files = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
     foreach ($file in $files) {
         $name = $file.Name.ToLowerInvariant()
@@ -118,7 +104,8 @@ try {
     $manifest = [ordered]@{
         version = $Version
         architecture = 'windows-x64'
-        dependencies = @('vesper-rust', 'mcp-rust', 'pi-cli', 'nodejs', 'msvc-crt-app-local', 'webview2-evergreen-offline-installer')
+        dependencies = @('vesper-rust', 'mcp-rust', 'msvc-crt-app-local', 'webview2-evergreen-offline-installer')
+        external_prerequisites = @('pi-cli', 'nodejs >=20.10')
         files = $files.Count
         generated_at = (Get-Date).ToUniversalTime().ToString('o')
         note = 'No keys, sessions, tokens, user database or NGROK_AUTHTOKEN are included.'

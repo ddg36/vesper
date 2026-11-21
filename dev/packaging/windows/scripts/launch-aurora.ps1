@@ -56,11 +56,6 @@ try {
 } catch {}
 
 if ($Python -eq (Join-Path $Root 'runtime\python\python.exe')) {
-    $bundledNode = Join-Path $Root 'runtime\pi\node.exe'
-    if (Test-Path -LiteralPath $bundledNode -PathType Leaf) {
-        $env:VESPER_NODE_BIN = $bundledNode
-        $env:PATH = (Split-Path -Parent $bundledNode) + ';' + $env:PATH
-    }
     # Each installed machine owns private state in its Windows profile.
     $dataRoot = if ($env:VESPER_DATA_DIR) { $env:VESPER_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'vesper' }
     $data = Join-Path $dataRoot 'aurora'

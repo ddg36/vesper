@@ -1,15 +1,17 @@
 # Vesper Setup for Windows x64
 
-Vesper Setup contains the Rust desktop app, the native MCP server, Pi with its
-private Node.js runtime, Microsoft WebView2 and its own uninstaller. Aurora Hub
-for Chrome and Edge is a separate ZIP. ngrok is configured in Vesper and uses
-the user's installed ngrok agent. A destination PC needs no Python or WSL.
+Vesper Setup contains the Rust desktop app, native MCP server, Microsoft WebView2
+and its own uninstaller. **Pi CLI and Node.js 20.10+ are external prerequisites:**
+they must be installed separately before running Setup. The installer never
+installs, replaces or updates Pi or Node. Aurora Hub for Chrome and Edge is a
+separate ZIP. ngrok uses the user's installed agent. No Python or WSL is required.
 ## What is installed
 
 Interactive Setup always shows the destination folder, including during repair
 or update. Before copying files, its Ready page lists the core app, Aurora/MCP
-in Rust, Pi with private Node.js, the uninstaller and
-the detected WebView2 action. It also shows the separate data directory,
+in Rust, the uninstaller and the detected WebView2 action. Pi and Node appear
+under a separate **external prerequisites** heading. Setup checks that Pi and
+Node are present before copying files. It also shows the separate data directory,
 data-preservation policy and manual browser/model/tunnel configuration.
 The summary uses the currently selected destination and `VESPER_DATA_DIR`
 when set. Both Spanish and English are available. Silent command-line
@@ -20,7 +22,9 @@ The reviewed Aurora Hub asset hashes are checked when building the separate ZIP.
 
 - `%LOCALAPPDATA%\Programs\Vesper\Vesper.exe`: Rust, SQLite, native
   Tauri window, embedded Preact UI and Pi extension.
-- `runtime/pi/`: Pi CLI and its own Node.js.
+- Pi and Node.js are **not** stored under the Vesper application directory.
+  On Windows Vesper discovers external `pi.cmd`/`pi.exe` (including the usual
+  npm and pi-node folders) and compatible `node.exe` independently of Setup.
 - WebView2 Evergreen standalone x64 installer is embedded, then conditionally
   installed offline when Windows lacks WebView2. Windows 11 usually already has
   this runtime; its Evergreen security updates remain Microsoft's responsibility.

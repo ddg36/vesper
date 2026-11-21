@@ -1,6 +1,5 @@
-; Vesper complete offline Windows installation (Inno Setup 6).
-; Build only after packaging/windows/build-setup.ps1 has validated all components.
-; The target machine needs no prior Python, WSL, Node, Rust or tunnel agent.
+; Vesper Windows installation (Inno Setup 6). Pi and Node.js must already
+; be installed separately; this Setup never downloads or bundles either one.
 ; Evergreen WebView2 is installed offline only if Windows lacks it.
 #ifndef Stage
   #error "Build with /DStage=<absolute staging directory>"
@@ -52,10 +51,8 @@ Source: "{#Stage}\tools\stop-managed.ps1"; DestDir: "{tmp}"; DestName: "vesper-s
 Source: "{#Stage}\runtime\install-files.json"; DestDir: "{tmp}"; DestName: "vesper-setup-files.json"; Flags: dontcopy
 Source: "{#Stage}\runtime\retired-files.json"; DestDir: "{tmp}"; DestName: "vesper-retired-files.json"; Flags: dontcopy
 Source: "{#Stage}\Vesper.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#Stage}\runtime\pi\*"; DestDir: "{app}\runtime\pi"; Flags: recursesubdirs createallsubdirs ignoreversion
-; App-local signed release CRT for Vesper and bundled Node.
+; App-local signed release CRT for Vesper, never an external Node installation.
 Source: "{#Stage}\runtime\native\*.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#Stage}\runtime\native\*.dll"; DestDir: "{app}\runtime\pi"; Flags: ignoreversion
 Source: "{#Stage}\tools\stop-managed.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "{#Stage}\tools\vesper-unified.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "{#Stage}\runtime\install-manifest.json"; DestDir: "{app}\runtime"; Flags: ignoreversion
@@ -221,9 +218,65 @@ begin
   Log('Vesper maintenance ' + Action + ': exit=' + IntToStr(ExitCode));
 end;
 
+function PathHasFile(FileName: String): Boolean;
+var
+  Folders, Folder: String;
+  Divider: Integer;
+begin
+  Result := False;
+  Folders := GetEnv('PATH') + ';';
+  while Folders <> '' do begin
+    Divider := Pos(';', Folders);
+    if Divider = 0 then break;
+    Folder := Trim(Copy(Folders, 1, Divider - 1));
+    Delete(Folders, 1, Divider);
+    if Folder = '' then continue;
+    if (Folder[1] = '"') and (Folder[Length(Folder)] = '"') then
+      Folder := Copy(Folder, 2, Length(Folder) - 2);
+    if FileExists(AddBackslash(Folder) + FileName) then begin
+      Result := True;
+      exit;
+    end;
+  end;
+end;
+
+function ExternalPiPresent(): Boolean;
+begin
+  Result := (GetEnv('VESPER_PI_BIN') <> '') and FileExists(GetEnv('VESPER_PI_BIN'));
+  if Result then exit;
+  Result := PathHasFile('pi.cmd') or PathHasFile('pi.exe') or
+    FileExists(ExpandConstant('{userappdata}\npm\pi.cmd')) or
+    FileExists(ExpandConstant('{localappdata}\pi-node\current\pi.cmd')) or
+    FileExists(ExpandConstant('{userprofile}\.pi\agent\bin\pi.cmd'));
+end;
+
+function ExternalNodePresent(): Boolean;
+begin
+  Result := (GetEnv('VESPER_NODE_BIN') <> '') and FileExists(GetEnv('VESPER_NODE_BIN'));
+  if Result then exit;
+  Result := PathHasFile('node.exe') or
+    FileExists(ExpandConstant('{autopf}\nodejs\node.exe')) or
+    FileExists(ExpandConstant('{localappdata}\pi-node\current\node.exe'));
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  if not ExternalPiPresent() then begin
+    Result := CustomMessage('MissingPiPrerequisite');
+    exit;
+  end;
+  if not ExternalNodePresent() then begin
+    Result := CustomMessage('MissingNodePrerequisite');
+    exit;
+  end;
+  // Windows cleanup tools can remove a protected temporary directory while
+  // a setup wizard is open. Recreate it before extracting maintenance files.
+  if not DirExists(ExpandConstant('{tmp}')) then
+    if not ForceDirectories(ExpandConstant('{tmp}')) then begin
+      Result := CustomMessage('MissingSetupTemp');
+      exit;
+    end;
   ExtractTemporaryFile('vesper-setup-maintenance.ps1');
   ExtractTemporaryFile('vesper-setup-files.json');
   ExtractTemporaryFile('vesper-retired-files.json');
@@ -297,9 +350,11 @@ begin
     CustomMessage('IncludedComponents') + NewLine +
     Space + FmtMessage(CustomMessage('CoreComponent'), ['{#AppVersion}']) + NewLine +
     Space + CustomMessage('AuroraComponent') + NewLine +
-    Space + CustomMessage('PiComponent') + NewLine +
     Space + CustomMessage('UninstallerComponent') + NewLine +
     Space + WebViewStatus + NewLine + NewLine +
+    CustomMessage('ExternalPrerequisites') + NewLine +
+    Space + CustomMessage('PiPrerequisite') + NewLine +
+    Space + CustomMessage('NodePrerequisite') + NewLine + NewLine +
     CustomMessage('UserDataFolder') + NewLine + Space + DataPath + NewLine +
     Space + CustomMessage('DataPreserved') + NewLine + NewLine +
     CustomMessage('BrowserPairing') + NewLine +
@@ -327,8 +382,18 @@ CoreComponent=Vesper %1: desktop app, interface and SQLite support
 es.CoreComponent=Vesper %1: aplicación de escritorio, interfaz y soporte SQLite
 AuroraComponent=Native Rust MCP server and Aurora Hub bridge, with MCP initially off
 es.AuroraComponent=Servidor MCP nativo en Rust y puente Aurora Hub, con MCP apagado por defecto
-PiComponent=Pi coding agent and its private Node.js runtime
-es.PiComponent=Agente Pi y su entorno privado de Node.js
+ExternalPrerequisites=Required separately (never included or modified by Setup):
+es.ExternalPrerequisites=Requisitos externos (nunca incluidos ni modificados por el instalador):
+PiPrerequisite=Pi coding agent must already be installed
+es.PiPrerequisite=El agente Pi debe estar instalado previamente
+NodePrerequisite=Node.js 20.10+ must already be installed
+es.NodePrerequisite=Node.js 20.10+ debe estar instalado previamente
+MissingPiPrerequisite=Pi coding agent is required before installing Vesper. Install Pi separately, then restart this Setup. Vesper does not include or install Pi.
+es.MissingPiPrerequisite=Debes instalar el agente Pi por separado antes de instalar Vesper. Instala Pi y vuelve a ejecutar este instalador. Vesper no incluye ni instala Pi.
+MissingNodePrerequisite=Node.js 20.10+ is required before installing Vesper. Install Node.js separately, then restart this Setup.
+es.MissingNodePrerequisite=Debes instalar Node.js 20.10+ por separado antes de instalar Vesper. Instala Node.js y vuelve a ejecutar este instalador.
+MissingSetupTemp=Windows removed Setup's temporary folder. Close Setup and run the installer again.
+es.MissingSetupTemp=Windows eliminó la carpeta temporal del instalador. Ciérralo y vuelve a ejecutarlo.
 TunnelComponent=Optional ngrok connection from Settings, using your installed ngrok agent
 es.TunnelComponent=Conexión opcional con ngrok desde Ajustes usando el agente instalado por el usuario
 UninstallerComponent=Uninstaller in the application folder and Start menu shortcuts

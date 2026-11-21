@@ -45,7 +45,7 @@ function UninstallFixture([string]$extra = '') {
 }
 New-Item -ItemType Directory -Path $stage,$data,$outside -Force | Out-Null
 try {
-    foreach ($file in @('Vesper.exe','runtime\pi\fixture.txt','runtime\native\fixture.dll',
+    foreach ($file in @('Vesper.exe','runtime\native\fixture.dll',
         'runtime\webview2-installer.exe','runtime\install-manifest.json',
         'runtime\install-files.json','runtime\retired-files.json',
         'tools\vesper-unified.ps1')) { WriteFixture $file }
@@ -89,8 +89,10 @@ end;
     $memo = Get-Content -LiteralPath (Join-Path $work 'ready.txt') -Raw -Encoding UTF8
     $registered = Get-ItemProperty -LiteralPath $reg
     Assert ($registered.DisplayVersion -eq '0.0.0') 'Windows DisplayVersion does not match the installed Setup version'
-    Assert ($memo.Contains($app) -and $memo.Contains($data)) 'Ready page omitted the actual program/data destinations'
-    Assert ($memo.Contains('Included components') -and $memo.Contains('Aurora') -and $memo.Contains('Node.js') -and $memo.Contains('Microsoft WebView2')) 'Ready page omitted installed components'
+    $expectedData = if ($env:VESPER_DATA_DIR) { $env:VESPER_DATA_DIR } else { $data }
+    Assert ($memo.Contains($app) -and $memo.Contains($expectedData)) 'Ready page omitted the actual program/data destinations'
+    Assert ($memo.Contains('Included components') -and $memo.Contains('Aurora') -and $memo.Contains('Microsoft WebView2')) 'Ready page omitted installed components'
+    Assert ($memo.Contains('Required separately') -and $memo.Contains('Pi coding agent') -and $memo.Contains('Node.js 20.10+')) 'Ready page omitted external prerequisites'
     Assert ($memo.Contains('Aurora Hub is available separately')) 'Ready page must identify Aurora Hub as a separate download'
     Assert ($memo.Contains('Install Vesper in the selected folder')) 'A fresh installation was described as an update'
     Assert (Test-Path -LiteralPath $uninstaller) 'Uninstaller missing from the actual application folder'

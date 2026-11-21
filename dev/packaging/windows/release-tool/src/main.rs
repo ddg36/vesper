@@ -560,7 +560,7 @@ fn prune(stage: &Path) -> Result<()> {
 fn audit(stage: &Path) -> Result<()> {
     let allowed: HashSet<&str> = ["vesper.exe", "runtime", "tools"].into_iter().collect();
     let runtime: HashSet<&str> = [
-        "pi",
+        // Pi and Node belong to the user; their private runtime is never shipped.
         "native",
         "webview2-installer.exe",
         "install-manifest.json",
@@ -624,7 +624,8 @@ fn audit(stage: &Path) -> Result<()> {
                 .as_str()
                 .context("Retired entry missing sha256")?;
             ensure!(
-                excluded(raw) && hash.is_match(sha) && !stage.join(&normalized).exists(),
+                (excluded(raw) || normalized.starts_with("runtime/pi/"))
+                    && hash.is_match(sha) && !stage.join(&normalized).exists(),
                 "Unsafe or current retired payload entry: {raw}"
             );
         }
@@ -665,7 +666,6 @@ mod tests {
     fn stage(root: &Path) -> PathBuf {
         let s = root.join("stage");
         write(&s, "Vesper.exe", b"MZ");
-        fs::create_dir_all(s.join("runtime/pi")).unwrap();
         fs::create_dir_all(s.join("runtime/native")).unwrap();
         fs::create_dir_all(s.join("tools")).unwrap();
         write(&s, "tools/stop-managed.ps1", b"Stop-Process");
@@ -714,13 +714,11 @@ mod tests {
     fn audit_enforces_installer_topology() {
         let tmp = sandbox();
         let s = stage(tmp.path());
-        write(
-            &s,
-            "runtime/pi/node_modules/openai/resources/users/index.ts",
-            b"export class Users {}",
-        );
+        write(&s, "runtime/native/msvcp140.dll", b"reviewed CRT");
         audit(&s).unwrap();
         for (name, content) in [
+            ("runtime/pi/node.exe", "old private Pi runtime"),
+            ("runtime/pi/node_modules/openai/resources/users/index.ts", "export class Users {}"),
             ("docs/readme.md", "x"),
             ("runtime/old/tmp.json", "{}"),
             ("runtime/pi/profiles/owner.json", "{}"),
@@ -730,6 +728,19 @@ mod tests {
             assert!(audit(&s).is_err(), "accepted {name}");
             fs::remove_file(p).unwrap();
         }
+    }
+    #[test]
+    fn retirement_accepts_previous_bundled_pi_without_shipping_it() {
+        let tmp = sandbox();
+        let s = stage(tmp.path());
+        let ledger = json!({"files": [{
+            "path": "runtime/pi/node.exe",
+            "sha256": "a".repeat(64),
+        }]});
+        write(&s, "runtime/retired-files.json", &serde_json::to_vec(&ledger).unwrap());
+        audit(&s).unwrap();
+        write(&s, "runtime/pi/node.exe", b"obsolete embedded Node");
+        assert!(audit(&s).is_err(), "retired file was present in new installer");
     }
     #[test]
     fn browser_zip_checks_hashes_and_references() {
@@ -764,7 +775,7 @@ mod tests {
         assert!(safe_browser_path("../escape").is_err());
     }
     #[test]
-    fn filtered_copy_and_prune_preserve_runtime() {
+    fn filtered_copy_cannot_bypass_external_pi_packaging_gate() {
         let tmp = sandbox();
         let source = tmp.path().join("source");
         let dest = tmp.path().join("copied");
@@ -793,7 +804,7 @@ mod tests {
         assert!(s
             .join("runtime/pi/node_modules/example-sdk/index.js")
             .exists());
-        audit(&s).unwrap();
+        assert!(audit(&s).is_err(), "old bundled Pi payload must be rejected");
         assert!(prune(tmp.path()).is_err());
     }
 

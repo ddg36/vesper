@@ -22,10 +22,10 @@ foreach ($file in $files) {
     }
 }
 $inno = Get-Content (Join-Path $PSScriptRoot 'vesper.iss') -Raw
-foreach ($name in @('Vesper.exe', 'runtime\pi', 'runtime\webview2', 'vesper-unified.ps1', '[UninstallDelete]')) {
+foreach ($name in @('Vesper.exe', 'runtime\webview2', 'vesper-unified.ps1', '[UninstallDelete]', 'PiPrerequisite')) {
     if (-not $inno.Contains($name)) { throw "Missing required installer item: $name" }
 }
-foreach ($name in @('sidecars', 'runtime\python', 'runtime\tunnel', 'tools\openai-tunnel')) {
+foreach ($name in @('sidecars', 'runtime\pi', 'runtime\python', 'runtime\tunnel', 'tools\openai-tunnel')) {
     if ($inno.Contains("{#Stage}\$name")) { throw "Legacy payload still ships: $name" }
 }
 Write-Output ('WINDOWS_INSTALLER_SOURCE_OK scripts=' + $files.Count)

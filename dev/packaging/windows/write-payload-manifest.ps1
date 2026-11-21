@@ -10,7 +10,6 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File) {
     if ($relative -like 'runtime\native\*') {
         if ($file.Extension -ne '.dll') { continue }
         $paths.Add($file.Name)
-        $paths.Add('runtime\pi\' + $file.Name)
     } else { $paths.Add($relative) }
 }
 @($paths | Sort-Object -Unique) | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'runtime\install-files.json') -Encoding UTF8

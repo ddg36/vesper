@@ -22,17 +22,8 @@ pub fn run() {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(parent) = exe.parent() {
             let runtimes = parent.join("runtime");
-            let pi_node = runtimes.join("pi/node.exe");
-            let pi_cli = runtimes.join("pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js");
-            if pi_node.is_file() && pi_cli.is_file() {
-                std::env::set_var("VESPER_PI_BIN", &pi_cli);
-                std::env::set_var("VESPER_NODE_BIN", &pi_node);
-                let old = std::env::var_os("PATH").unwrap_or_default();
-                if let Ok(path) = std::env::join_paths(std::iter::once(runtimes.join("pi"))
-                    .chain(std::env::split_paths(&old))) {
-                    std::env::set_var("PATH", path);
-                }
-            }
+            // Pi and Node.js belong to the user and are discovered independently.
+            // Never override them with a private runtime under Vesper's install.
             let webview = runtimes.join("webview2");
             if webview.join("msedgewebview2.exe").is_file() {
                 std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", webview);
@@ -97,8 +88,10 @@ pub fn run() {
             });
             if let Err(error) = setup_tray(app.handle()) {
                 tracing::warn!(%error, "Windows tray unavailable");
-                show_window(app.handle(), None);
             }
+            // The tray is a secondary entry point, never the default UI.
+            // Open the main window on every interactive desktop launch.
+            show_window(app.handle(), None);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -186,6 +179,11 @@ fn show_window(app: &AppHandle, action: Option<&'static str>) {
 
 fn open_window(app: &AppHandle, desktop: &Desktop) -> tauri::Result<()> {
     let window = if let Some(window) = app.get_webview_window("main") {
+        // An earlier build could leave the WebView displaying a raw API
+        // response instead of the application. Recover without relaunching.
+        if window.url().is_ok_and(|url| url.path().starts_with("/api/")) {
+            window.navigate(desktop.url.clone())?;
+        }
         deliver_shortcuts(&window, desktop);
         window
     } else {
@@ -197,6 +195,15 @@ fn open_window(app: &AppHandle, desktop: &Desktop) -> tauri::Result<()> {
                 let desktop = window.state::<Desktop>();
                 let loaded = page.event() == PageLoadEvent::Finished
                     && page.url().origin() == desktop.url.origin();
+                // Never strand the desktop on an unauthenticated API JSON
+                // response. API requests belong to fetch, not top-level UI.
+                if loaded && page.url().path().starts_with("/api/") {
+                    tracing::warn!(url = %page.url(), "desktop navigated to API instead of UI");
+                    if let Err(error) = window.navigate(desktop.url.clone()) {
+                        tracing::warn!(%error, "desktop UI navigation recovery failed");
+                    }
+                    return;
+                }
                 desktop.navigation.lock().unwrap().loaded = loaded;
                 if loaded {
                     deliver_shortcuts(&window, &desktop);
