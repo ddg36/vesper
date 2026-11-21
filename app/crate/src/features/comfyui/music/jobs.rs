@@ -239,7 +239,9 @@ fn convert(bytes: &[u8], args: &[&str], near: &Path, ext: &str) -> Result<Vec<u8
     // explicit flag to say what it is.
     let to = near.with_extension(format!("convert.{ext}"));
     std::fs::write(&from, bytes).map_err(|e| e.to_string())?;
-    let run = std::process::Command::new(ffmpeg)
+    let mut command = std::process::Command::new(ffmpeg);
+    crate::core::process::hide_console_sync(&mut command);
+    let run = command
         .args(["-hide_banner", "-loglevel", "error", "-y", "-i"])
         .arg(&from)
         .args(args)
@@ -288,7 +290,9 @@ pub fn latent_seconds(path: &Path) -> Option<f64> {
 pub fn peaks(audio: &Path, want: usize) -> Result<(Vec<f32>, f64), String> {
     let ffmpeg = crate::core::discovery::find_binary("ffmpeg", &[])
         .ok_or("ffmpeg is not on this machine")?;
-    let run = std::process::Command::new(ffmpeg)
+    let mut command = std::process::Command::new(ffmpeg);
+    crate::core::process::hide_console_sync(&mut command);
+    let run = command
         .args(["-hide_banner", "-loglevel", "error", "-i"])
         .arg(audio)
         .args(["-ac", "1", "-ar", "8000", "-f", "s16le", "-"])

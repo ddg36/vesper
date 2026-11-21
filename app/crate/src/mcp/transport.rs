@@ -65,6 +65,7 @@ impl Conn {
         let link = if server.transport == "stdio" {
             let args: Vec<String> = serde_json::from_str(&server.args).unwrap_or_default();
             let mut cmd = tokio::process::Command::new(server.command.as_deref().ok_or("mcp.no_command")?);
+            crate::core::process::hide_console(&mut cmd);
             cmd.args(args).envs(secrets).stdin(Stdio::piped()).stdout(Stdio::piped())
                 .stderr(Stdio::null()).kill_on_drop(true);
             if let Some(cwd) = cwd { cmd.current_dir(cwd); }

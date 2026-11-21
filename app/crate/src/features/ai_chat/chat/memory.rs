@@ -13,7 +13,7 @@ use axum::Json;
 use serde_json::{json, Value};
 
 use super::checkpoints::{
-    changed_since, clip, commit_id, folder, language, list, store, ReviewBody,
+    review_diff, clip, commit_id, folder, language, list, store, ReviewBody,
 };
 use crate::api::ApiError;
 use crate::core::auth::AuthError;
@@ -109,20 +109,23 @@ pub async fn remember_route(
     if before.contains(&mark(commit)) {
         return Ok(Json(json!({ "saved": false })));
     }
-    let mut diff = changed_since(&store(), &dir, &id, commit, None)
+    let mut diff = review_diff(&store(), &dir, &id, commit, &body.tool_checkpoints)
         .await
         .map_err(ApiError::internal)?;
     if diff.trim().is_empty() {
         return Ok(Json(json!({ "saved": false })));
     }
     clip(&mut diff, DIFF_MAX);
-    let request = list(&store(), &dir, &id)
-        .await
-        .map_err(ApiError::internal)?
-        .into_iter()
-        .find(|c| c.id == commit)
-        .map(|c| c.label)
-        .unwrap_or_default();
+    let request = match body.request {
+        Some(text) => text.chars().take(2000).collect(),
+        None => list(&store(), &dir, &id)
+            .await
+            .map_err(ApiError::internal)?
+            .into_iter()
+            .find(|c| c.id == commit)
+            .map(|c| c.label)
+            .unwrap_or_default(),
+    };
     let (notes, _) = crate::llm::complete_local(
         &state.pi.agent_dir(),
         &format!("{MEMORY_PROMPT}{}", language(&body.lang)),

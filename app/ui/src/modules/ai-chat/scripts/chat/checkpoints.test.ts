@@ -1,6 +1,6 @@
 // node --experimental-strip-types ui/src/modules/ai-chat/scripts/chat/checkpoints.test.ts
 import assert from 'node:assert/strict';
-import { checkpointsOf, editedTurn, momentOf, parseDiff, readableDiff, sideBySide, tally, toolCheckpoints } from './checkpoints.ts';
+import { checkpointsOf, editedTurn, editedToolIds, reviewCheckpoints, momentOf, parseDiff, readableDiff, sideBySide, tally, toolCheckpoints } from './checkpoints.ts';
 
 const cp = (id: string, at: number, label = 'msg') => ({ id, at, label });
 const messages = [{ entryId: 'u1', timestamp: 10_000 }, { entryId: 'u2', timestamp: 50_000 }, { entryId: 'u3', timestamp: 90_000 }];
@@ -43,4 +43,9 @@ const tool = (name: string) => ({ role: 'assistant', content: [{ type: 'toolCall
 assert.equal(editedTurn([{ role: 'user', entryId: 'u1' }, tool('edit'), { role: 'user', entryId: 'u2' }, tool('read')]), null, 'the last turn only read');
 assert.equal(editedTurn([{ role: 'user', entryId: 'u1' }, tool('read'), tool('write')]), 'u1');
 assert.equal(editedTurn([tool('edit')]), null);
+const call = (name: string, id: string) => ({ role: 'assistant', content: [{ type: 'toolCall', name, id }] });
+const turn = [{ role: 'user' }, call('write', 'old'), { role: 'user' }, call('read', 'r'), call('edit', 'a'), call('write', 'b'), call('edit', 'c')];
+assert.deepEqual(editedToolIds(turn), ['a', 'b', 'c']);
+assert.deepEqual(editedToolIds([{ role: 'user' }, call('read', 'r'), call('bash', 'b')]), []);
+assert.deepEqual(reviewCheckpoints(['a', 'b', 'c'], [cp('three', 3, 'tool c src/a.ts'), cp('two', 2, 'tool b src/b.ts'), cp('one', 1, 'tool a src/a.ts')]), ['one', 'two']);
 console.log('checkpoints ok');

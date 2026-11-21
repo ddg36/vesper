@@ -55,6 +55,7 @@ pub fn start(
     let out = std::fs::File::create(&log).map_err(|e| e.to_string())?;
     let err = out.try_clone().map_err(|e| e.to_string())?;
     let mut cmd = tokio::process::Command::new(command);
+    crate::core::process::hide_console(&mut cmd);
     cmd.args(args).stdin(Stdio::null()).stdout(out).stderr(err);
     if let Some(dir) = cwd.filter(|d| !d.is_empty()) {
         cmd.current_dir(dir);

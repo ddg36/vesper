@@ -25,6 +25,7 @@ pub mod mobile_outbox;
 pub mod ngrok;
 pub mod notifications;
 pub mod paths;
+pub mod process;
 pub mod permissions;
 pub mod pruning;
 pub mod sessions;

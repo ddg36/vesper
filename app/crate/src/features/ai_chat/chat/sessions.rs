@@ -301,7 +301,9 @@ pub async fn share(
         "high",
     )
     .await?;
-    let out = tokio::process::Command::new(gh)
+    let mut command = tokio::process::Command::new(gh);
+    crate::core::process::hide_console(&mut command);
+    let out = command
         .args(["gist", "create"])
         .arg(&file)
         .output()

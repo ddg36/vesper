@@ -75,7 +75,7 @@ import { addSpent, isLocal, prefs as routerPrefs, route, type RouterPrefs, saveP
 import { tokenUse } from '../../scripts/chat/transcript';
 import { pendingDelivered, type PendingSend, type PendingSendPhase } from '../../scripts/chat/pendingSend.ts';
 import { useCheckpoints } from '../../scripts/chat/useCheckpoints';
-import { editedTurn, readableDiff } from '../../scripts/chat/checkpoints';
+import { editedToolIds, editedTurn, readableDiff } from '../../scripts/chat/checkpoints';
 import { finishedEdits } from '../../scripts/chat/ghost';
 import { type Link, onNavigate, takeLink } from '../../../../navigate';
 import { useCast } from '../../scripts/characters/useCast';
@@ -199,15 +199,30 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
     if (!ended) return;
     const turnModel = modelKey(chat.piState?.model);
     addSpent(turnCost(chat.transcript.messages));
-    const entry = editedTurn(chat.transcript.messages);
-    const checkpoint = entry ? checkpoints.byMessage.get(entry) : undefined;
-    if (!checkpoint) return;
-    const writeDown = () => { checkpoints.remember(checkpoint.id, currentLang()).catch(() => {}); };
-    if (!autoReview) return writeDown();
-    setReview({ status: 'loading' });
-    checkpoints.review(checkpoint.id, currentLang())
-      .then(r => { if (!r.empty) score(turnModel, isLgtm(r.review)); setReview(r.empty ? null : { status: 'done', text: r.review }); }, (e: any) => setReview({ status: 'error', code: e?.code ?? String(e) }))
-      .finally(writeDown);
+    const messages = chat.transcript.messages;
+    const ids = editedToolIds(messages);
+    if (!ids.length) return;
+    const entry = editedTurn(messages);
+    const legacy = entry ? checkpoints.byMessage.get(entry) : undefined;
+    const user = [...messages].reverse().find(m => m.role === 'user');
+    const request = typeof user?.content === 'string' ? user.content
+      : user?.content?.flatMap(b => b.type === 'text' ? [b.text] : []).join('\n');
+    void (async () => {
+      const commits = legacy ? [legacy.id] : await checkpoints.reviewIds(ids);
+      const [first, ...extra] = commits;
+      if (!first) return;
+      const lang = currentLang();
+      const writeDown = () => checkpoints.remember(first, lang, extra, request).catch(() => {});
+      if (!autoReview) { await writeDown(); return; }
+      setReview({ status: 'loading' });
+      try {
+        const r = await checkpoints.review(first, lang, extra);
+        if (!r.empty) score(turnModel, isLgtm(r.review));
+        setReview(r.empty ? null : { status: 'done', text: r.review });
+      } catch (e: any) {
+        setReview({ status: 'error', code: e?.code ?? String(e) });
+      } finally { await writeDown(); }
+    })();
   }, [chat.transcript.busy]);
   // Each edit / write that finishes while the chat is open runs its file's tests (a failing one turns the tool red).
   const [ghosts, setGhosts] = useState<Record<string, Ghost>>({});

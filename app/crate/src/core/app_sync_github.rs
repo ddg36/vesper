@@ -66,7 +66,9 @@ fn parse_git_credential(output: &[u8]) -> Option<String> {
 }
 
 async fn git_credential() -> Result<String, ApiError> {
-    let mut child = Command::new("git")
+    let mut command = Command::new("git");
+    crate::core::process::hide_console(&mut command);
+    let mut child = command
         .args(["credential", "fill"])
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "never")

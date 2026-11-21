@@ -153,7 +153,9 @@ pub fn hand_off(file: &Path) -> bool {
         return false;
     };
     let err = out.try_clone();
-    std::process::Command::new("sh")
+    let mut trainer = std::process::Command::new("sh");
+    crate::core::process::hide_console_sync(&mut trainer);
+    trainer
         .args(["-c", &command])
         .env("VESPER_DATASET", file)
         .stdout(out)

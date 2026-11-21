@@ -85,6 +85,7 @@ pub(super) async fn control(
             };
             let remote_action = request.action.as_str();
             let mut command = tokio::process::Command::new(executable);
+            crate::core::process::hide_console(&mut command);
             command.args([
                 "-o", "BatchMode=yes",
                 "-o", "ConnectTimeout=7",
@@ -223,6 +224,7 @@ async fn delete_generated_output(
     let path = format!("/home/deml/models/comfyui/output/{filename}");
     let command = format!("test -f {path} && test ! -L {path} && rm -- {path}");
     let mut process = tokio::process::Command::new(executable);
+    crate::core::process::hide_console(&mut process);
     process.args([
         "-o", "BatchMode=yes", "-o", "ConnectTimeout=7",
         "-o", "StrictHostKeyChecking=yes", &target, &command,

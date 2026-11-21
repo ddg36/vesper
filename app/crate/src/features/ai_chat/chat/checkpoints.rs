@@ -1,11 +1,7 @@
-// Checkpoints (as Roo Code's): before each of the person's messages starts a
-// turn, a snapshot of the chat's folder goes into a shadow git repository
-// under vesper's data (one per folder; the folder and its own .git are never
-// touched), on the chat's own ref and index. Restoring puts the folder back
-// as it was at a checkpoint: changed files go back, files created since go
-// away, deleted ones return. A snapshot is taken first, so a restore can be
-// undone too. The folder's .gitignore counts, plus the build and dependency
-// folders no snapshot wants.
+// File checkpoints are taken before edit/write tools, never before a
+// conversational prompt. A shadow Git repository saves selected paths and
+// their scope. Legacy full snapshots remain readable. Scoped restores and
+// their undo may touch only the recorded paths.
 // Routes: /api/ai-chat/chats/:id/checkpoints (list),
 // …/checkpoints/:commit/changes (what a restore would change),
 // …/checkpoints/:commit/restore.
@@ -27,7 +23,7 @@ use crate::core::sessions::Caller;
 use crate::core::{chats, paths};
 use crate::state::AppState;
 
-/// A snapshot slower than this (a huge folder) is skipped: a turn never waits long.
+/// Bound the time spent saving files before a mutation.
 const SNAPSHOT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Left out of every snapshot, besides what the folder's .gitignore leaves out.
@@ -63,7 +59,10 @@ fn shadow(store: &Path, folder: &Path) -> PathBuf {
 
 /// git on the shadow repository with the folder as its work tree and this chat's own index.
 async fn git(repo: &Path, folder: &Path, chat_id: &str, args: &[&str]) -> std::io::Result<String> {
-    let out = Command::new("git")
+    let mut command = Command::new("git");
+    crate::core::process::hide_console(&mut command);
+    let out = command
+        .arg("--literal-pathspecs")
         .arg(format!("--git-dir={}", repo.display()))
         .arg(format!("--work-tree={}", folder.display()))
         .args(args)
@@ -89,7 +88,10 @@ async fn git_with(
     input: &str,
 ) -> std::io::Result<String> {
     use tokio::io::AsyncWriteExt;
-    let mut child = Command::new("git")
+    let mut command = Command::new("git");
+    crate::core::process::hide_console(&mut command);
+    let mut child = command
+        .arg("--literal-pathspecs")
         .arg(format!("--git-dir={}", repo.display()))
         .arg(format!("--work-tree={}", folder.display()))
         .args(args)
@@ -119,7 +121,9 @@ async fn open(store: &Path, folder: &Path, chat_id: &str) -> std::io::Result<Pat
     let repo = shadow(store, folder);
     if !repo.join("HEAD").is_file() {
         tokio::fs::create_dir_all(&repo).await?;
-        let out = Command::new("git")
+        let mut command = Command::new("git");
+        crate::core::process::hide_console(&mut command);
+        let out = command
             .args(["init", "--quiet", "--bare"])
             .arg(&repo)
             .output()
@@ -202,6 +206,18 @@ pub fn inside(folder: &Path, raw: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
+/// A scoped checkpoint refers to a regular file or a not-yet-created file
+/// within the workspace, not a directory or a link to another location.
+fn safe_file_target(folder: &Path, target: &Path) -> bool {
+    let Ok(root) = folder.canonicalize() else { return false; };
+    if let Ok(meta) = target.symlink_metadata() {
+        if !meta.is_file() || meta.file_type().is_symlink() { return false; }
+    }
+    target.ancestors().find(|p| p.exists())
+        .and_then(|p| p.canonicalize().ok())
+        .is_some_and(|p| p.starts_with(&root))
+}
+
 /// The chat's index brought to the folder as it is: all of it, or only `paths`
 /// (a path gone from the folder leaves the index too).
 async fn stage(repo: &Path, folder: &Path, chat: &str, paths: &[String]) -> std::io::Result<()> {
@@ -248,17 +264,13 @@ pub async fn snapshot(
     )
     .await
     .ok();
-    let message = format!(
-        "{now_ms} {}",
-        label
-            .lines()
-            .next()
-            .unwrap_or_default()
-            .chars()
-            .take(160)
-            .collect::<String>()
-    );
-    let mut args = vec!["commit-tree", tree.as_str(), "-m", message.as_str()];
+    let line = label.lines().next().unwrap_or_default();
+    // A tool label carries its path for the existing client. Do not truncate
+    // that path; the authoritative scope is also stored in the commit body.
+    let subject = if line.starts_with("tool ") { line.to_owned() } else { line.chars().take(160).collect() };
+    let message = format!("{now_ms} {subject}");
+    let scope = format!("vesper-scope-v1 {}", serde_json::to_string(paths).map_err(std::io::Error::other)?);
+    let mut args = vec!["commit-tree", tree.as_str(), "-m", message.as_str(), "-m", scope.as_str()];
     if let Some(parent) = parent.as_deref().filter(|p| !p.is_empty()) {
         args.extend(["-p", parent]);
     }
@@ -267,20 +279,43 @@ pub async fn snapshot(
     Ok(commit)
 }
 
-/// Before a turn: a snapshot, skipped (and said) when it fails or takes too long.
-pub async fn before_turn(folder: &Path, chat_id: &str, label: &str) {
-    match tokio::time::timeout(
-        SNAPSHOT_TIMEOUT,
-        snapshot(&store(), folder, chat_id, &[], label, now_ms()),
-    )
-    .await
-    {
-        Ok(Ok(_)) => {}
-        Ok(Err(err)) => tracing::warn!(%err, chat_id, "checkpoint skipped"),
-        Err(_) => {
-            tracing::warn!(chat_id, folder = %folder.display(), "checkpoint skipped: the folder takes too long to snapshot")
+/// Enforce the file scope even when a caller requests a whole-folder restore.
+async fn scoped_paths(
+    store: &Path, folder: &Path, chat: &str, commit: &str, requested: &[String],
+) -> std::io::Result<Vec<String>> {
+    let chat = chat_key(chat)?;
+    let repo = shadow(store, folder);
+    // Do not accept a commit from another chat's history, even in a shared repo.
+    git(&repo, folder, chat, &["merge-base", "--is-ancestor", commit, &format!("refs/vesper/{chat}")]).await?;
+    let body = git(&repo, folder, chat, &["show", "-s", "--format=%B", commit]).await?;
+    let subject = body.lines().next().unwrap_or_default();
+    let label = subject.split_once(' ').map(|(_, l)| l).unwrap_or_default();
+    let recorded = if let Some(scope) = body.lines().skip(1).find_map(|line| line.strip_prefix("vesper-scope-v1 ")) {
+        serde_json::from_str::<Vec<String>>(scope).map_err(std::io::Error::other)?
+    } else if let Some(tool) = label.strip_prefix("tool ") {
+        let (_, path) = tool.split_once(' ').ok_or_else(|| std::io::Error::other("checkpoint.bad_scope"))?;
+        if label.chars().count() >= 160 {
+            return Err(std::io::Error::other("checkpoint.legacy_scope_unknown"));
+        }
+        vec![path.to_owned()]
+    } else if label.starts_with(RESTORING) && label.ends_with(" partly") {
+        return Err(std::io::Error::other("checkpoint.legacy_scope_unknown"));
+    } else {
+        Vec::new()
+    };
+    for path in recorded.iter().chain(requested.iter()) {
+        if inside(folder, path).as_deref() != Some(path.as_str()) || !safe_file_target(folder, &folder.join(path)) {
+            return Err(std::io::Error::other("checkpoint.bad_scope"));
         }
     }
+    if recorded.is_empty() { return Ok(requested.to_vec()); }
+    if requested.is_empty() {
+        return Ok(recorded);
+    }
+    if requested.iter().any(|path| !recorded.contains(path)) {
+        return Err(std::io::Error::other("checkpoint.outside_scope"));
+    }
+    Ok(requested.to_vec())
 }
 
 pub(super) fn now_ms() -> i64 {
@@ -324,6 +359,14 @@ pub async fn list(store: &Path, folder: &Path, chat_id: &str) -> std::io::Result
     if !repo.join("HEAD").is_file() {
         return Ok(Vec::new());
     }
+    // Empty history is a filesystem check, not a Git subprocess.
+    let reference = format!("refs/vesper/{chat}");
+    if !repo.join(&reference).is_file() {
+        let packed = tokio::fs::read_to_string(repo.join("packed-refs")).await.unwrap_or_default();
+        if !packed.lines().any(|line| line.split_once(' ').is_some_and(|(_, name)| name == reference)) {
+            return Ok(Vec::new());
+        }
+    }
     let log = git(
         &repo,
         folder,
@@ -350,6 +393,8 @@ pub async fn changes(
     paths: &[String],
 ) -> std::io::Result<Vec<Change>> {
     let chat = chat_key(chat_id)?;
+    let scope = scoped_paths(store, folder, chat, commit, paths).await?;
+    let paths = scope.as_slice();
     let repo = open(store, folder, chat).await?;
     stage(&repo, folder, chat, paths).await?;
     let now = git(&repo, folder, chat, &["write-tree"]).await?;
@@ -379,6 +424,8 @@ pub async fn diff(
     paths: &[String],
 ) -> std::io::Result<String> {
     let chat = chat_key(chat_id)?;
+    let scope = scoped_paths(store, folder, chat, commit, paths).await?;
+    let paths = scope.as_slice();
     let repo = open(store, folder, chat).await?;
     stage(&repo, folder, chat, paths).await?;
     let now = git(&repo, folder, chat, &["write-tree"]).await?;
@@ -414,28 +461,18 @@ pub async fn changed_since(
     to: Option<&str>,
 ) -> std::io::Result<String> {
     let chat = chat_key(chat_id)?;
+    let scope = scoped_paths(store, folder, chat, commit, &[]).await?;
     let repo = open(store, folder, chat).await?;
     let end = match to {
         Some(to) => to.to_string(),
         None => {
-            stage(&repo, folder, chat, &[]).await?;
+            stage(&repo, folder, chat, &scope).await?;
             git(&repo, folder, chat, &["write-tree"]).await?
         }
     };
-    git(
-        &repo,
-        folder,
-        chat,
-        &[
-            "diff",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-renames",
-            commit,
-            end.as_str(),
-        ],
-    )
-    .await
+    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-renames", commit, end.as_str(), "--"];
+    args.extend(scope.iter().map(String::as_str));
+    git(&repo, folder, chat, &args).await
 }
 
 /// What the reviewer reads at most (the model's window, and a review stays quick).
@@ -459,6 +496,8 @@ pub async fn restore(
     paths: &[String],
 ) -> std::io::Result<(Vec<Change>, String)> {
     let chat = chat_key(chat_id)?;
+    let scope = scoped_paths(store, folder, chat, commit, paths).await?;
+    let paths = scope.as_slice();
     let label = format!(
         "{RESTORING} {commit}{}",
         if paths.is_empty() { "" } else { " partly" }
@@ -509,7 +548,9 @@ pub async fn restore(
 
 /// git on a shadow repository alone (no folder): its refs and its packing.
 async fn bare(repo: &Path, args: &[&str]) -> std::io::Result<String> {
-    let out = Command::new("git")
+    let mut command = Command::new("git");
+    crate::core::process::hide_console(&mut command);
+    let out = command
         .arg(format!("--git-dir={}", repo.display()))
         .args(args)
         .kill_on_drop(true)
@@ -648,6 +689,8 @@ pub async fn restore_hunks(
 ) -> std::io::Result<(Vec<Change>, String)> {
     let chat = chat_key(chat_id)?;
     let paths: Vec<String> = chosen.keys().cloned().collect();
+    if paths.is_empty() { return Err(std::io::Error::other("checkpoint.no_hunks")); }
+    let paths = scoped_paths(store, folder, chat, commit, &paths).await?;
     let before = snapshot(
         store,
         folder,
@@ -851,6 +894,41 @@ pub struct ReviewBody {
     /// The person's language (the review is written in it).
     #[serde(default)]
     pub(super) lang: String,
+    /// Additional checkpoints for files first touched by this same turn.
+    #[serde(default)]
+    pub(super) tool_checkpoints: Vec<String>,
+    #[serde(default)]
+    pub(super) request: Option<String>,
+}
+
+/// Review a turn using the first saved state of each affected file, not a
+/// workspace-wide snapshot. Existing callers with a legacy commit still work.
+pub(super) async fn review_diff(
+    store: &Path, folder: &Path, chat: &str, first: &str, extra: &[String],
+) -> std::io::Result<String> {
+    if extra.is_empty() {
+        return changed_since(store, folder, chat, first, None).await;
+    }
+    if extra.len() > 499 {
+        return Err(std::io::Error::other("checkpoint.too_many_tools"));
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut out = String::new();
+    for commit in std::iter::once(first).chain(extra.iter().map(String::as_str)) {
+        if commit.len() != 40 || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(std::io::Error::other("checkpoint.bad_id"));
+        }
+        let scope = scoped_paths(store, folder, chat, commit, &[]).await?;
+        if scope.len() != 1 {
+            return Err(std::io::Error::other("checkpoint.bad_review_scope"));
+        }
+        if seen.insert(scope[0].clone()) {
+            out.push_str(&changed_since(store, folder, chat, commit, None).await?);
+            out.push('\n');
+            if out.len() >= REVIEW_MAX { break; }
+        }
+    }
+    Ok(out)
 }
 
 /// Only retry a transient concurrent Git-index lock, never a bad commit or
@@ -875,7 +953,7 @@ pub async fn review_route(
     let commit = commit_id(&commit)?;
     let mut retries = 0u64;
     let mut diff = loop {
-        match changed_since(&store(), &dir, &id, commit, None).await {
+        match review_diff(&store(), &dir, &id, commit, &body.tool_checkpoints).await {
             Ok(diff) => break diff,
             Err(err) if retries < 3 && transient_index_lock(&err) => {
                 retries += 1;
@@ -933,6 +1011,12 @@ pub async fn tool_route(
     let Some(path) = inside(&dir, &call.path) else {
         return Ok(Json(json!({ "saved": false })));
     };
+    // A file tool must not turn a directory, junction, or symlink into a
+    // recursive checkpoint. Resolve the closest existing ancestor as well.
+    let target = dir.join(&path);
+    if !safe_file_target(&dir, &target) {
+        return Ok(Json(json!({ "saved": false })));
+    }
     let id: String = call
         .tool_call_id
         .chars()
@@ -993,14 +1077,16 @@ mod tests {
             ]
         );
         assert!(chat_key("../evil").is_err());
-        let folder = Path::new("/work/app");
+        let root = std::env::temp_dir();
+        let folder = root.join("work").join("app");
+        let absolute = folder.join("src").join("a.rs");
         assert_eq!(
-            inside(folder, "/work/app/src/a.rs").as_deref(),
+            inside(&folder, &absolute.to_string_lossy()).as_deref(),
             Some("src/a.rs")
         );
-        assert_eq!(inside(folder, "./src/a.rs").as_deref(), Some("src/a.rs"));
-        assert_eq!(inside(folder, "/elsewhere/a.rs"), None);
-        assert_eq!(inside(folder, "src/../../etc/passwd"), None);
+        assert_eq!(inside(&folder, "./src/a.rs").as_deref(), Some("src/a.rs"));
+        assert_eq!(inside(&folder, &root.join("elsewhere").join("a.rs").to_string_lossy()), None);
+        assert_eq!(inside(&folder, "src/../../etc/passwd"), None);
         assert!(chat_key("7f3a-b_2").is_ok());
     }
 
@@ -1137,6 +1223,9 @@ mod tests {
             .await
             .unwrap();
         assert!(turn.contains("-a1") && turn.contains("+a2"), "{turn}");
+        let reviewed = review_diff(&store, &folder, "chat-2", &edit, &[write.clone(), edit.clone()]).await.unwrap();
+        assert_eq!(reviewed.matches("diff --git a/a.txt b/a.txt").count(), 1, "{reviewed}");
+        assert!(reviewed.contains("+a2") && reviewed.contains("+new") && !reviewed.contains("b.txt"), "{reviewed}");
         assert!(
             shown.contains("-a2") && shown.contains("+a1") && !shown.contains("b.txt"),
             "{shown}"
@@ -1185,10 +1274,38 @@ mod tests {
             .await
             .unwrap();
         assert!(
-            between.contains("+a2") && between.contains("+b2") && !between.contains("b3"),
+            between.contains("+a2") && !between.contains("b.txt") && !between.contains("b3"),
             "{between}"
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn first_file_checkpoint_never_restores_untracked_neighbors() {
+        let root = std::env::temp_dir().join(format!("vesper-scope-{}", uuid::Uuid::new_v4()));
+        let (store, folder) = (root.join("checkpoints"), root.join("work"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.txt"), "old").unwrap();
+        std::fs::write(folder.join("unrelated.txt"), "untouched").unwrap();
+        assert!(list(&store, &folder, "conversation").await.unwrap().is_empty());
+        assert!(!store.exists(), "listing a plain chat must not initialize Git");
+        let id = snapshot(&store, &folder, "conversation", &["a.txt".into()], "tool call_1 a.txt", 1).await.unwrap();
+        std::fs::write(folder.join("a.txt"), "new").unwrap();
+        assert_eq!(changes(&store, &folder, "conversation", &id, &[]).await.unwrap(),
+            vec![Change { status: "M".into(), path: "a.txt".into() }]);
+        assert!(restore(&store, &folder, "conversation", &id, &["unrelated.txt".into()]).await.is_err());
+        let (_, undo) = restore(&store, &folder, "conversation", &id, &[]).await.unwrap();
+        assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "old");
+        assert_eq!(std::fs::read_to_string(folder.join("unrelated.txt")).unwrap(), "untouched");
+        restore(&store, &folder, "conversation", &undo, &[]).await.unwrap();
+        assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(folder.join("unrelated.txt")).unwrap(), "untouched");
+        let new = snapshot(&store, &folder, "conversation", &["created.txt".into()], "tool call_2 created.txt", 2).await.unwrap();
+        std::fs::write(folder.join("created.txt"), "new file").unwrap();
+        restore(&store, &folder, "conversation", &new, &[]).await.unwrap();
+        assert!(!folder.join("created.txt").exists());
+        assert!(folder.join("unrelated.txt").exists());
+        std::fs::remove_dir_all(root).ok();
     }
 
     /// Two changes far apart in one file: only the first goes back.

@@ -498,8 +498,8 @@ async fn serve(state: AppState, caller: Caller, socket: WebSocket) {
                         }
                         _ => match authorize(&state, &caller, &chat_id, &command).await {
                             Ok(()) => {
-                                // A message that starts a turn (not one queued while Pi works): the
-                                // chat's folder is saved first, to come back to (checkpoints.rs).
+                                // A prompt updates chat activity only. File checkpoints are taken
+                                // by the Pi extension immediately before edit/write tools.
                                 if command["type"] == "prompt"
                                     && command.get("streamingBehavior").is_none()
                                 {
@@ -509,21 +509,6 @@ async fn serve(state: AppState, caller: Caller, socket: WebSocket) {
                                         .is_ok()
                                     {
                                         state.hub.publish(caller.user_id, json!({ "type": "chats_changed", "chat_id": chat_id, "draft_only": false }));
-                                    }
-                                    if let Ok(Some(folder)) = paths::workspace(
-                                        &state.db,
-                                        &paths::data_dir(),
-                                        caller.user_id,
-                                        Some(&chat_id),
-                                    )
-                                    .await
-                                    {
-                                        super::checkpoints::before_turn(
-                                            &folder,
-                                            &chat_id,
-                                            command["message"].as_str().unwrap_or_default(),
-                                        )
-                                        .await;
                                     }
                                 }
                                 run_command(&state.db, &lane, &chat_id, &agent_dir, command).await

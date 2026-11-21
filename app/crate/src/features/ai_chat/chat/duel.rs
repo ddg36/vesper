@@ -48,7 +48,9 @@ pub fn duels_root() -> PathBuf {
 }
 
 async fn git(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
-    let mut child = Command::new("git")
+    let mut command = Command::new("git");
+    crate::core::process::hide_console(&mut command);
+    let mut child = command
         .arg("-C")
         .arg(dir)
         .args(args)

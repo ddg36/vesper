@@ -58,7 +58,7 @@ export function TimeMachine({ checkpoints, messageOf, diff, onRestore, onBranch,
         <Spacer />
         <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
         {entryId && <Button variant="outline" icon="split" disabled={busy} onClick={() => act(() => onBranch(entryId, point))}>{t('chat.time_branch')}</Button>}
-        {point && <Button icon="history" disabled={busy || !shown?.text} onClick={() => act(() => onRestore(point))}>{t('chat.time_restore')}</Button>}
+        {point && <Button icon="history" disabled={busy || !shown?.text} onClick={() => act(() => onRestore(point))}>{t(moment?.kind === 'tool' || moment?.kind === 'restore' ? 'chat.time_restore_files' : 'chat.time_restore')}</Button>}
       </DialogFooter>
     </DialogContent>
   );

@@ -57,7 +57,9 @@ pub async fn execute(
     code: &str,
     cwd: &Path,
 ) -> (bool, String, String, Option<String>) {
-    let spawned = tokio::process::Command::new(program)
+    let mut command = tokio::process::Command::new(program);
+    crate::core::process::hide_console(&mut command);
+    let spawned = command
         .args(args)
         .current_dir(cwd)
         .stdin(Stdio::piped())

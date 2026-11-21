@@ -1,6 +1,5 @@
-// Checkpoints (crate …/chat/checkpoints.rs): the chat's folder saved just
-// before each of the person's messages starts a turn. Which message each
-// one belongs to: the one taken between that message and the one before it.
+// Legacy full-workspace snapshots remain linked to messages. New automatic
+// checkpoints belong only to edit/write tools and their recorded files.
 
 export interface Checkpoint { id: string; at: number; label: string }
 /** A file a restore touches: `A` created since (removed), `M` changed (back as it was), `D` deleted since (back). */
@@ -34,6 +33,28 @@ export function editedTurn(messages: { role: string; entryId?: string; content?:
   const edited = messages.slice(last + 1).some(m => m.role === 'assistant' && Array.isArray(m.content)
     && m.content.some((b: any) => b?.type === 'toolCall' && (b.name === 'edit' || b.name === 'write')));
   return edited ? messages[last].entryId! : null;
+}
+
+/** Mutating calls in the last user turn, in execution order. No file
+ * history is requested for ordinary conversation or read-only tools. */
+export function editedToolIds(messages: { role: string; content?: unknown }[]): string[] {
+  const last = messages.map(m => m.role).lastIndexOf('user');
+  if (last < 0) return [];
+  return messages.slice(last + 1).flatMap(m => m.role === 'assistant' && Array.isArray(m.content)
+    ? m.content.filter((b: any) => b?.type === 'toolCall' && (b.name === 'edit' || b.name === 'write') && typeof b.id === 'string').map((b: any) => b.id)
+    : []);
+}
+
+/** Use the earliest saved state of each touched file; a file may be edited repeatedly. */
+export function reviewCheckpoints(ids: string[], checkpoints: Checkpoint[]): string[] {
+  const all = toolCheckpoints(checkpoints);
+  const seen = new Set<string>();
+  return ids.flatMap(id => {
+    const tool = all.get(id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80));
+    if (!tool || seen.has(tool.path)) return [];
+    seen.add(tool.path);
+    return [tool.checkpoint.id];
+  });
 }
 
 /** What a checkpoint was taken for, for a timeline: before a message (its words), a tool's file, or a restore. */
