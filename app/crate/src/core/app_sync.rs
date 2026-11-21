@@ -54,6 +54,7 @@ pub struct Status {
     pub arch: &'static str,
     pub feed: Feed,
     pub connected: bool,
+    pub auth_source: &'static str,
     pub ready: Option<Ready>,
 }
 #[derive(Serialize)]
@@ -163,12 +164,14 @@ pub async fn save_feed(db: &SqlitePool, user_id: i64, feed: Feed) -> Result<Feed
     Ok(feed)
 }
 pub async fn status(db: &SqlitePool, user_id: i64) -> Result<Status, ApiError> {
+    let source = crate::core::app_sync_github::auth_source(user_id).await;
     Ok(Status {
         installed: env!("CARGO_PKG_VERSION"),
         os: std::env::consts::OS,
         arch: std::env::consts::ARCH,
         feed: get_feed(db, user_id).await?,
-        connected: crate::core::app_sync_github::connected(user_id),
+        connected: source != "none",
+        auth_source: source,
         ready: read_ready(user_id).filter(|r| newer(&r.version, env!("CARGO_PKG_VERSION")).is_ok_and(|v| v)),
     })
 }
@@ -274,7 +277,7 @@ pub async fn notify_updates(db: &SqlitePool, hub: &crate::core::hub::Hub) -> Res
         "SELECT user_id FROM user_settings WHERE key = ?")
         .bind(CONFIG_KEY).fetch_all(db).await?;
     for (user_id,) in users {
-        if !crate::core::app_sync_github::connected(user_id) { continue; }
+        if !crate::core::app_sync_github::connected(user_id).await { continue; }
         let result = match check(db, user_id).await {
             Ok(value) if value.available => value,
             _ => continue,

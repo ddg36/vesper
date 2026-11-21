@@ -173,12 +173,18 @@ immutable: allocate a newer version before publishing another build. Set `origin
 only after creating/selecting your real private repository; never guess its URL or
 upload unreviewed worktree changes and private runtime data.
 
-On each Windows installation, open **Settings > App updates** and supply the same
-GitHub owner, repository and OAuth App client ID. Connect with GitHub Device Flow
-on each machine. The authorization token is stored under Windows DPAPI, not inside
-an executable or the repository. Settings and the notification bell check the
-newest private stable release; checks are periodic (about every six hours) and
-do not download without an explicit click. **Download and install** downloads
+On each Windows installation, open **Settings > App updates** and supply the
+same private GitHub owner and repository. If Windows Git Credential Manager
+already holds an authorized github.com credential, Vesper automatically reuses
+that credential noninteractively for private Release API calls; it is never
+copied into the database, logged or included in the installer. This requires
+Git and a previously authorized account on that machine, but neither is an
+installer prerequisite. On machines without Git authentication, the optional
+OAuth App Device Flow remains available (with a configured client ID). Its
+token is stored under Windows DPAPI, not inside the executable or repository.
+Settings and the notification bell check the newest private stable release
+when the backend starts and every 30 minutes while running; checks never
+download or install anything without an explicit click. **Download and install** downloads
 and validates the package SHA-256 before launching the full Setup. Inno's
 `stop-managed.ps1` handles stopping just that installation, restoring managed
 services, preserving `%LOCALAPPDATA%\\vesper` and restarting Vesper. If the

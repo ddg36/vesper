@@ -1,10 +1,10 @@
 // Private GitHub Releases transport and GitHub OAuth device authorization.
 // Credentials never enter SQLite, release manifests, UI status or logs.
-use std::{collections::HashMap, path::PathBuf, sync::OnceLock, time::{Duration, Instant}};
+use std::{collections::HashMap, path::PathBuf, process::Stdio, sync::OnceLock, time::{Duration, Instant}};
 use axum::http::StatusCode;
 use reqwest::{header, Client, Response, Url};
 use serde::{Deserialize, Serialize};
-use tokio::sync::Mutex;
+use tokio::{io::AsyncWriteExt, process::Command, sync::Mutex};
 
 use super::{app_sync::{Feed, Manifest, Package}, paths, secure_store};
 use crate::api::ApiError;
@@ -37,9 +37,61 @@ pub fn configured(feed: &Feed) -> bool { segment(&feed.owner) && segment(&feed.r
 fn secret_path(user_id: i64) -> PathBuf {
     paths::data_dir().join("secrets").join(format!("github-updates-{user_id}.dpapi"))
 }
-pub fn connected(user_id: i64) -> bool { secret_path(user_id).is_file() }
+// Existing Git Credential Manager authentication is sufficient for a private
+// GitHub release feed; installing or registering a separate OAuth App is not
+// required. Credential lookup is noninteractive, scoped to github.com and
+// never persists or logs the token in Vesper's database.
+fn parse_git_credential(output: &[u8]) -> Option<String> {
+    if output.len() > 8192 { return None; }
+    let text = std::str::from_utf8(output).ok()?;
+    let mut protocol = None;
+    let mut host = None;
+    let mut password = None;
+    for line in text.lines() {
+        if let Some((key, value)) = line.trim_end_matches('\r').split_once('=') {
+            match key {
+                "protocol" => protocol = Some(value),
+                "host" => host = Some(value),
+                "password" => password = Some(value),
+                _ => (),
+            }
+        }
+    }
+    if protocol != Some("https") || host != Some("github.com") { return None; }
+    let token = password?;
+    if !(20..=2048).contains(&token.len()) || !token.bytes().all(|b| b.is_ascii_graphic()) {
+        return None;
+    }
+    Some(token.to_owned())
+}
+
+async fn git_credential() -> Result<String, ApiError> {
+    let mut child = Command::new("git")
+        .args(["credential", "fill"])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GCM_INTERACTIVE", "never")
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn().map_err(|_| auth_required())?;
+    let mut stdin = child.stdin.take().ok_or_else(auth_required)?;
+    stdin.write_all(b"protocol=https\nhost=github.com\n\n")
+        .await.map_err(|_| auth_required())?;
+    drop(stdin);
+    let output = tokio::time::timeout(Duration::from_secs(10), child.wait_with_output())
+        .await.map_err(|_| auth_required())?.map_err(|_| auth_required())?;
+    if !output.status.success() { return Err(auth_required()); }
+    parse_git_credential(&output.stdout).ok_or_else(auth_required)
+}
+
+pub async fn auth_source(user_id: i64) -> &'static str {
+    if secret_path(user_id).is_file() { "vesper" }
+    else if git_credential().await.is_ok() { "git" }
+    else { "none" }
+}
+pub async fn connected(user_id: i64) -> bool { auth_source(user_id).await != "none" }
 
 pub async fn access_token(user_id: i64) -> Result<String, ApiError> {
+    if !secret_path(user_id).is_file() { return git_credential().await; }
     let blob = tokio::fs::read_to_string(secret_path(user_id)).await.map_err(|_| auth_required())?;
     let token = secure_store::dpapi("unprotect", &blob).await
         .map_err(|_| error("app_sync.github_auth_unavailable", StatusCode::SERVICE_UNAVAILABLE))?;
@@ -304,6 +356,14 @@ pub async fn poll(user_id: i64) -> Result<PollResult, ApiError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parses_existing_git_credential_without_accepting_another_host() {
+        let data = b"protocol=https\nhost=github.com\nusername=git\npassword=github_pat_valid_example_token\n\n";
+        assert_eq!(parse_git_credential(data).as_deref(), Some("github_pat_valid_example_token"));
+        assert!(parse_git_credential(b"protocol=https\nhost=evil.example\npassword=github_pat_valid_example_token\n").is_none());
+        assert!(parse_git_credential(b"protocol=http\nhost=github.com\npassword=github_pat_valid_example_token\n").is_none());
+        assert!(parse_git_credential(b"protocol=https\nhost=github.com\npassword=invalid\n").is_none());
+    }
     #[test]
     fn rejects_invalid_repository_identifiers() {
         assert!(validate_feed(&Feed { owner: "alice".into(), repo: "vesper".into(), client_id: "".into() }).is_ok());

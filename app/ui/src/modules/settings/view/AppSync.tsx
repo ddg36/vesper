@@ -13,7 +13,7 @@ import { errorText, t } from '../../../i18n';
 
 type Ready = { version: string; file: string; sha256: string; size: number };
 type Feed = { owner: string; repo: string; client_id: string };
-type Status = { installed: string; os: string; arch: string; feed: Feed; connected: boolean; ready: Ready | null };
+type Status = { installed: string; os: string; arch: string; feed: Feed; connected: boolean; auth_source: 'none' | 'git' | 'vesper'; ready: Ready | null };
 type Check = { installed: string; latest: string; available: boolean; package: { file: string; size: number } | null };
 type Device = { user_code: string; verification_uri: string; expires_in: number; interval: number };
 type Poll = { connected: boolean; pending: boolean; interval: number };
@@ -149,6 +149,7 @@ export function AppSync() {
       <Badge variant="outline">Vesper {status?.installed ?? '...'}</Badge>
       <TypographyMuted>{status ? `${status.os} · ${status.arch}` : ''}</TypographyMuted>
       <Badge variant={status?.connected ? 'green' : 'outline'}>{t(status?.connected ? 'app_sync.connected' : 'app_sync.disconnected')}</Badge>
+      {status?.auth_source === 'git' && <TypographyMuted>{t('app_sync.git_existing_login')}</TypographyMuted>}
     </Row></CardContent></Card>
     <Card size="sm">
       <CardHeader><CardTitle>{t('app_sync.github_private')}</CardTitle></CardHeader>
@@ -175,7 +176,7 @@ export function AppSync() {
           <Button size="sm" variant="outline" icon="save" disabled={!changed || pending} onClick={() => void save()}>{t('app_sync.save')}</Button>
           {!status?.connected
             ? <Button size="sm" icon="link" disabled={changed || pending || !status?.feed.client_id || !status?.feed.repo} onClick={() => void connect()}>{t('app_sync.github_connect')}</Button>
-            : <Button size="sm" variant="outline" disabled={pending} onClick={() => void disconnect()}>{t('app_sync.github_disconnect')}</Button>}
+            : status?.auth_source === 'vesper' && <Button size="sm" variant="outline" disabled={pending} onClick={() => void disconnect()}>{t('app_sync.github_disconnect')}</Button>}
           <Button size="sm" variant="outline" icon="refresh" disabled={changed || pending || !status?.connected} onClick={() => void check()}>{t('app_sync.check')}</Button>
         </Row>
         {device && <Alert tone="ok"><Stack gap={2}>
