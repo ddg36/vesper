@@ -22,7 +22,7 @@ import { SendToNoteDialog } from './SendToNoteDialog';
 import { ChatPanel } from './ChatPanels';
 import { Item, ItemContent, ItemGroup, ItemDescription, ItemTitle } from '/ui/components/basics/item/Item.tsx';
 import { matching, piCommands, runSlash, type Panel, type SlashCommand, vesperCommands } from '../../scripts/chat/commands';
-import { TranscriptView } from './TranscriptView';
+import { StableTranscriptView } from './TranscriptView';
 import { ComposerBar, modelKey, QuickAnswer } from './ComposerBar';
 import { ChatWorkspacePanels } from './ChatWorkspacePanels';
 import { type WorkspacePanel, type WorkspaceDirection } from '../../scripts/chat/workspace';
@@ -152,6 +152,9 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
 }) {
   const isActive = useActive();
   const chat = useChat(chatId, text => setDraft(text));
+  // A keystroke must not rescan the entire conversation for usage statistics.
+  const transcriptUsage = useMemo(() => tokenUse(chat.transcript.messages), [chat.transcript.messages]);
+  const visualRounds = useMemo(() => loopRounds(chat.transcript.messages), [chat.transcript.messages]);
   // Feed the transcript's progress line from PulseClock's existing provider probe.
   const [promptSlot, setPromptSlot] = useState<Slot | null>(null);
   useEffect(() => setPromptSlot(null), [chatId]);
@@ -545,7 +548,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
   const autoModel = async (text: string, files: string[], visualSizes: { w: number; h: number }[] = [], visualCount = 0) => {
     const sizes = [...attachments.flatMap(a => (a.size?.w ? [a.size] : [])), ...visualSizes];
     const images = attachments.filter(a => a.image).length + visualCount;
-    const needed = tank({ context: tokenUse(chat.transcript.messages).context, text, files, images: sizes }).after;
+    const needed = tank({ context: transcriptUsage.context, text, files, images: sizes }).after;
     const choice = route({ models, current: chat.piState?.model, cloud: router.cloud, weight: weigh({ text, files: files.join('').length, images }), needed, images: images > 0, spent: spentToday(), budget: router.budget, scores: scores() });
     if (!choice || modelKey(choice.model) === modelKey(chat.piState?.model)) return;
     await chat.run({ type: 'set_model', provider: choice.model.provider, modelId: choice.model.id });
@@ -910,7 +913,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
   );
   const avatarState = dictation.listening ? 'listening' : stateOf(chat.transcript, !!draft.trim());
   // The face follows the feeling of the last reply (its words), as a character's sprite does.
-  const lastReply = textOf([...chat.transcript.messages].reverse().find(m => m.role === 'assistant'));
+  const lastReply = useMemo(() => textOf([...chat.transcript.messages].reverse().find(m => m.role === 'assistant')), [chat.transcript.messages]);
   const mood = useMemo(() => moodOf(emotionOf(lastReply)), [lastReply]);
   const presence = <Presence state={avatarState} mood={mood} src={avatarUrl(imageFor(avatar.config?.images ?? {}, avatarState, mood))} size={30}
     label={`${avatar.config?.name || t('chat.avatar.default_name')} · ${t(`chat.avatar.state_${avatarState}`)}`} onClick={() => setAvatarOpen(true)} />;
@@ -935,7 +938,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
     }
     if (action === 'elsewhere') return onSearchSessions?.(searchSeed(text));
     if (action === 'ask') {
-      setDraft(`${quote}\n\n${draft}`);
+      setDraft(`${quote}\n\n${draftNow.current}`);
       return void setTimeout(() => focusComposer());
     }
     if (SENDS.has(action)) live.tell().then(() => chat.send(`${quote}\n\n${t(`chat.select.ask_${action}`)}`, [], 'followUp')).catch(() => {});
@@ -1028,8 +1031,8 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
       </Button>}
     </Stack>
   ) : (
-    <TranscriptView transcript={shownTranscript} chatId={chatId} pending={pendingSend}
-      contextTokens={tokenUse(chat.transcript.messages).context}
+    <StableTranscriptView transcript={shownTranscript} chatId={chatId} checkpointVersion={checkpoints.all} pending={pendingSend}
+      contextTokens={transcriptUsage.context}
       contextWindow={chat.piState?.model?.contextWindow} promptSlot={promptSlot}
       assistantName={chat.piState?.model?.name ?? chat.piState?.model?.id ?? 'Pi'}
       canRetryVoice={dictation.canRetry}
@@ -1185,7 +1188,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
         )}
         {(() => {
           // A visual loop's rounds in the last turn: how close each look came to the goal.
-          const rounds = loopRounds(chat.transcript.messages);
+          const rounds = visualRounds;
           if (!rounds.length) return null;
           const last = rounds[rounds.length - 1];
           return (
@@ -1200,7 +1203,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
           // The context tank, while something is being written or attached.
           const window = chat.piState?.model?.contextWindow;
           if (!window || (!draft.trim() && !attachments.length)) return null;
-          const fill = tank({ context: tokenUse(chat.transcript.messages).context, window, text: draft, files: attachments.flatMap(a => (a.text ? [a.text] : [])), images: attachments.flatMap(a => (a.size?.w ? [a.size] : [])) });
+          const fill = tank({ context: transcriptUsage.context, window, text: draft, files: attachments.flatMap(a => (a.text ? [a.text] : [])), images: attachments.flatMap(a => (a.size?.w ? [a.size] : [])) });
           return fill.level === 'ok' && fill.full !== null && fill.full < 0.5 ? null : (
             <ContextTank tank={fill} window={window} onCombine={() => combine().catch(() => {})} onDropFiles={() => setAttachments(list => list.filter(a => !a.text))}
               onCompact={() => chat.run({ type: 'compact' }).catch(() => {})} />

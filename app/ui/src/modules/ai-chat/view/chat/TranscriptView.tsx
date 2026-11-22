@@ -3,6 +3,8 @@ import { ImageInline, SimpleImage } from '/ui/components/basics/image/Image.tsx'
 import '/ui/components/basics/image/image.css';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Fragment } from 'preact';
+import { memo } from 'preact/compat';
+import { sameTranscriptRenderInputs } from '../../scripts/chat/transcriptRenderMemo.ts';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '/ui/components/basics/accordion/Accordion.tsx';
 import { CollapsibleLine } from '/ui/components/basics/collapsible/Collapsible.tsx';
@@ -218,7 +220,7 @@ export interface MessageActions {
 }
 
 export function TranscriptView({ transcript, chatId, contextTokens = 0, contextWindow, promptSlot, pending, onRetryPending, canRetryVoice = false, assistantName = 'Pi', models = [], code = mermaidBlocks, tools, picture, onSendToNote, onEdit, onFork, onRegenerate, onEndThinking, onDrawImage, onRestore, hasCheckpoint, previewRestore, onRevertTool, revertable, ghosts, onFixTests, expand, onRemember, onSelect, cast, intro }: {
- transcript: Transcript; chatId?: string; contextTokens?: number; contextWindow?: number; promptSlot?: Slot | null; pending?: PendingSend | null; onRetryPending?: () => void; canRetryVoice?: boolean; assistantName?: string; models?: any[]; code?: CodeRenderer;
+ transcript: Transcript; chatId?: string; checkpointVersion?: unknown; contextTokens?: number; contextWindow?: number; promptSlot?: Slot | null; pending?: PendingSend | null; onRetryPending?: () => void; canRetryVoice?: boolean; assistantName?: string; models?: any[]; code?: CodeRenderer;
  cast?: CastView;
  /** Shown while the conversation is empty (a character's greeting). */
  intro?: ComponentChildren;
@@ -506,3 +508,6 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  </Stack>
  );
 }
+
+/** In ordinary chats, typing changes the composer, not the rendered transcript. */
+export const StableTranscriptView = memo(TranscriptView, sameTranscriptRenderInputs);

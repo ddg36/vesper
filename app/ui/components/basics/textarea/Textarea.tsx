@@ -131,12 +131,15 @@ function InlineRichTextarea({ value = '', placeholder = '', onInput, onFiles, on
  const editor = editorRef.current; if (!editor) return;
  const text = serializeInline(editor, imageLabel);
  const order = chipsOf(editor).map((chip) => chip.dataset.id ?? '');
+ const previousOrder = [...known.current];
  emitted.current = text;
  setHasContent(text.length > 0 || order.length > 0);
  const now = new Set(order);
  known.current.forEach((id) => { if (!now.has(id)) latest.current.onRemoveFile?.(id); });
  known.current = now;
- latest.current.onOrder?.(order);
+ if (previousOrder.length !== order.length || previousOrder.some((id, index) => id !== order[index])) {
+   latest.current.onOrder?.(order);
+ }
  latest.current.onInput?.({ currentTarget: { value: text, order, editor } } as any);
  };
 
