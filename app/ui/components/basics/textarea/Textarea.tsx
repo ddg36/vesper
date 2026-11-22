@@ -1,5 +1,6 @@
 import { h, render as preactRender } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { frameTask } from '../_shared/frameTask.ts';
 import './textarea.css';
 import '../image/image.css';
 import '../lightbox/lightbox.css';
@@ -55,6 +56,11 @@ const chipsOf = (editor: HTMLElement) => [...editor.querySelectorAll<HTMLElement
 
 /** The editor as text: each picture is `[image N]`, N by its place in the text. */
 function serializeInline(editor: HTMLElement, label = IMAGE_LABEL) {
+ // Ordinary typing normally has just one native text node. Avoid traversing
+ // the rich editor tree until a newline or inline image actually needs it.
+ if (editor.childNodes.length === 1 && editor.firstChild?.nodeType === Node.TEXT_NODE) {
+   return (editor.firstChild.textContent || '').replace(/\u00A0/g, ' ');
+ }
  let out = '';
  let n = 0;
  const walk = (parent: Node) => parent.childNodes.forEach((node) => {
@@ -124,6 +130,12 @@ function InlineRichTextarea({ value = '', placeholder = '', onInput, onFiles, on
  latest.current = { onInput, onRemoveFile, onOrder };
  const [dragOver, setDragOver] = useState(false);
  const [hasContent, setHasContent] = useState(() => Boolean(value));
+ const hasContentNow = useRef(Boolean(value));
+ const updateHasContent = (next: boolean) => {
+   if (next === hasContentNow.current) return;
+   hasContentNow.current = next;
+   setHasContent(next);
+ };
  const { onPaste: userOnPaste, onDrop: userOnDrop, onDragOver: userOnDragOver, onDragLeave: userOnDragLeave,...otherRest } = rest as any;
 
  // The editor says what it holds; the pictures that left it (removed, or erased with the text) are told apart.
@@ -133,7 +145,7 @@ function InlineRichTextarea({ value = '', placeholder = '', onInput, onFiles, on
  const order = chipsOf(editor).map((chip) => chip.dataset.id ?? '');
  const previousOrder = [...known.current];
  emitted.current = text;
- setHasContent(text.length > 0 || order.length > 0);
+ updateHasContent(text.length > 0 || order.length > 0);
  const now = new Set(order);
  known.current.forEach((id) => { if (!now.has(id)) latest.current.onRemoveFile?.(id); });
  known.current = now;
@@ -154,9 +166,10 @@ function InlineRichTextarea({ value = '', placeholder = '', onInput, onFiles, on
  const editor = editorRef.current; if (!editor || value === emitted.current) return;
  editor.textContent = value;
  emitted.current = value;
+ const hadChips = known.current.size > 0;
  known.current = new Set();
- latest.current.onOrder?.([]);
- setHasContent(value.length > 0);
+ if (hadChips) latest.current.onOrder?.([]);
+ updateHasContent(value.length > 0);
  if (document.activeElement === editor) {
  const range = document.createRange(); range.selectNodeContents(editor); range.collapse(false);
  const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(range);
@@ -198,27 +211,45 @@ function InlineRichTextarea({ value = '', placeholder = '', onInput, onFiles, on
  );
 }
 
-export function Textarea({ invalid, autoGrow = false, maxRows = 8, variant = 'default', className = '', wrapperClassName = '', attachments, onFiles, onInput, value, hidden,...rest }: any) {
+export function Textarea({ invalid, autoGrow = false, maxRows = 8, variant = 'default', className = '', wrapperClassName = '', attachments, onFiles, onInput, value, hidden, ...rest }: any) {
+ if (['inline', 'inline-images', 'rich-inline', 'inline-composer'].includes(variant)) {
+   const { onKeyDown, ...otherRest } = rest as any;
+   return <InlineRichTextarea value={value} onInput={onInput} onFiles={onFiles} onKeyDown={onKeyDown} wrapperClassName={wrapperClassName} className={className} maxRows={maxRows} hidden={hidden} attachments={attachments} {...otherRest} />;
+ }
+ return <NativeTextarea invalid={invalid} autoGrow={autoGrow} maxRows={maxRows} variant={variant} className={className} wrapperClassName={wrapperClassName} attachments={attachments} onFiles={onFiles} onInput={onInput} value={value} hidden={hidden} {...rest} />;
+}
+
+// Separate native and contentEditable lifetimes so changing a variant never
+// changes hook order or leaves a resize frame attached to an old element.
+function NativeTextarea({ invalid, autoGrow = false, maxRows = 8, variant = 'default', className = '', wrapperClassName = '', attachments, onFiles, onInput, value, hidden, ...rest }: any) {
  const ref = useRef<HTMLTextAreaElement>(null);
  const [dragOver, setDragOver] = useState(false);
  const { onPaste: userOnPaste, onDrop: userOnDrop, onDragOver: userOnDragOver, onDragLeave: userOnDragLeave, onKeyDown: userOnKeyDown,...otherRest } = rest as any;
- if (['inline', 'inline-images', 'rich-inline', 'inline-composer'].includes(variant)) {
- return <InlineRichTextarea value={value} onInput={onInput} onFiles={onFiles} onKeyDown={userOnKeyDown} wrapperClassName={wrapperClassName} className={className} maxRows={maxRows} hidden={hidden} attachments={attachments} {...otherRest} />;
- }
  const isComposerVariant = ['composer', 'chat', 'with-images', 'composer-filled'].includes(variant);
  const needsWrapper = isComposerVariant ||!!attachments ||!!onFiles;
- const fit = () => {
- const el = ref.current; if (!autoGrow ||!el) return;
- const cs = getComputedStyle(el);
- const borders = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
- const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
- const most = line * maxRows + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + borders;
- el.style.height = 'auto';
- const wanted = el.scrollHeight + borders;
- el.style.height = `${Math.min(wanted, most)}px`;
- el.style.overflowY = wanted > most? 'auto' : 'hidden';
- };
- useLayoutEffect(fit, [autoGrow, maxRows, value, attachments]);
+ // Resize is a visual measurement, not part of the input event. Batch reads
+ // and writes once per animation frame; never force layout for each keypress.
+ const fitConfig = useRef({ autoGrow, maxRows });
+ fitConfig.current = { autoGrow, maxRows };
+ const fitTask = useRef<ReturnType<typeof frameTask> | null>(null);
+ if (!fitTask.current) fitTask.current = frameTask(() => {
+   const el = ref.current;
+   const { autoGrow, maxRows } = fitConfig.current;
+   if (!autoGrow || !el) return;
+   const cs = getComputedStyle(el);
+   const borders = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+   const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4;
+   const most = line * maxRows + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + borders;
+   el.style.height = 'auto';
+   const wanted = el.scrollHeight + borders;
+   el.style.height = `${Math.min(wanted, most)}px`;
+   el.style.overflowY = wanted > most ? 'auto' : 'hidden';
+ });
+ useLayoutEffect(() => {
+   if (autoGrow) fitTask.current?.schedule();
+   else fitTask.current?.cancel();
+ }, [autoGrow, maxRows, value, attachments]);
+ useEffect(() => () => fitTask.current?.cancel(), []);
  const handlePaste = (e: ClipboardEvent) => {
  const imageFiles = getImageFilesFromClipboard(e as any);
  if (onFiles && imageFiles.length) { 
@@ -261,7 +292,7 @@ export function Textarea({ invalid, autoGrow = false, maxRows = 8, variant = 'de
  aria-invalid={invalid? 'true' : undefined}
  value={value}
  hidden={hidden}
- onInput={(e: any) => { onInput?.(e); fit(); }}
+ onInput={(e: any) => { onInput?.(e); if (autoGrow) fitTask.current?.schedule(); }}
  onPaste={handlePaste as any}
  onDrop={handleDrop as any}
  onDragOver={handleDragOver as any}

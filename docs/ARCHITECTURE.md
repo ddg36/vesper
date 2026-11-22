@@ -234,6 +234,16 @@ on it (`dev/css-roots.mjs`), and on what breaks the UI at runtime (`dev/check-ui
 
 ### Basics performance
 
+- **Cross-module input contract:** Every text-entry performance fix must start in
+  `components/basics/input` and `components/basics/textarea`, not be duplicated
+  in Chat or another tab. Keep native editing, selection, IME composition, undo,
+  paste, drop, and input callbacks immediate. Memoize native input VNodes with
+  current callbacks, coalesce only derived visual measurements (e.g. auto-grow),
+  cancel queued measurements on unmount, and avoid redundant attachment events.
+  Expensive feature-level rendering remains the responsibility of its owner:
+  split or memoize it rather than suppressing input events globally. Test
+  standalone Basics and at least two distinct consumers, including a lengthy
+  document. Never claim all textboxes inherit a feature-local optimization.
 - High-frequency input and observer notifications use `_shared/frameTask.ts`
   to coalesce visual work before paint. Cancel pending work and detach gesture
   listeners on unmount; commit the final pointer position on release.

@@ -10,6 +10,8 @@ import { Carousel, CarouselContent, CarouselItem } from '/ui/components/basics/c
 import { HoverCard, HoverCardTrigger, HoverCardContent } from '/ui/components/basics/hover-card/HoverCard.tsx';
 import { FloatingPanel } from '/ui/components/basics/_shared/floatingPanel.tsx';
 import { CodeEditor } from '/ui/components/basics/code-editor/CodeEditor.tsx';
+import { Input } from '/ui/components/basics/input/Input.tsx';
+import { Textarea } from '/ui/components/basics/textarea/Textarea.tsx';
 import { useStatus } from '/ui/src/modules/footer/scripts/status.ts';
 import { deferLightboxEditor } from '/ui/components/basics/lightbox/DeferredLightbox.tsx';
 import '/ui/components/tokens.css';
@@ -29,6 +31,51 @@ const pointer = (type: string, x: number, y: number, id = 1) => new PointerEvent
   Object.assign(metrics, gestures.metrics);
   Object.assign(checks, gestures.checks);
   const mount = async (node: any) => { render(null, root); render(node, root); await settle(); };
+
+  // Cross-module contract: Basics/input is used in Settings and search fields;
+  // Basics/textarea is used in Chat, Wiki, Scratchpad, and ComfyUI.
+  let oldInputEvents = 0, newInputEvents = 0;
+  await mount(<Input value="same" onInput={() => oldInputEvents++} />);
+  const stableInput = root.querySelector('input') as HTMLInputElement;
+  render(<Input value="same" onInput={() => newInputEvents++} />, root);
+  await settle();
+  stableInput.dispatchEvent(new Event('input', { bubbles: true }));
+  checks.inputReusesNodeAndLatestHandler = stableInput === root.querySelector('input') &&
+    oldInputEvents === 0 && newInputEvents === 1;
+
+  for (const [variant, label] of [['composer', 'chat'], ['default', 'wiki']] as const) {
+    let inputCount = 0;
+    const longText = 'Reusable editor performance. '.repeat(1000);
+    await mount(<Textarea variant={variant} autoGrow value={longText}
+      onInput={() => inputCount++} />);
+    const textarea = root.querySelector('textarea') as HTMLTextAreaElement;
+    const originalStyle = window.getComputedStyle;
+    let styleReads = 0;
+    window.getComputedStyle = ((target: Element, ...args: any[]) => {
+      if (target === textarea) styleReads++;
+      return originalStyle.call(window, target, ...args as [any]);
+    }) as typeof window.getComputedStyle;
+    try {
+      for (let i = 0; i < 40; i++) {
+        textarea.value += 'x';
+        textarea.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'x', inputType: 'insertText' }));
+      }
+      checks[`${label}InputCallbackImmediate`] = inputCount === 40 && styleReads === 0;
+      await settle();
+      checks[`${label}AutoGrowBatchesLayout`] = styleReads <= 1 && textarea.style.height.length > 0;
+      metrics[`${label}LayoutReadsFor40Inputs`] = styleReads;
+    } finally {
+      window.getComputedStyle = originalStyle;
+    }
+  }
+
+  let inlineEvents = 0, inlineOrderEvents = 0;
+  await mount(<Textarea variant="inline" value="" onInput={() => inlineEvents++}
+    onOrder={() => inlineOrderEvents++} />);
+  const inline = root.querySelector('[role="textbox"]') as HTMLElement;
+  inline.textContent = 'typed without any image chips';
+  inline.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 's' }));
+  checks.inlineEditorEmitsTextWithoutSpuriousImageOrder = inlineEvents === 1 && inlineOrderEvents === 0;
 
   let wheelEnabled = false;
   const row = () => <Row scroll={wheelEnabled} w={200}><span style={{ minWidth: 1000 }}>Long strip</span></Row>;
