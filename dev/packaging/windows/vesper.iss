@@ -85,6 +85,8 @@ var
   CleanupFailed: Boolean;
   UninstallRegistrationFailed: Boolean;
   RemoveVesperData: Boolean;
+  PortPage: TInputQueryWizardPage;
+  PortWriteFailed: Boolean;
   RequirementsPage: TWizardPage;
   PiRequirementStatus: TNewStaticText;
   NodeRequirementStatus: TNewStaticText;
@@ -446,9 +448,57 @@ begin
   RefreshRequirements();
 end;
 
+function DataFolder(): String;
+begin
+  Result := GetEnv('VESPER_DATA_DIR');
+  if Result = '' then Result := ExpandConstant('{localappdata}esper');
+end;
+
+function ExistingAppPort(): String;
+var
+  Raw: AnsiString;
+  Colon, Port: Integer;
+begin
+  Result := '7785';
+  if LoadStringFromFile(AddBackslash(DataFolder()) + 'app.addr', Raw) then begin
+    Raw := Trim(Raw);
+    Colon := Length(Raw);
+    while (Colon > 0) and (Raw[Colon] <> ':') do Colon := Colon - 1;
+    if Colon > 0 then Raw := Copy(Raw, Colon + 1, Length(Raw));
+    Port := StrToIntDef(Raw, 0);
+    if (Port > 1024) and (Port <= 65535) then Result := IntToStr(Port);
+  end;
+end;
+
+function SelectedAppPort(): String;
+begin
+  if WizardSilent then Result := ExistingAppPort()
+  else Result := Trim(PortPage.Values[0]);
+end;
+
+procedure SaveAppPort();
+var
+  Path: String;
+begin
+  Path := DataFolder();
+  if not ForceDirectories(Path) then begin
+    PortWriteFailed := True;
+    exit;
+  end;
+  Path := AddBackslash(Path) + 'app.addr';
+  // Keep manually selected loopback SocketAddr unchanged on repair/upgrade.
+  if FileExists(Path) and (SelectedAppPort() = ExistingAppPort()) then exit;
+  if not SaveStringToFile(Path, SelectedAppPort(), False) then PortWriteFailed := True;
+end;
+
 procedure InitializeWizard();
 begin
-  RequirementsPage := CreateCustomPage(wpSelectDir,
+  PortPage := CreateInputQueryPage(wpSelectDir,
+    CustomMessage('AppPortPageTitle'), CustomMessage('AppPortPageDescription'),
+    CustomMessage('AppPortPageHelp'));
+  PortPage.Add(CustomMessage('AppPortLabel'), False);
+  PortPage.Values[0] := ExistingAppPort();
+  RequirementsPage := CreateCustomPage(PortPage.ID,
     CustomMessage('RequirementsPageTitle'), CustomMessage('RequirementsPageDescription'));
   NodeRequirementStatus := TNewStaticText.Create(RequirementsPage);
   NodeRequirementStatus.Parent := RequirementsPage.Surface;
@@ -492,6 +542,12 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  if CurPageID = PortPage.ID then begin
+    Result := (StrToIntDef(Trim(PortPage.Values[0]), 0) > 1024) and
+              (StrToIntDef(Trim(PortPage.Values[0]), 0) <= 65535);
+    if not Result then
+      SuppressibleMsgBox(CustomMessage('AppPortInvalid'), mbError, MB_OK, IDOK);
+  end;
   if CurPageID = RequirementsPage.ID then begin
     RefreshRequirements();
     Result := NodeReady and PiReady;
@@ -530,6 +586,10 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and MaintenanceStarted then begin
+    // Persist before Restore starts Vesper on the selected app port.
+    SaveAppPort();
+    if PortWriteFailed then
+      SuppressibleMsgBox(CustomMessage('AppPortWriteFailed'), mbError, MB_OK, IDOK);
     CleanupFailed := not RunMaintenance('Clean', False);
     MaintenanceFinished := RunMaintenance('Restore', True);
     UninstallRegistrationFailed := not VerifyUninstallerRegistration();
@@ -558,6 +618,7 @@ begin
   if CleanupFailed then Result := 11;
   if RecoveryFailed then Result := 10;
   if UninstallRegistrationFailed then Result := 12;
+  if PortWriteFailed then Result := 13;
 end;
 
 function WebView2Present(): Boolean;
@@ -594,7 +655,8 @@ begin
     Space + CustomMessage('PiPrerequisite') + NewLine +
     Space + CustomMessage('NodePrerequisite') + NewLine + NewLine +
     CustomMessage('UserDataFolder') + NewLine + Space + DataPath + NewLine +
-    Space + CustomMessage('DataPreserved') + NewLine + NewLine +
+    Space + CustomMessage('DataPreserved') + NewLine +
+    Space + CustomMessage('AppPortSummary') + ' ' + SelectedAppPort() + NewLine + NewLine +
     CustomMessage('BrowserPairing') + NewLine +
     CustomMessage('TunnelComponent') + NewLine +
     CustomMessage('ModelConfiguration');
@@ -602,6 +664,20 @@ begin
 end;
 
 [CustomMessages]
+AppPortPageTitle=Application HTTP port
+es.AppPortPageTitle=Puerto HTTP de la aplicación
+AppPortPageDescription=Choose where the Vesper window and local API listen
+es.AppPortPageDescription=Elige el puerto de la interfaz y API local de Vesper
+AppPortPageHelp=Default: 7785. Use 1025-65535. The MCP port is separate.
+es.AppPortPageHelp=Predeterminado: 7785. Usa 1025-65535. El MCP tiene un puerto aparte.
+AppPortLabel=Application port:
+es.AppPortLabel=Puerto de la aplicación:
+AppPortInvalid=Choose a port between 1025 and 65535.
+es.AppPortInvalid=Elige un puerto entre 1025 y 65535.
+AppPortSummary=App HTTP port:
+es.AppPortSummary=Puerto HTTP de la app:
+AppPortWriteFailed=Could not save the application port. Check the Vesper data folder permissions.
+es.AppPortWriteFailed=No se pudo guardar el puerto. Comprueba los permisos de los datos de Vesper.
 DesktopShortcut=Create a desktop shortcut
 es.DesktopShortcut=Crear un acceso directo en el escritorio
 AdditionalShortcuts=Additional shortcuts:

@@ -15,6 +15,47 @@ use tauri::{
 };
 
 const TRAY: &str = "vesper";
+static APP_HANDLE: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+fn installed_restart_controller() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    if !std::env::args().any(|arg| arg == "--headless")
+        || !crate::core::integrations::is_packaged() { return None; }
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let script = dir.join("tools").join("vesper-unified.ps1");
+    script.is_file().then_some((script, dir))
+}
+
+pub(crate) fn restart_available() -> bool {
+    APP_HANDLE.get().is_some() || installed_restart_controller().is_some()
+}
+
+/// Tauri handles interactive restarts. A supervised headless installation
+/// delegates to its verified, installation-scoped Windows controller.
+pub(crate) fn request_restart() -> bool {
+    if let Some(app) = APP_HANDLE.get().cloned() {
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(350));
+            app.request_restart();
+        });
+        return true;
+    }
+    let Some((script, dir)) = installed_restart_controller() else { return false; };
+    let mut command = std::process::Command::new("powershell.exe");
+    command.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+        "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(script).args(["-Action", "Restart", "-InstallDir"])
+        .arg(dir);
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(350));
+        if let Err(error) = command.spawn() {
+            tracing::warn!(%error, "Could not invoke supervised Vesper restart");
+        }
+    });
+    true
+}
+
 
 pub fn run() {
     // A complete installer places optional companions beside Vesper.exe.
@@ -30,13 +71,7 @@ pub fn run() {
             }
         }
     }
-    // The installed unified Vesper is the single user-facing endpoint: 7785.
-    // Development builds keep 7780, and an explicit VESPER_ADDR wins in tests.
-    if std::env::var_os("VESPER_ADDR").is_none()
-        && crate::core::integrations::is_packaged()
-    {
-        std::env::set_var("VESPER_ADDR", "127.0.0.1:7785");
-    }
+    // App bind selection belongs to paths::listen_addr, not the Tauri shell.
     // A portable Vesper keeps its data under the OS app-data dir unless moved,
     // so it never writes into the folder it happens to run from.
     if std::env::var_os("VESPER_DATA_DIR").is_none() {
@@ -81,6 +116,7 @@ pub fn run() {
                 });
                 ready_rx.recv()?
             };
+            let _ = APP_HANDLE.set(app.handle().clone());
             app.manage(Desktop {
                 url: format!("http://{addr}").parse()?,
                 opening: Mutex::new(()),

@@ -136,7 +136,12 @@ function ScratchpadPanel() {
             {session === 'unpaired' && (
               <Stack gap={2} w="fill">
                 <Button variant="outline" icon="externalLink"
-                  onClick={() => chrome.tabs.create({ url: 'http://127.0.0.1:7785/#settings' })}>
+                  onClick={() => chrome.runtime.sendMessage({ type: 'vesper-base-url-get' })
+                    .then((res: { url?: string } | undefined) => {
+                      if (!res?.url) throw new Error('backend.unreachable');
+                      return chrome.tabs.create({ url: res.url + '/#settings' });
+                    })
+                    .catch(() => setMessage(t('error.backend.unreachable')))}>
                   {t('scratchpad.quick_open_devices')}
                 </Button>
                 <Row gap={2} align="center" className="vesper-quick-pair-row">

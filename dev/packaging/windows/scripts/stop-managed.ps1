@@ -127,6 +127,24 @@ if ($Root -eq [IO.Path]::GetPathRoot($Root).TrimEnd('\')) { throw 'Cannot manage
 $Exe = Join-Path $Root 'Vesper.exe'
 $Marker = Join-Path $Root '.vesper-maintenance.json'
 $Data = if ($env:VESPER_DATA_DIR) { $env:VESPER_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'vesper' }
+function ResolveAppHttpBase($DataDir) {
+    if ($env:VESPER_ADDR) { return 'http://' + $env:VESPER_ADDR }
+    $value = '7785'
+    $isV6 = $false
+    $file = Join-Path $DataDir 'app.addr'
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+        $requested = (Get-Content -LiteralPath $file -Raw).Trim()
+        $isV6 = $requested -match '^\[::1\]:(\d+)$'
+        if ($isV6 -or $requested -match '^127\.0\.0\.1:(\d+)$') { $requested = $Matches[1] }
+        $parsed = 0
+        if ([int]::TryParse($requested, [ref]$parsed) -and $parsed -gt 1024 -and $parsed -le 65535) {
+            $value = [string]$parsed
+        }
+    }
+    $hostPart = if ($isV6) { '[::1]' } else { '127.0.0.1' }
+    return 'http://' + $hostPart + ':' + $value
+}
+
 if (-not $StatePath) {
     $sha = [Security.Cryptography.SHA256]::Create()
     $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Root.ToLowerInvariant()))).Replace('-','').Substring(0,16)
@@ -325,7 +343,7 @@ function Restore($state) {
         StartDetached "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$controller`" -Action Supervise -InstallDir `"$Root`""
     }
     if ($ExpectedVersion -and $state.wasRunning) {
-        $base = if ($env:VESPER_ADDR) { 'http://' + $env:VESPER_ADDR } else { 'http://127.0.0.1:7785' }
+        $base = ResolveAppHttpBase $Data
         $instance = $null
         for ($i = 0; $i -lt 60; $i++) {
             try {

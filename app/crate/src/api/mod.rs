@@ -16,6 +16,7 @@ use crate::state::AppState;
 
 mod appearance;
 mod app_sync;
+mod app_port;
 mod approvals;
 mod auth;
 mod events;
@@ -182,6 +183,7 @@ pub fn router(state: AppState, loopback_only: bool) -> Router {
             auth::routes()
                 .merge(appearance::routes())
                 .merge(app_sync::routes())
+                .merge(app_port::routes())
                 .merge(approvals::routes())
                 .merge(events::routes())
                 .merge(extensions::routes())

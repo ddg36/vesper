@@ -49,23 +49,82 @@ pub fn ui_dir() -> PathBuf {
         .unwrap_or_else(|| dev_root().join("tmp").join("build").join("ui"))
 }
 
-/// Where vesper listens (`VESPER_ADDR`, default loopback 127.0.0.1:7780).
+/// User-selected application listener. `app.port` records the *running*
+/// instance and must never be confused with this persistent preference.
+pub fn app_addr_file() -> PathBuf { data_dir().join("app.addr") }
+
+fn saved_app_addr(value: &str) -> Option<std::net::SocketAddr> {
+    let value = value.trim();
+    if let Ok(port) = value.parse::<u16>() {
+        return (port > 1024).then(|| ([127, 0, 0, 1], port).into());
+    }
+    value.parse::<std::net::SocketAddr>().ok()
+        .filter(|addr| addr.port() > 1024 && addr.ip().is_loopback())
+}
+
+fn resolve_listen_addr(env: Option<&str>, file: Option<&str>, default_port: u16) -> std::net::SocketAddr {
+    env.and_then(|value| value.parse().ok())
+        .or_else(|| file.and_then(saved_app_addr))
+        .unwrap_or_else(|| ([127, 0, 0, 1], default_port).into())
+}
+
+fn default_app_port() -> u16 {
+    #[cfg(feature = "desktop")]
+    if crate::core::integrations::is_packaged() { return 7785; }
+    7780
+}
+
+/// Priority: VESPER_ADDR -> app.addr -> packaged 7785 / development 7780.
 pub fn listen_addr() -> std::net::SocketAddr {
-    std::env::var("VESPER_ADDR")
-        .ok()
-        .and_then(|a| a.parse().ok())
-        .unwrap_or_else(|| std::net::SocketAddr::from(([127, 0, 0, 1], 7780)))
+    let env = std::env::var("VESPER_ADDR").ok();
+    let file = std::fs::read_to_string(app_addr_file()).ok();
+    resolve_listen_addr(env.as_deref(), file.as_deref(), default_app_port())
+}
+
+static ACTIVE_APP_ADDR: std::sync::OnceLock<std::net::SocketAddr> = std::sync::OnceLock::new();
+
+/// Frozen at bind: saving a new preference cannot move an active HTTP server.
+pub fn set_active_app_addr(addr: std::net::SocketAddr) {
+    let _ = ACTIVE_APP_ADDR.set(addr);
+}
+pub fn active_app_addr() -> std::net::SocketAddr {
+    ACTIVE_APP_ADDR.get().copied().unwrap_or_else(listen_addr)
+}
+pub fn active_app_port() -> u16 { active_app_addr().port() }
+
+#[cfg(test)]
+mod app_port_tests {
+    use super::*;
+
+    #[test]
+    fn saved_file_overrides_default_but_not_environment() {
+        let dir = std::env::temp_dir().join(format!("vesper-port-test-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("app.addr");
+        std::fs::write(&path, "7900
+").unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(resolve_listen_addr(None, Some(&content), 7785).port(), 7900);
+        assert_eq!(resolve_listen_addr(Some("127.0.0.1:7901"), Some(&content), 7785).port(), 7901);
+        std::fs::write(&path, "1024").unwrap();
+        let invalid = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(resolve_listen_addr(None, Some(&invalid), 7785).port(), 7785);
+        assert_eq!(resolve_listen_addr(None, Some("0.0.0.0:7900"), 7780).port(), 7780);
+        assert_eq!(resolve_listen_addr(None, Some("127.0.0.1:8000"), 7785).port(), 8000);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
 
 /// Local processes (Pi and its extension) reach vesper over loopback, even
 /// when vesper listens on every interface. Also the address of its window.
 pub fn local_url() -> String {
-    let addr = listen_addr();
-    let host = if addr.ip().is_unspecified() || addr.ip().is_loopback() {
+    let addr = active_app_addr();
+    let host = if addr.is_ipv6() {
+        if addr.ip().is_unspecified() { "[::1]".to_string() }
+        else { format!("[{}]", addr.ip()) }
+    } else if addr.ip().is_unspecified() {
         "127.0.0.1".to_string()
-    } else {
-        addr.ip().to_string()
-    };
+    } else { addr.ip().to_string() };
     format!("http://{host}:{}", addr.port())
 }
 

@@ -6,6 +6,7 @@ import { Button } from '/ui/components/basics/button/Button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/card/Card.tsx';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
 import { TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
+import { AppPort } from './AppPort';
 import { api } from '../../../api';
 import { errorText, t } from '../../../i18n';
 
@@ -39,6 +40,7 @@ export function About() {
           <TypographyMuted>{t('about.platform')}</TypographyMuted>
           <span>{info.os} · {info.arch}</span>
         </Row>}
+        <AppPort summary />
         <TypographyMuted>{t('about.source')}</TypographyMuted>
         <Row><Button size="sm" variant="outline" icon="refresh" disabled={loading} onClick={() => void refresh()}>{t('about.refresh')}</Button></Row>
         {error && <Alert tone="err">{error}</Alert>}

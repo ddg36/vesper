@@ -32,6 +32,7 @@ import { AuroraToolPermissions } from './AuroraToolPermissions';
 import { AuroraConnection } from './AuroraConnection';
 import { AuroraShare } from './AuroraShare';
 import { AppSync } from './AppSync';
+import { AppPort } from './AppPort';
 import { About } from './About';
 import './settings.css';
 import { onAPhone } from '../scripts/pclink';
@@ -76,6 +77,7 @@ function Connections({ expanded, onExpandedChange }: {
   onExpandedChange: (sections: ConnectionSection[]) => void;
 }) {
   return <Stack gap={3}>
+    <AppPort />
     <McpHost />
     <Accordion multiple value={expanded}
       onValueChange={sections => onExpandedChange(Array.isArray(sections) ? sections.filter(isConnectionSection) : [])}>

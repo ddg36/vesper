@@ -150,6 +150,7 @@ pub(crate) async fn backend(
             std::process::exit(1);
         }
     };
+    core::paths::set_active_app_addr(addr);
     tracing::info!(%addr, "listening");
     // A supervised --headless backend must also be discoverable by the desktop
     // launcher. Otherwise opening Vesper starts a second server on this port.

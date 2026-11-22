@@ -12,7 +12,25 @@ $Install = [IO.Path]::GetFullPath($InstallDir)
 $Exe = Join-Path $Install 'Vesper.exe'
 $TaskName = 'Vesper Unified'
 $Maintenance = Join-Path $Install '.vesper-maintenance.json'
-$Base = if ($env:VESPER_ADDR) { "http://$env:VESPER_ADDR" } else { 'http://127.0.0.1:7785' }
+function ResolveAppHttpBase($DataDir) {
+    if ($env:VESPER_ADDR) { return 'http://' + $env:VESPER_ADDR }
+    $value = '7785'
+    $isV6 = $false
+    $file = Join-Path $DataDir 'app.addr'
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+        $requested = (Get-Content -LiteralPath $file -Raw).Trim()
+        $isV6 = $requested -match '^\[::1\]:(\d+)$'
+        if ($isV6 -or $requested -match '^127\.0\.0\.1:(\d+)$') { $requested = $Matches[1] }
+        $parsed = 0
+        if ([int]::TryParse($requested, [ref]$parsed) -and $parsed -gt 1024 -and $parsed -le 65535) {
+            $value = [string]$parsed
+        }
+    }
+    $hostPart = if ($isV6) { '[::1]' } else { '127.0.0.1' }
+    return 'http://' + $hostPart + ':' + $value
+}
+$AppData = if ($env:VESPER_DATA_DIR) { $env:VESPER_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'vesper' }
+$Base = ResolveAppHttpBase $AppData
 $Arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Action Supervise -InstallDir `"$Install`""
 
 function OwnBackend {

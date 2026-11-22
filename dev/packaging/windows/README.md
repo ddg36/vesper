@@ -209,6 +209,19 @@ and built-in Rust Aurora/MCP together; the separate Aurora Hub browser extension
 ZIP is distributed alongside the release and requires its own browser extension
 reload. The 0.7 update flow does not silently upgrade browser extensions.
 
+## Choosing the application port
+
+Interactive Setup asks for Vesper's **application HTTP port** (default `7785`,
+valid range `1025`-`65535`) and records it in `%LOCALAPPDATA%esperpp.addr`.
+Existing installations keep their saved port during upgrades; silent installs
+keep an existing selection or use `7785` on a fresh install. The application
+uses `VESPER_ADDR` when explicitly set, then `app.addr`, then its normal
+packaged/development default (`7785`/`7780`). Settings > Connections shows
+its current URL and lets the owner change the port, with a restart required.
+Settings > About displays the current URL. Aurora Hub can use the copied URL
+as an explicit override and otherwise checks only its saved URL and known
+factory ports. The native MCP listener remains independent (`17800` by default).
+
 ## First run and remote access
 
 The Windows app starts in the notification area. Left-click its icon to open Vesper.
