@@ -4,6 +4,7 @@ import '/ui/components/basics/image/image.css';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { estimatedRowHeight, rowOffsets, visibleRows } from '../../scripts/chat/virtualTranscript.ts';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '/ui/components/basics/accordion/Accordion.tsx';
 import { CollapsibleLine } from '/ui/components/basics/collapsible/Collapsible.tsx';
 import { Message as Bubble, MessageActions, MessageCommand, MessageHeader, MessageMeta, MessageOutput } from '/ui/components/basics/message/Message.tsx';
@@ -17,6 +18,9 @@ import { Spinner } from '/ui/components/basics/spinner/Spinner.tsx';
 import { t } from '../../../../i18n';
 import { navigate } from '../../../../navigate';
 import { mermaidBlocks } from './Mermaid';
+import { ChatActivity } from './ChatActivity';
+import { formatElapsed } from '../../scripts/chat/piStatus.ts';
+import type { Slot } from '../../scripts/chat/pulse.ts';
 import { ToolCallView, type Ghost } from './ToolCallView';
 import { placed, splitMarkers } from '../../scripts/chat/markers';
 import { blocks, groupShell, imagesOf, mergeTurns, isLocalUrl, resultImages, resultText, type Message, type Transcript } from '../../scripts/chat/transcript';
@@ -116,17 +120,33 @@ function Notice({ notice }: { notice: any }) {
  return <Alert variant="inline" tone={look.tone} icon={look.icon}>{text}</Alert>;
 }
 
-function SummaryMark({ message }: { message: Message }) {
+function SummaryMark({ message, lastCompaction }: {
+ message: Message; lastCompaction?: Transcript['lastCompaction'];
+}) {
  const compaction = message.role === 'compactionSummary';
- return (
- <Stack gap={1}>
- <Separator label={<><Icon name={compaction? 'layers' : 'split'} size={13} />{compaction? t('chat.compacted', { tokens: message.tokensBefore?? '?' }) : t('chat.branch_summary')}</>} />
- <CollapsibleLine kind="aside" label={t('chat.summary')}><Markdown text={message.summary?? ''} /></CollapsibleLine>
- </Stack>
- );
+ const recent = compaction && !!message.timestamp && !!lastCompaction &&
+   Math.abs(message.timestamp - lastCompaction.endedAt) < 30_000 ? lastCompaction : undefined;
+ const before = message.tokensBefore ?? recent?.before;
+ const after = message.tokensAfter ?? recent?.after;
+ const saved = before && after !== undefined && after <= before
+   ? Math.round(100 * (before - after) / before) : null;
+ const label = compaction
+   ? t('chat.compacted', { tokens: before?.toLocaleString() ?? '?' }) +
+     (after !== undefined ? ' → ' + after.toLocaleString() : '') +
+     (saved !== null ? ' · ' + t('chat.activity.saved', { pct: saved }) : '') +
+     (recent ? ' · ' + formatElapsed(recent.ms) : '')
+   : t('chat.branch_summary');
+ return <Stack gap={1}>
+   <Separator label={<><Icon name={compaction ? 'layers' : 'split'} size={13} />{label}</>} />
+   <CollapsibleLine kind="aside" label={t('chat.summary')}>
+     <Markdown text={message.summary ?? ''} />
+   </CollapsibleLine>
+ </Stack>;
 }
 
 const SHOWN = ['user', 'assistant', 'bashExecution', 'compactionSummary', 'branchSummary', 'notice', 'custom'];
+const DRAWN_CUSTOM = new Set(['vesper-canvas', 'vesper-image', 'vesper-system', 'vesper-comment', 'vesper-said', 'vesper-greeting']);
+const drawn = (message: Message) => message.role !== 'custom' || DRAWN_CUSTOM.has((message as any).customType);
 const LONG_CHARS = 700;
 
 function PersonText({ text }: { text: string }) {
@@ -198,8 +218,8 @@ export interface MessageActions {
  picture?: (message: any) => any;
 }
 
-export function TranscriptView({ transcript, pending, onRetryPending, canRetryVoice = false, assistantName = 'Pi', models = [], code = mermaidBlocks, tools, picture, onSendToNote, onEdit, onFork, onRegenerate, onEndThinking, onDrawImage, onRestore, hasCheckpoint, previewRestore, onRevertTool, revertable, ghosts, onFixTests, expand, onRemember, onSelect, cast, intro }: {
- transcript: Transcript; pending?: PendingSend | null; onRetryPending?: () => void; canRetryVoice?: boolean; assistantName?: string; models?: any[]; code?: CodeRenderer;
+export function TranscriptView({ transcript, chatId, contextTokens = 0, contextWindow, promptSlot, pending, onRetryPending, canRetryVoice = false, assistantName = 'Pi', models = [], code = mermaidBlocks, tools, picture, onSendToNote, onEdit, onFork, onRegenerate, onEndThinking, onDrawImage, onRestore, hasCheckpoint, previewRestore, onRevertTool, revertable, ghosts, onFixTests, expand, onRemember, onSelect, cast, intro }: {
+ transcript: Transcript; chatId?: string; contextTokens?: number; contextWindow?: number; promptSlot?: Slot | null; pending?: PendingSend | null; onRetryPending?: () => void; canRetryVoice?: boolean; assistantName?: string; models?: any[]; code?: CodeRenderer;
  cast?: CastView;
  /** Shown while the conversation is empty (a character's greeting). */
  intro?: ComponentChildren;
@@ -212,6 +232,54 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
  const follow = useRef(true);
  const lastTop = useRef(0);
  const [atBottom, setAtBottom] = useState(true);
+ // Culling: keep the Pi transcript complete, but mount only the messages near
+ // the viewport. Heights are measured as rows arrive and used as scroll spacers.
+ const virtualList = useRef<HTMLDivElement>(null);
+ const measured = useRef(new Map<string, number>());
+ const estimates = useRef(new WeakMap<Message, { columns: number; height: number }>());
+ const [sizesVersion, setSizesVersion] = useState(0);
+ const [viewportWidth, setViewportWidth] = useState(780);
+ const [windowRange, setWindowRange] = useState({ start: 0, end: 32 });
+ const windowFrame = useRef<number | null>(null);
+ const measureFrame = useRef<number | null>(null);
+ const offsetsRef = useRef<number[]>([0]);
+ const rowKey = (message: Message, index: number) =>
+   `${index}:${message.entryId ?? `${message.role}:${message.timestamp ?? ''}`}`;
+ const requestWindow = () => {
+   if (windowFrame.current !== null) return;
+   windowFrame.current = requestAnimationFrame(() => {
+     windowFrame.current = null;
+     const el = scroller.current;
+     const list = virtualList.current;
+     if (!el || !list) return;
+     const next = visibleRows(offsetsRef.current, el.scrollTop - list.offsetTop, el.clientHeight);
+     setWindowRange(prev => prev.start === next.start && prev.end === next.end
+       ? prev : { start: next.start, end: next.end });
+   });
+ };
+ useEffect(() => {
+   measured.current.clear();
+   estimates.current = new WeakMap();
+   setSizesVersion(n => n + 1);
+   setWindowRange({ start: 0, end: 32 });
+   follow.current = true;
+   lastTop.current = 0;
+   setAtBottom(true);
+ }, [chatId]);
+ useEffect(() => {
+   const el = scroller.current;
+   if (!el) return;
+   const observer = new ResizeObserver(() => {
+     setViewportWidth(w => Math.abs(w - el.clientWidth) > 20 ? el.clientWidth : w);
+     requestWindow();
+   });
+   observer.observe(el);
+   return () => observer.disconnect();
+ }, [chatId, transcript.messages.length > 0, !!pending]);
+ useEffect(() => () => {
+   if (windowFrame.current !== null) cancelAnimationFrame(windowFrame.current);
+   if (measureFrame.current !== null) cancelAnimationFrame(measureFrame.current);
+ }, []);
  const pin = () => {
  const el = scroller.current;
  if (!el || !follow.current) return;
@@ -223,20 +291,78 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
  const toEnd = () => { follow.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); };
  const leave = () => { follow.current = false; };
  const results = useMemo(() => new Map(transcript.messages.filter(m => m.role === 'toolResult').map(m => [m.toolCallId!, m])), [transcript.messages]);
- const visible = useMemo(() => groupShell(mergeTurns(greetingsFirst(transcript.messages.filter(m => SHOWN.includes(m.role))))), [transcript.messages]);
- // A generated PNG is often megabytes of base64. Cache extraction across
- // composer keystrokes and only rebuild when Pi's transcript/tools change.
- const generatedImagesByReply = useMemo(
-   () => visible.map(message => generatedReplyImages(message, results, transcript.tools)),
-   [visible, results, transcript.tools],
- );
- const gallery = useMemo(() => conversationMedia(visible, generatedImagesByReply), [visible, generatedImagesByReply]);
+ const grouped = useMemo(() => groupShell(mergeTurns(greetingsFirst(transcript.messages.filter(m => SHOWN.includes(m.role))))), [transcript.messages]);
+ // Speaker markers affect attribution but never draw a bubble or take scroll space.
+ const visible = useMemo(() => grouped.filter(drawn), [grouped]);
+ const heights = useMemo(() => {
+   const columns = Math.max(28, Math.floor((viewportWidth - 110) / 8));
+   return visible.map((message, i) => {
+     const actual = measured.current.get(rowKey(message, i));
+     if (actual !== undefined) return actual;
+     const cached = estimates.current.get(message);
+     if (cached?.columns === columns) return cached.height;
+     const height = estimatedRowHeight(message, columns);
+     estimates.current.set(message, { columns, height });
+     return height;
+   });
+ }, [visible, sizesVersion, viewportWidth]);
+ const offsets = useMemo(() => rowOffsets(heights), [heights]);
+ offsetsRef.current = offsets;
+ const virtual = visible.length > 50;
+ const start = virtual ? Math.min(windowRange.start, Math.max(0, visible.length - 1)) : 0;
+ const end = virtual ? Math.min(visible.length, Math.max(start + 1, windowRange.end)) : visible.length;
+ // Track the real height of every mounted row, including images and expanded tools.
+ useEffect(() => {
+   const list = virtualList.current;
+   if (!list) return;
+   const observer = new ResizeObserver(entries => {
+     let changed = false;
+     let above = 0;
+     const scrollBounds = scroller.current?.getBoundingClientRect();
+     for (const entry of entries) {
+       const row = entry.target as HTMLElement;
+       const key = row.dataset.rowKey;
+       if (!key) continue;
+       const index = Number(row.dataset.rowIndex);
+       const height = entry.borderBoxSize?.[0]?.blockSize ?? row.getBoundingClientRect().height;
+       const previous = measured.current.get(key) ?? heights[index];
+       if (Number.isFinite(height) && Math.abs(previous - height) > 1) {
+         measured.current.set(key, height);
+         changed = true;
+         if (scrollBounds && row.getBoundingClientRect().bottom <= scrollBounds.top + 1) above += height - previous;
+       }
+     }
+     if (!changed) return;
+     if (above && !follow.current && scroller.current) scroller.current.scrollTop += above;
+     if (measureFrame.current === null) {
+       measureFrame.current = requestAnimationFrame(() => {
+         measureFrame.current = null;
+         setSizesVersion(n => n + 1);
+       });
+     }
+   });
+   for (const row of list.querySelectorAll('.vesper-chat-virtual-row')) observer.observe(row);
+   return () => observer.disconnect();
+ }, [start, end, chatId, visible.length, visible[visible.length - 1]?.entryId]);
+ // Generated image payloads can be megabytes. Extract only rendered rows;
+ // build the full gallery only when someone actually opens media.
+ const generatedByIndex = useMemo(() => {
+   const found = new Map<number, string[]>();
+   for (let i = start; i < end; i++) found.set(i, generatedReplyImages(visible[i], results, transcript.tools));
+   return found;
+ }, [visible, start, end, results, transcript.tools]);
  const [openedMedia, setOpenedMedia] = useState<number | null>(null);
+ const gallery = useMemo(() => openedMedia === null ? [] : conversationMedia(
+   visible, visible.map(message => generatedReplyImages(message, results, transcript.tools))
+ ), [openedMedia === null, visible, results, transcript.tools]);
  const onOpenMedia = (src: string) => {
-   const at = gallery.findIndex(item => item.src === src);
+   const items = openedMedia === null
+     ? conversationMedia(visible, visible.map(message => generatedReplyImages(message, results, transcript.tools)))
+     : gallery;
+   const at = items.findIndex(item => item.src === src);
    if (at >= 0) setOpenedMedia(at);
  };
- useEffect(() => { if (!follow.current) return; const raf = requestAnimationFrame(pin); return () => cancelAnimationFrame(raf); }, [visible, pending, transcript.busy]);
+ useEffect(() => { const raf = requestAnimationFrame(() => { pin(); requestWindow(); }); return () => cancelAnimationFrame(raf); }, [visible, pending, transcript.busy, sizesVersion]);
  const onScroll = () => {
  const el = scroller.current;
  if (!el) return;
@@ -245,16 +371,17 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
  else if (el.scrollTop < lastTop.current - 1) follow.current = false;
  lastTop.current = el.scrollTop;
  setAtBottom(bottom);
+ requestWindow();
  };
  useEffect(() => {
  const el = scroller.current;
  if (!el) return;
- const grows = new ResizeObserver(pin);
+ const grows = new ResizeObserver(() => { pin(); requestWindow(); });
  for (const child of el.children) grows.observe(child);
  return () => grows.disconnect();
  }, [visible.length, pending?.phase, transcript.busy]);
 
- const who = cast ? attribute(visible as any, cast.solo) : null;
+ const who = cast ? attribute(grouped as any, cast.solo).filter((_, i) => drawn(grouped[i])) : null;
  const lastReply = visible.map(m => m.role).lastIndexOf('assistant');
  const pendingVisible = !!pending && !pendingDelivered(pending, transcript.messages);
  const pendingModel = pending?.model ? voiceModelName(pending.model)
@@ -265,7 +392,7 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
      ? t('chat.voice_transcribing_with', { model: pendingModel })
      : pending ? t(pending.phase === 'failed' && pending.source === 'voice'
        ? 'chat.pending.voice_failed' : `chat.pending.${pending.phase}`) : '';
- if (!visible.length && !pending && !transcript.busy) {
+ if (!visible.length && !pending && !transcript.busy && !transcript.compacting) {
  if (intro) return <Stack gap={3} h="fill" overflow="scroll-y" className="vesper-chat-transcript">{intro}</Stack>;
  return (
  <Stack grow align="center" justify="center"><Empty>
@@ -282,7 +409,13 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
  onKeyDown={(e: KeyboardEvent) => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) leave(); }}
  onPointerDown={(e: PointerEvent) => { if (e.target === scroller.current && !scroller.current?.closest('.vesper-vn')) leave(); }}>
  {onSelect && <SelectionBar scope={scroller} onAct={onSelect} />}
- {visible.map((message, i) => {
+ <Stack w="fill" h="hug" gap={0} elRef={virtualList} className={virtual ? 'vesper-chat-virtualized' : undefined}>
+ <Stack w="fill" h={offsets[start]} gap={0} aria-hidden="true" />
+ {visible.slice(start, end).map((message, localIndex) => {
+ const i = start + localIndex;
+ const key = rowKey(message, i);
+ return <Stack w="fill" h="hug" gap={0} className="vesper-chat-virtual-row" key={key} data-row-index={i} data-row-key={key}>{
+ (() => {
  if ((message as any).role === 'notice') return <Notice key={i} notice={(message as any).notice} />;
  if ((message as any).role === 'custom') {
  const custom = message as any;
@@ -315,13 +448,14 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
  return null;
  }
  if (message.role === 'bashExecution') return <ShellRun key={i} message={message} live={!message.entryId} />;
- if (message.role!== 'user' && message.role!== 'assistant') return <SummaryMark key={i} message={message} />;
+ if (message.role!== 'user' && message.role!== 'assistant') return <SummaryMark key={i} message={message} lastCompaction={transcript.lastCompaction} />;
  const kind = kindOf(message, models);
  const live = transcript.busy && i === visible.length - 1;
  const text = messageText(message);
- const asked = kind!== 'user'? visible.slice(0, i).reverse().find(m => m.role === 'user') : undefined;
+ let asked: Message | undefined;
+ if (kind !== 'user') for (let j = i - 1; j >= 0; j--) if (visible[j].role === 'user') { asked = visible[j]; break; }
  const tokens = message.usage?.output;
- const generated = generatedImagesByReply[i] ?? [];
+ const generated = generatedByIndex.get(i) ?? [];
  const headerActions = text && !live ? (
  <MessageActions>
  <CopyButton text={text} />
@@ -418,7 +552,11 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
 
  </Bubble>
  );
+ })()
+ }</Stack>;
  })}
+ <Stack w="fill" h={offsets[visible.length] - offsets[end]} gap={0} aria-hidden="true" />
+ </Stack>
  {pendingVisible && pending && (
    <Bubble tone="user" live={pending.phase !== 'failed'} className="vesper-chat-pending-message">
      <MessageHeader icon={pending.phase === 'failed' ? 'warning' : 'user'} who={cast?.you ?? t('chat.you')}>
@@ -435,13 +573,7 @@ export function TranscriptView({ transcript, pending, onRetryPending, canRetryVo
      {pending.text && <PersonText text={pending.text} />}
    </Bubble>
  )}
- {transcript.busy && !pendingVisible && visible[visible.length - 1]?.role !== 'assistant' && (
-   <Bubble tone="assistant" live className="vesper-chat-thinking-message">
-     <MessageHeader icon={<Spinner size={12} />} who={assistantName}>
-       <span className="vesper-chat-header-status" role="status" aria-live="polite">{t('chat.thinking_live')}</span>
-     </MessageHeader>
-   </Bubble>
- )}
+ <ChatActivity key={chatId} transcript={transcript} contextTokens={contextTokens} contextWindow={contextWindow} slot={promptSlot} />
  {openedMedia !== null && gallery[openedMedia] && <Lightbox
    src={gallery[openedMedia].src} alt={gallery[openedMedia].alt || t('chat.image')}
    gallery={gallery} galleryIndex={openedMedia} onGalleryIndexChange={setOpenedMedia}

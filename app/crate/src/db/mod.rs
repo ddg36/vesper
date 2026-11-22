@@ -1,8 +1,10 @@
 use std::str::FromStr;
 use std::time::Duration;
 
+use sha2::{Digest, Sha384};
+use sqlx::migrate::{Migrate, MigrateError, Migrator};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
-use sqlx::SqlitePool;
+use sqlx::{Connection, SqlitePool};
 
 pub async fn open(url: &str) -> Result<SqlitePool, sqlx::Error> {
     let options = SqliteConnectOptions::from_str(url)?
@@ -12,8 +14,39 @@ pub async fn open(url: &str) -> Result<SqlitePool, sqlx::Error> {
         .foreign_keys(true)
         .busy_timeout(Duration::from_secs(5));
     let pool = SqlitePoolOptions::new().connect_with(options).await?;
-    sqlx::migrate!("./migrations").run(&pool).await?;
+    migrate(&pool, sqlx::migrate!("./migrations")).await?;
     Ok(pool)
+}
+
+async fn migrate(pool: &SqlitePool, mut migrator: Migrator) -> Result<(), MigrateError> {
+    let mut connection = pool.acquire().await?;
+    // Keep the checksum snapshot and SQLx's validation/application on the same
+    // SQLite write transaction so another startup cannot change the history in between.
+    let mut transaction = connection.begin_with("BEGIN IMMEDIATE").await?;
+    transaction.ensure_migrations_table().await?;
+    for applied in transaction.list_applied_migrations().await? {
+        let Some((index, migration)) = migrator.iter().enumerate().find(|(_, migration)| {
+            migration.version == applied.version && !migration.migration_type.is_down_migration()
+        }) else {
+            continue;
+        };
+        if migration.checksum != applied.checksum
+            && line_ending_checksum_matches(&migration.sql, &applied.checksum)
+        {
+            // Accept the alternate checkout's checksum in memory. New migrations
+            // still use their embedded checksum and the existing rows stay intact.
+            migrator.migrations.to_mut()[index].checksum = applied.checksum;
+        }
+    }
+    migrator.run_direct(&mut *transaction).await?;
+    transaction.commit().await?;
+    Ok(())
+}
+
+fn line_ending_checksum_matches(sql: &str, recorded: &[u8]) -> bool {
+    let lf = sql.replace("\r\n", "\n");
+    let matches = |sql: &str| Sha384::digest(sql.as_bytes()).as_slice() == recorded;
+    matches(&lf) || matches(&lf.replace('\n', "\r\n"))
 }
 
 #[cfg(test)]
@@ -74,7 +107,50 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::testing::TestDb;
+    use super::{migrate, testing::TestDb};
+    use sqlx::migrate::{MigrateError, Migration, MigrationType, Migrator};
+    use sqlx::sqlite::SqlitePoolOptions;
+
+    #[tokio::test]
+    async fn migration_line_endings_preserve_history_and_reject_sql_edits() {
+        const FIRST: &str = "CREATE TABLE example (value TEXT NOT NULL);\nINSERT INTO example VALUES ('before');\n";
+        const SECOND: &str = "INSERT INTO example VALUES ('second');\n";
+        const THIRD: &str = "INSERT INTO example VALUES ('after');\n";
+        let create = |version, sql: String| {
+            Migration::new(version, "example".into(), MigrationType::Simple, sql.into(), false)
+        };
+        let history = Migrator {
+            migrations: vec![create(1, FIRST.into()), create(2, SECOND.replace('\n', "\r\n"))].into(),
+            ..Migrator::DEFAULT
+        };
+        let pool = SqlitePoolOptions::new().max_connections(1).connect("sqlite::memory:").await.unwrap();
+        history.run(&pool).await.unwrap();
+
+        let current = vec![
+            create(1, FIRST.replace('\n', "\r\n")),
+            create(2, SECOND.into()),
+            create(3, THIRD.into()),
+        ];
+        let mut expected_checksums: Vec<_> = history.iter().map(|migration| migration.checksum.to_vec()).collect();
+        expected_checksums.push(current[2].checksum.to_vec());
+        let release = Migrator { migrations: current.clone().into(), ..Migrator::DEFAULT };
+        migrate(&pool, release).await.unwrap();
+
+        let mut edited = current;
+        edited[1] = create(2, SECOND.replace("second", "changed"));
+        let edited = Migrator { migrations: edited.into(), ..Migrator::DEFAULT };
+        assert!(matches!(migrate(&pool, edited).await, Err(MigrateError::VersionMismatch(2))));
+        let checksums: Vec<Vec<u8>> = sqlx::query_scalar("SELECT checksum FROM _sqlx_migrations ORDER BY version")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(checksums, expected_checksums);
+        let values: Vec<String> = sqlx::query_scalar("SELECT value FROM example ORDER BY rowid")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert_eq!(values, ["before", "second", "after"]);
+    }
 
     #[tokio::test]
     async fn core_sessions_and_pi() {

@@ -10,6 +10,9 @@ export interface Root {
   platform?: 'windows' | 'linux';
   online?: boolean;
 }
+export function rootPlatform(root: Root): 'windows' | 'linux' {
+  return root.platform ?? (root.path.startsWith('\\') || /^[a-z]:/i.test(root.path) ? 'windows' : 'linux');
+}
 export interface Entry {
   name: string;
   path: string;

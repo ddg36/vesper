@@ -84,7 +84,7 @@ async fn all_roots(state: &AppState, user_id: i64) -> Result<Vec<Root>, ApiError
     roots.extend(saved_roots(state, user_id).await?);
     Ok(roots)
 }
-async fn selected_root(state: &AppState, user_id: i64, id: &str) -> Result<PathBuf, ApiError> {
+pub(crate) async fn selected_root(state: &AppState, user_id: i64, id: &str) -> Result<PathBuf, ApiError> {
     let root = all_roots(state, user_id).await?.into_iter().find(|r| r.id == id).ok_or_else(not_found)?;
     PathBuf::from(root.path).canonicalize().map_err(io_error)
 }
@@ -94,7 +94,7 @@ fn relative_path(path: &str) -> Result<&Path, ApiError> {
     if !rel.components().all(|part| matches!(part, Component::Normal(_))) { return Err(bad()); }
     Ok(rel)
 }
-fn inside(root: &Path, rel: &str) -> Result<PathBuf, ApiError> {
+pub(crate) fn inside(root: &Path, rel: &str) -> Result<PathBuf, ApiError> {
     let requested = root.join(relative_path(rel)?);
     let canonical = requested.canonicalize().map_err(io_error)?;
     if !canonical.starts_with(root) { return Err(forbidden()); }

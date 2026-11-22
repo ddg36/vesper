@@ -25,6 +25,7 @@ import type { Chat } from '../../scripts/chat/useChat';
 import { isLocal, type RouterPrefs, spentToday } from '../../scripts/chat/router';
 import { WorkspacePicker } from './WorkspacePicker';
 import { PulseClock } from './PulseClock';
+import type { Slot } from '../../scripts/chat/pulse.ts';
 import { PiStatusIndicator } from './PiStatusIndicator';
 import { CodexQuotaIndicator } from './CodexQuotaIndicator';
 import { ToolActivity } from './ComposerExtras';
@@ -196,13 +197,13 @@ function ModeMenu({ chatMode, onChatMode }: { chatMode: Mode | null; onChatMode:
  );
 }
 
-export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, models, onPickModel, router, onRouter, onAttach, onSlash, chatMode, onChatMode, workspace, onWorkspace, onNewChatIn, canSend, hasMessage, onStop, onForceStop, stopping, forceStopAvailable, forceStopping, onFollowUp, preview, onPreview, onBigEditor, canvas, onCanvas, panelKind, onPanelChoice, extra, avatar, dialogs, canvasTools }: {
+export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, models, onPickModel, router, onRouter, onAttach, onSlash, chatMode, onChatMode, workspace, onWorkspace, onNewChatIn, canSend, hasMessage, onStop, onForceStop, stopping, forceStopAvailable, forceStopping, onFollowUp, preview, onPreview, onBigEditor, canvas, onCanvas, panelKind, onPanelChoice, extra, avatar, dialogs, canvasTools, onPromptSlot }: {
  editor: ComponentChildren;
  /** Full-width voice bar temporarily replaces editor/toolbars, without unmounting the draft. */
  recordingOverlay?: ComponentChildren;
  /** Primary composer actions immediately to the left of Send (Translate, Dictate). */
  nearSend?: ComponentChildren;
- chatId?: string; chat: Chat; models: any[]; onPickModel: (key: string) => Promise<unknown>; router: RouterPrefs; onRouter: (next: Partial<RouterPrefs>) => void; onAttach: () => void; onSlash: () => void;
+ chatId?: string; chat: Chat; onPromptSlot?: (slot: Slot | null) => void; models: any[]; onPickModel: (key: string) => Promise<unknown>; router: RouterPrefs; onRouter: (next: Partial<RouterPrefs>) => void; onAttach: () => void; onSlash: () => void;
  chatMode: Mode | null; onChatMode: (mode: Mode | '') => Promise<unknown>;
  workspace: string | null; onWorkspace: (path: string) => Promise<unknown>; onNewChatIn: (path: string) => Promise<unknown>; canSend: boolean; hasMessage: boolean;
  onStop: () => void; onForceStop?: () => void; stopping?: boolean; forceStopAvailable?: boolean; forceStopping?: boolean; onFollowUp: () => void; preview: boolean; onPreview: () => void; onBigEditor: () => void;
@@ -273,7 +274,7 @@ export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, 
  <Button iconOnly variant="ghost" icon="maximize" title={t('chat.draft_editor_open')} onClick={onBigEditor} />
  <WorkspacePicker workspace={workspace} locked={chat.transcript.messages.length > 0} onPick={onWorkspace} onNewChatIn={onNewChatIn} />
  <ToolActivity key={chatId} transcript={chat.transcript} />
- <PulseClock chat={chat} dialogs={dialogs?? []} />
+ <PulseClock chat={chat} dialogs={dialogs?? []} onPromptSlot={onPromptSlot} />
  {extra}
  </>}
  {canvasTools && <Button iconOnly size="sm" variant={toolPage === 'canvas' ? 'secondary' : 'ghost'} icon="chevronRight" title="Canvas tools" onClick={() => setToolPage('canvas')} />}

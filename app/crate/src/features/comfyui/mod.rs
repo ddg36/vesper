@@ -8,6 +8,7 @@
 pub mod atelier;
 pub mod cinema;
 mod control;
+mod launcher;
 pub mod music;
 pub mod prompts;
 
@@ -49,6 +50,8 @@ impl Feature for ComfyFeature {
                 .layer(DefaultBodyLimit::max(48 * 1024 * 1024)))
             .route("/comfyui/open", post(open_workflow))
             .route("/comfyui/settings", get(settings).post(save_setting))
+            .route("/comfyui/inspect-launcher", post(launcher::inspect))
+            .route("/comfyui/ssh-profiles", get(launcher::ssh_profiles))
             .merge(prompts::routes())
             .merge(atelier::routes())
             .merge(cinema::routes())

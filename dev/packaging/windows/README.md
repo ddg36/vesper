@@ -280,8 +280,9 @@ Production release additionally requires:
    explicit data cleanup, shutdown failure and junction-boundary checks. Its
    synthetic payload and logs stay in its temporary fixture; it is never shipped.
    Verify the upgrade with a database from the previous Windows installer.
-   SQLx hashes the migration files as built, including their line endings. The
-   0.7.11 Windows release embedded CRLF migrations.
+   SQLx hashes the migration files as built. Vesper checks out migrations with
+   LF and accepts histories from older CRLF builds when the SQL is identical.
+   Verify that both histories open and that changes to applied SQL are rejected.
 6. Repeat on a pristine Windows 11 VM without Python, Node or WSL before
    claiming universal offline compatibility.
 

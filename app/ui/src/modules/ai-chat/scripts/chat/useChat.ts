@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../../../../api';
 import { socket } from './socket';
-import { applyEvent, emptyTranscript, fromEntries, keepLive, withLive, type Transcript } from './transcript';
+import { applyEvent, emptyTranscript, fromEntries, keepLive, measuredCompactionAfter, withLive, type Transcript } from './transcript';
 import { chatLocalBudget } from './thinking';
 import { QueuedAttachments } from './queuedAttachments';
 import { historyConfirmed, historyWithFallback, retryableAttachFailure, type HistorySnapshot } from './historyRecovery';
+import { compactStreamEvents } from './streamBatch.ts';
 
 const DIALOG_METHODS = ['select', 'confirm', 'input', 'editor'];
 
@@ -41,8 +42,8 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  const flushPending = useRef<() => void>(() => {});
  flushPending.current = () => {
  if (pendingEvents.current.length) {
- const batch = pendingEvents.current.splice(0);
- setTranscript(t => batch.reduce((acc, ev) => applyEvent(acc, ev), t));
+ const batch = compactStreamEvents(pendingEvents.current.splice(0));
+ setTranscript(t => batch.reduce((acc, ev) => applyEvent(acc, ev, ev.receivedAt), t));
  }
  raf.current = null;
  };
@@ -67,24 +68,25 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  }
  if (event.type === 'vesper_dialog_closed') setDialogs(open => open.filter(d => d.id!== event.id));
  if (event.type === 'vesper_process_exit') setDialogs([]);
+ const receivedAt = Date.now();
  // Retain events for reconciling a later history snapshot, but ALSO render
  // them immediately. A slow get_entries RPC must never freeze a live chat.
  if (buffer) buffer.push(event);
  // Batch transcript updates to avoid blocking tab switch
  if (event.type === 'message_update' || event.type === 'tool_execution_update' || event.type === 'bash_execution_update') {
- scheduleEvent(event);
+ scheduleEvent({ ...event, receivedAt });
  } else {
  // Critical state changes (agent_start/settled) go immediate + flush pending first
  if (pendingEvents.current.length) {
  // flush pending sync before critical event to keep order
- const batch = pendingEvents.current.splice(0);
+ const batch = compactStreamEvents(pendingEvents.current.splice(0));
  if (raf.current!== null) { cancelAnimationFrame(raf.current); raf.current = null; }
  setTranscript(t => {
- const afterBatch = batch.reduce((acc, ev) => applyEvent(acc, ev), t);
- return applyEvent(afterBatch, event);
+ const afterBatch = batch.reduce((acc, ev) => applyEvent(acc, ev, ev.receivedAt), t);
+ return applyEvent(afterBatch, event, receivedAt);
  });
  } else {
- setTranscript(t => applyEvent(t, event));
+ setTranscript(t => applyEvent(t, event, receivedAt));
  }
  }
  if ((event.type === 'agent_end' && event.willRetry !== true)
@@ -94,6 +96,15 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  } else if (event.type === 'compaction_end') {
    // Compaction may finish DURING an active turn. Preserve Pi's busy state.
    void load().catch(err => setError(err?.code ?? String(err)));
+   // Pi's saved compaction entry reports tokensBefore, not always tokensAfter.
+   // Read measured post-compaction usage once; never invent a reduction percentage.
+   if (event.aborted !== true) {
+     void socket.command(chatId, { type: 'get_session_stats' }).then((stats: any) => {
+       if (disposed || typeof stats?.contextUsage?.tokens !== 'number') return;
+       setTranscript(prev => prev.lastCompaction?.endedAt === receivedAt
+         ? measuredCompactionAfter(prev, stats.contextUsage.tokens) : prev);
+     }).catch(() => {});
+   }
  }
  };
  // A chat can have a valid session file even if Pi has not started. File

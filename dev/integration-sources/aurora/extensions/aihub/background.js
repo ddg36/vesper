@@ -51,7 +51,11 @@ chrome.windows.onFocusChanged.addListener(windowId => {
 const AURORA    = 'http://localhost:7779';
 const AURORA_WS = 'ws://localhost:7779/ext/ws';
 const WORKSPACE_SURFACE_SETTING = 'aurora_workspace_surface_v1';
+const WORKSPACE_SURFACE_LOCAL = 'aurora_workspace_surface_local_v1';
 const EXPLICIT_RELOAD_SETTING  = 'aurora_explicit_reload_v1';
+const EXPLICIT_RELOAD_LOCAL = 'aurora_explicit_reload_local_v1';
+const EXPLICIT_RELOAD_TTL_MS = 2 * 60 * 1000;
+const WORKSPACE_WORKER_ID = crypto.randomUUID();
 const UI_VIEW_SETTING = 'aurora_ui_views_v1';
 const BROWSER_INSTANCE_LOCAL    = 'aurora:browser_instance_id_v1';
 const THEME_TOKENS_LOCAL         = 'aurora:theme_tokens_v1';
@@ -571,21 +575,32 @@ chrome.contextMenus.removeAll(() => {
   chrome.contextMenus.create({ id: CONTEXT_MENU_CAPTURE_YOUTUBE_ID, title: 'Capturar YouTube…', contexts: ['action'] });
   auroraDownloadMenuInit();
 });
-// Guarda la intención de recarga explícita en la DB de Aurora, junto con la
-// lista de superficies abiertas AHORA. El reload de MV3 destruye el service
-// worker y dispara pagehide en el sidepanel, así que esta marca durable debe
-// vivir fuera del navegador para que el worker nuevo restaure exactamente lo
-// que el usuario tenía abierto.
+function _reloadSurfaces(surfaces) {
+  return ['newtab', 'sidepanel'].filter(surface => surfaces.includes(surface));
+}
+
+function _validReloadIntent(payload) {
+  if (!Array.isArray(payload?.surfaces) || !Number.isSafeInteger(payload.ts)) return null;
+  const age = Date.now() - payload.ts;
+  if (age < 0 || age > EXPLICIT_RELOAD_TTL_MS) return null;
+  return { surfaces: _reloadSurfaces(payload.surfaces), ts: payload.ts };
+}
+
+// Capture the open surfaces before reload dispatches pagehide. Local storage
+// survives an extension reload, while storage.session is cleared by Chromium.
 async function _armExplicitReload() {
-  let payload = { surfaces: [], ts: Date.now() };
+  const snapshot = await _loadWorkspaceSurface();
+  const surfaces = snapshot?.open ? (
+    Array.isArray(snapshot.open_surfaces) && snapshot.open_surfaces.length
+      ? snapshot.open_surfaces : [snapshot.preferred_surface || snapshot.last_surface]
+  ) : [];
+  const payload = { surfaces: _reloadSurfaces(surfaces), ts: Date.now(), worker: WORKSPACE_WORKER_ID };
   try {
-    const snap = await _loadWorkspaceSurface();
-    const surfaces = snap?.open && snap.open_surfaces?.length
-      ? snap.open_surfaces
-      : (snap?.open ? [snap.preferred_surface || snap.last_surface].filter(Boolean) : []);
-    payload = { surfaces, ts: Date.now() };
+    await chrome.storage.local.set({ [EXPLICIT_RELOAD_LOCAL]: payload });
+    return payload;
   } catch (_) {}
 
+  // A single writable source for each intent avoids replay from a second copy.
   await _ensureToken();
   const response = await fetch(`${AURORA}/db/ajustes/${EXPLICIT_RELOAD_SETTING}`, {
     method: 'PUT',
@@ -598,39 +613,39 @@ async function _armExplicitReload() {
 }
 
 async function _consumeExplicitReload() {
-  const consumeWithToken = async token => {
-    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+  let local;
+  try {
+    local = (await chrome.storage.local.get(EXPLICIT_RELOAD_LOCAL))?.[EXPLICIT_RELOAD_LOCAL];
+  } catch (_) {}
+  if (local !== undefined) {
+    const payload = _validReloadIntent(local);
+    // A boot callback that raced the reload button must leave the flag for
+    // the next worker. Remove it before restoring to prevent replay.
+    if (payload && local.worker === WORKSPACE_WORKER_ID) return null;
+    try {
+      await chrome.storage.local.remove(EXPLICIT_RELOAD_LOCAL);
+    } catch (_) {
+      return null;
+    }
+    return payload;
+  }
+
+  try {
+    if (!await _ensureToken()) return null;
+    const headers = _hdrs();
     const response = await fetch(`${AURORA}/db/ajustes/${EXPLICIT_RELOAD_SETTING}`, {
       headers, cache: 'no-store', signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) return null;
     const data = await response.json();
-    const payload = _parseWorkspaceSurface(data?.valor);
-    if (!payload) return null;
-    await fetch(`${AURORA}/db/ajustes/${EXPLICIT_RELOAD_SETTING}`, {
+    const raw = _parseWorkspaceSurface(data?.valor);
+    if (!raw) return null;
+    const payload = _validReloadIntent(raw);
+    if (payload && raw.worker === WORKSPACE_WORKER_ID) return null;
+    const removed = await fetch(`${AURORA}/db/ajustes/${EXPLICIT_RELOAD_SETTING}`, {
       method: 'DELETE', headers, signal: AbortSignal.timeout(3000),
-    }).catch(() => {});
-    _auroraToken = token;
-    return payload;
-  };
-
-  try {
-    if (_auroraToken) return await consumeWithToken(_auroraToken);
-
-    // Después de runtime.reload() el SW perdió su memoria. Aurora conserva en
-    // SQLite qué perfil está activo; el worker recupera ese contexto y deja el
-    // token únicamente en RAM, sin chrome.storage ni enumeración de perfiles.
-    const activeResponse = await fetch(`${AURORA}/db/usuarios/activo`, {
-      cache: 'no-store', signal: AbortSignal.timeout(3000),
     });
-    if (!activeResponse.ok) return null;
-    const active = await activeResponse.json();
-    if (!active?.ok || !active?.token) return null;
-    const payload = await consumeWithToken(active.token);
-    if (payload) {
-      _auroraUserId = active.usuario_id ?? null;
-      return payload;
-    }
+    if (removed.ok) return payload;
   } catch (_) {}
   return null;
 }
@@ -731,6 +746,13 @@ function _parseWorkspaceSurface(value) {
 async function _loadWorkspaceSurface(forceRemote = false) {
   if (_workspaceSurfaceCache && !forceRemote) return _workspaceSurfaceCache;
 
+  let local = null;
+  try {
+    const stored = await chrome.storage.local.get(WORKSPACE_SURFACE_LOCAL);
+    local = _parseWorkspaceSurface(stored?.[WORKSPACE_SURFACE_LOCAL]);
+    if (local && !forceRemote) return (_workspaceSurfaceCache = local);
+  } catch (_) {}
+
   let remote = null;
   try {
     await _ensureToken();
@@ -745,12 +767,23 @@ async function _loadWorkspaceSurface(forceRemote = false) {
     }
   } catch (_) {}
 
-  _workspaceSurfaceCache = remote;
+  if (remote && (!local || Number(remote.updated_at || 0) > Number(local.updated_at || 0))) {
+    try {
+      await chrome.storage.local.set({ [WORKSPACE_SURFACE_LOCAL]: remote });
+    } catch (_) {}
+    local = remote;
+  }
+
+  _workspaceSurfaceCache = local;
   return _workspaceSurfaceCache;
 }
 
 async function _saveWorkspaceSurface(snapshot) {
   _workspaceSurfaceCache = snapshot;
+
+  try {
+    await chrome.storage.local.set({ [WORKSPACE_SURFACE_LOCAL]: snapshot });
+  } catch (_) {}
 
   try {
     await _ensureToken();
@@ -962,14 +995,14 @@ async function _restoreNewtab(activar = true) {
 // click directo en el ícono de la extensión deben activar la pestaña.
 async function restoreWorkspaceSurface(reason = 'startup', forceSurfaces = null) {
   const activar = reason === 'explicit_request';
-  const snapshot = await _loadWorkspaceSurface(true);
   // forceSurfaces: los botones "Recargar Aurora" capturan qué superficies
   // están abiertas ANTES de chrome.runtime.reload() -- ese reload dispara el
   // pagehide del sidepanel, que si no dejaría el snapshot en open:false y el
   // restore no reabriría nada. Con la lista capturada restauramos sin
   // depender de un snapshot que la propia recarga acaba de ensuciar.
-  let surfaces = Array.isArray(forceSurfaces) && forceSurfaces.length ? forceSurfaces : null;
+  let surfaces = Array.isArray(forceSurfaces) ? forceSurfaces : null;
   if (!surfaces) {
+    const snapshot = await _loadWorkspaceSurface(true);
     if (snapshot?.open === false) return { ok: true, restored: false, reason: 'was_closed' };
     surfaces = snapshot?.open_surfaces?.length
       ? snapshot.open_surfaces
@@ -982,6 +1015,15 @@ async function restoreWorkspaceSurface(reason = 'startup', forceSurfaces = null)
     resultados.push(surface === 'sidepanel' ? await _restoreSidepanel(reason) : await _restoreNewtab(activar));
   }
   return { ok: true, restored: true, surfaces: resultados };
+}
+
+let _workspaceStartupRestore;
+function _restoreWorkspaceOnBoot(reason) {
+  // Startup, installation and the boot timer can all run in one worker.
+  // Share the claim and restore so a single flag cannot spawn two surfaces.
+  return _workspaceStartupRestore ??= _consumeExplicitReload().then(flag => (
+    flag ? restoreWorkspaceSurface('explicit_request', flag.surfaces) : restoreWorkspaceSurface(reason)
+  ));
 }
 
 function _clearExtWsKeepalive() {
@@ -8598,7 +8640,7 @@ chrome.runtime.onStartup.addListener(async () => {
   });
 
   try {
-    await restoreWorkspaceSurface('browser_startup');
+    await _restoreWorkspaceOnBoot('browser_startup');
   } catch (error) {
     console.warn('[BG] restore workspace startup:', error?.message || String(error));
   }
@@ -8608,7 +8650,7 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  restoreWorkspaceSurface('extension_installed')
+  _restoreWorkspaceOnBoot('extension_installed')
     .catch(error => console.warn('[BG] restore workspace install:', error?.message || String(error)));
   AuroraRelayReinjector.scan('extension_installed')
     .catch(error => console.warn('[BG] relay reinject install:', error?.message || String(error)));
@@ -8618,13 +8660,6 @@ setTimeout(() => {
   AuroraRelayReinjector.scan('worker_boot')
     .then(() => _auroraRecoverPersistentSupervision('worker_boot'))
     .catch(error => console.warn('[BG] relay/watch recovery boot:', error?.message || String(error)));
-  // Los botones "Recargar Aurora" guardan la intención en SQLite antes de
-  // chrome.runtime.reload(). El worker nuevo la consume una sola vez y así no
-  // depende de chrome.storage para recordar estado de Aurora.
-  _consumeExplicitReload().then(flag => {
-    if (flag && Array.isArray(flag.surfaces) && flag.surfaces.length) {
-      return restoreWorkspaceSurface('explicit_request', flag.surfaces);
-    }
-    return restoreWorkspaceSurface(flag ? 'explicit_request' : 'worker_boot');
-  }).catch(error => console.warn('[BG] restore workspace boot:', error?.message || String(error)));
+  _restoreWorkspaceOnBoot('worker_boot')
+    .catch(error => console.warn('[BG] restore workspace boot:', error?.message || String(error)));
 }, 500);

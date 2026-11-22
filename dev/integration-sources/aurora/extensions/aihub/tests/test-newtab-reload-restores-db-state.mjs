@@ -21,8 +21,8 @@ assert.match(store, /surfaceKind === ['\"]newtab['\"] && params\.get\(['\"]fresh
   'fresh=1 sigue siendo la única excepción deliberada a hidratar desde DB');
 assert.match(store, /await getJSON\(`\/db\/ajustes\/\$\{DB_UI_KEY\}`\)/,
   'fresh=0 debe hidratar el estado desde la DB de Aurora');
-assert.match(background, /let payload = \{ surfaces: \[\], ts: Date\.now\(\) \}/,
-  'reload explícito debe poder representar exactamente el estado cerrado');
+assert.match(background, /Array\.isArray\(forceSurfaces\) \? forceSurfaces : null/,
+  'an explicitly empty surface list must never fall back to a saved open snapshot');
 assert.match(background, /if \(snapshot\?\.open === false\) return \{ ok: true, restored: false, reason: 'was_closed' \}/,
   'si Aurora estaba cerrada, el worker nuevo no debe reabrir superficies');
 

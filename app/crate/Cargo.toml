@@ -1,6 +1,6 @@
 [package]
 name = "vesper"
-version = "0.7.14"
+version = "0.7.15"
 edition = "2021"
 description = "vesper - local AI workspace, Rust backend"
 

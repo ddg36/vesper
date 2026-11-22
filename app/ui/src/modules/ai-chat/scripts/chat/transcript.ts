@@ -34,6 +34,7 @@ export interface Message {
   /** `compactionSummary` / `branchSummary`: what Pi summarized. */
   summary?: string;
   tokensBefore?: number;
+  tokensAfter?: number;
 }
 
 export interface ToolRun {
@@ -49,6 +50,17 @@ export interface ToolRun {
 }
 
 export interface Queue { steering: string[]; followUp: string[] }
+export interface ActivityRecord {
+  kind: 'response' | 'compaction';
+  endedAt: number;
+  ms: number;
+  output?: number;
+  firstTokenMs?: number;
+  tpsApprox?: number;
+  before?: number;
+  after?: number;
+  aborted?: boolean;
+}
 
 export interface Transcript {
   messages: Message[];
@@ -56,18 +68,46 @@ export interface Transcript {
   busy: boolean;
   /** Pi is summarizing the old context (its `compaction_start` .. `compaction_end`): why, while it lasts. */
   compacting?: string;
+  /** Real compaction timing, retained across async history refreshes. */
+  compactionStartedAt?: number;
+  compactionBefore?: number;
+  lastCompaction?: { endedAt: number; ms: number; before?: number; after?: number; aborted: boolean };
+  /** Arrival of the first actual text/thinking delta in the current turn. */
+  firstTokenAt?: number;
   /** Messages Pi holds for later (`queue_update`): steer = next interruption point, follow-up = after the turn. */
   queue?: Queue;
   /** When the running turn started (ms), and the last finished turn's time and output tokens. */
   startedAt?: number;
-  lastTurn?: { ms: number; output: number };
+  lastTurn?: { ms: number; output: number; firstTokenMs?: number; tpsApprox?: number };
+  lastTurnEndedAt?: number;
+  /** Last five completed activities, a compact, in-session diagnostic history. */
+  activityHistory?: ActivityRecord[];
 }
 
 export const emptyTranscript: Transcript = { messages: [], tools: {}, busy: false };
+const idleCompaction = { compacting: undefined, compactionStartedAt: undefined, compactionBefore: undefined };
+
+/** Fill in post-compaction context only from an actual Pi session-stats measurement. */
+export function measuredCompactionAfter(state: Transcript, after: number): Transcript {
+  const compact = state.lastCompaction;
+  if (!compact || compact.aborted || compact.after != null ||
+      !Number.isFinite(after) || after < 0 ||
+      (compact.before != null && after > compact.before)) return state;
+  return {
+    ...state,
+    lastCompaction: { ...compact, after },
+    activityHistory: state.activityHistory?.map(item =>
+      item.kind === 'compaction' && item.endedAt === compact.endedAt ? { ...item, after } : item),
+  };
+}
+
 
 /** What survives a reload of the history (`fromEntries` knows only messages). */
 export const keepLive = (next: Transcript, prev: Transcript): Transcript =>
-  ({ ...next, queue: prev.queue, startedAt: prev.startedAt, lastTurn: prev.lastTurn });
+  ({ ...next, queue: prev.queue, startedAt: prev.startedAt, firstTokenAt: prev.firstTokenAt,
+     compacting: prev.compacting, compactionStartedAt: prev.compactionStartedAt,
+     compactionBefore: prev.compactionBefore, lastCompaction: prev.lastCompaction, lastTurn: prev.lastTurn, lastTurnEndedAt: prev.lastTurnEndedAt,
+     activityHistory: prev.activityHistory });
 
 /** Tokens the active branch spent (input + output of every answer) and the context of the last one.
  * Fixed: respects compaction/branch boundaries so total doesn't grow beyond window after compact,
@@ -127,7 +167,8 @@ export function fromEntries(entries: any[], leafId: string | null, busy = false)
     }
     else if (e.type === 'compaction' || e.type === 'branch_summary') {
       branch.push({ role: e.type === 'compaction' ? 'compactionSummary' : 'branchSummary', content: [], summary: e.summary,
-        tokensBefore: e.tokensBefore, timestamp: Date.parse(e.timestamp) || undefined, entryId: e.id });
+        tokensBefore: e.tokensBefore, tokensAfter: e.tokensAfter,
+        timestamp: Date.parse(e.timestamp) || undefined, entryId: e.id });
     }
   }
   const messages = branch.reverse();
@@ -143,8 +184,20 @@ const key = (m: any) => `${m?.role}:${m?.timestamp}`;
  *  messages the history already has are not added twice. */
 export function withLive(history: Transcript, events: any[]): Transcript {
   const known = new Set(history.messages.filter(m => m.timestamp).map(key));
-  return events.reduce((state, event) =>
-    (event?.type === 'message_start' || event?.type === 'message_end') && known.has(key(event.message)) ? state : applyEvent(state, event), history);
+  return events.reduce((state, event) => {
+    if ((event?.type === 'message_start' || event?.type === 'message_end') && known.has(key(event.message))) return state;
+    // Pi replay restores the phase. It carries no event times, and an existing
+    // activity entry already has the observed duration and measured context.
+    if (event?.type === 'compaction_start') return {
+      ...state, compacting: event.reason ?? 'manual',
+      compactionStartedAt: history.compactionStartedAt, compactionBefore: history.compactionBefore,
+    };
+    if (event?.type === 'compaction_end') return { ...state, ...idleCompaction };
+    if (event?.type === 'agent_settled' || (event?.type === 'agent_end' && event.willRetry !== true)) {
+      return { ...state, ...idleCompaction, busy: false, startedAt: undefined, firstTokenAt: undefined };
+    }
+    return applyEvent(state, event);
+  }, history);
 }
 
 export function blocks(message: Message): Block[] {
@@ -224,14 +277,29 @@ function upsertNotice(state: Transcript, notice: { id: string; kind: string; att
   return { ...state, messages };
 }
 
+const appendActivity = (state: Transcript, event: ActivityRecord) =>
+  [...(state.activityHistory ?? []).filter(item => item.endedAt !== event.endedAt), event].slice(-5);
+
 export function applyEvent(state: Transcript, event: any, now = Date.now()): Transcript {
   switch (event?.type) {
     case 'compaction_start':
-      return { ...state, compacting: event.reason ?? 'manual' };
-    case 'compaction_end':
-      return { ...state, compacting: undefined };
+      return { ...state, compacting: event.reason ?? 'manual',
+        compactionStartedAt: state.compactionStartedAt ?? now,
+        compactionBefore: state.compactionStartedAt ? state.compactionBefore : tokenUse(state.messages).context || undefined };
+    case 'compaction_end': {
+      const startedAt = state.compactionStartedAt;
+      if (startedAt == null) return { ...state, ...idleCompaction };
+      const before = state.compactionBefore;
+      const after = event.result?.tokensAfter;
+      const lastCompaction = { endedAt: now, ms: Math.max(0, now - startedAt),
+        before, ...(typeof after === 'number' && Number.isFinite(after) && after >= 0 ? { after } : {}),
+        aborted: event.aborted === true };
+      return { ...state, ...idleCompaction, lastCompaction,
+        activityHistory: appendActivity(state, { kind: 'compaction', ...lastCompaction }) };
+    }
     case 'agent_start':
-      return { ...state, busy: true, startedAt: state.busy && state.startedAt ? state.startedAt : now };
+      return { ...state, busy: true, startedAt: state.busy && state.startedAt ? state.startedAt : now,
+        firstTokenAt: state.busy ? state.firstTokenAt : undefined };
     // Pi RPC sends `agent_end` (not necessarily `agent_settled`). A retry
     // temporarily ends a model call but must NOT end the visible agent turn.
     case 'agent_end':
@@ -239,12 +307,32 @@ export function applyEvent(state: Transcript, event: any, now = Date.now()): Tra
       // fall through
     case 'agent_settled': {
       const { startedAt } = state;
-      if (!startedAt) return { ...state, busy: false, startedAt: undefined, compacting: undefined };
+      if (!startedAt) return { ...state, busy: false, startedAt: undefined, firstTokenAt: undefined,
+        compacting: undefined, compactionStartedAt: undefined, compactionBefore: undefined };
       const output = state.messages.filter(m => m.role === 'assistant' && (m.timestamp ?? 0) >= startedAt).reduce((n, m) => n + (m.usage?.output ?? 0), 0);
-      return { ...state, busy: false, startedAt: undefined, compacting: undefined, lastTurn: { ms: now - startedAt, output } };
+      const firstTokenMs = state.firstTokenAt ? Math.max(0, state.firstTokenAt - startedAt) : undefined;
+      const toolMs = Object.values(state.tools).reduce((ms, run) =>
+        run.startedAt && run.endedAt && run.startedAt >= startedAt
+          ? ms + Math.max(0, run.endedAt - run.startedAt) : ms, 0);
+      const generationMs = state.firstTokenAt ? now - state.firstTokenAt - toolMs : 0;
+      // Approximate average only: Pi sends verified output tokens at turn end,
+      // but does not supply a live token rate. Excludes completed tool durations.
+      const tpsApprox = output > 0 && generationMs >= 1000
+        ? Math.round(output * 10_000 / generationMs) / 10 : undefined;
+      return { ...state, busy: false, startedAt: undefined, firstTokenAt: undefined,
+        compacting: undefined, compactionStartedAt: undefined, compactionBefore: undefined,
+        lastTurnEndedAt: now, lastTurn: { ms: now - startedAt, output,
+          ...(firstTokenMs != null ? { firstTokenMs } : {}),
+          ...(tpsApprox != null ? { tpsApprox } : {}) },
+        activityHistory: appendActivity(state, {
+          kind: 'response', endedAt: now, ms: now - startedAt, output,
+          ...(firstTokenMs != null ? { firstTokenMs } : {}),
+          ...(tpsApprox != null ? { tpsApprox } : {})
+        }) };
     }
     case 'vesper_process_exit':
-      return { ...state, busy: false, startedAt: undefined, queue: undefined, compacting: undefined };
+      return { ...state, busy: false, startedAt: undefined, firstTokenAt: undefined,
+        queue: undefined, compacting: undefined, compactionStartedAt: undefined, compactionBefore: undefined };
     case 'entry_appended': {
       const e = event.entry;
       if (e?.type !== 'custom' || e.customType !== 'vesper-prefix' || !e.data?.changed?.length) return state;
@@ -290,7 +378,9 @@ export function applyEvent(state: Transcript, event: any, now = Date.now()): Tra
           case 'toolcall_end': content[i] = { type: 'toolCall', ...ev.toolCall }; break;
         }
       });
-      return { ...state, messages };
+      const isFirstOutput = !state.firstTokenAt && state.busy &&
+        ['text_delta', 'thinking_delta'].includes(ev.type) && Boolean(ev.delta);
+      return { ...state, messages, ...(isFirstOutput ? { firstTokenAt: now } : {}) };
     }
     case 'tool_execution_start':
       return { ...state, tools: { ...state.tools, [event.toolCallId]: { name: event.toolName, args: event.args, status: 'running', output: '', startedAt: now } } };

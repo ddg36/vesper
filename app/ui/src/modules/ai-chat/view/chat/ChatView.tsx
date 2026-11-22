@@ -73,6 +73,7 @@ import { ContextTank } from './ContextTank';
 import { tank } from '../../scripts/chat/tank';
 import { addSpent, isLocal, prefs as routerPrefs, route, type RouterPrefs, savePrefs, score, scores, spentToday, turnCost, weigh } from '../../scripts/chat/router';
 import { tokenUse } from '../../scripts/chat/transcript';
+import type { Slot } from '../../scripts/chat/pulse.ts';
 import { pendingDelivered, type PendingSend, type PendingSendPhase } from '../../scripts/chat/pendingSend.ts';
 import { useCheckpoints } from '../../scripts/chat/useCheckpoints';
 import { editedToolIds, editedTurn, readableDiff } from '../../scripts/chat/checkpoints';
@@ -151,6 +152,9 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
 }) {
   const isActive = useActive();
   const chat = useChat(chatId, text => setDraft(text));
+  // Feed the transcript's progress line from PulseClock's existing provider probe.
+  const [promptSlot, setPromptSlot] = useState<Slot | null>(null);
+  useEffect(() => setPromptSlot(null), [chatId]);
   const [pendingSend, setPendingSend] = useState<PendingSend | null>(null);
   const pendingRef = useRef<PendingSend | null>(null);
   const pendingSequence = useRef(0);
@@ -390,8 +394,15 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
   });
   // ↑ / ↓ on an empty composer walk back through what the person sent.
   const [recall, setRecall] = useState(-1);
-  const sentTexts = chat.transcript.messages.filter(m => m.role === 'user')
-    .map(m => (typeof m.content === 'string' ? m.content : m.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('\n'))).filter(Boolean).reverse();
+  // Assistant streaming never changes the recall list. Don't rebuild every
+  // previous user prompt on each token or on unrelated composer keystrokes.
+  let newestSent: (typeof chat.transcript.messages)[number] | undefined;
+  for (let i = chat.transcript.messages.length - 1; i >= 0; i--) {
+    if (chat.transcript.messages[i].role === 'user') { newestSent = chat.transcript.messages[i]; break; }
+  }
+  const sentTexts = useMemo(() => chat.transcript.messages.filter(m => m.role === 'user')
+    .map(m => (typeof m.content === 'string' ? m.content : m.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('\n'))).filter(Boolean).reverse(),
+    [chatId, newestSent]);
   // The attached image open in the lightbox (its edit replaces it).
   const [viewing, setViewing] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -1017,7 +1028,9 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
       </Button>}
     </Stack>
   ) : (
-    <TranscriptView transcript={shownTranscript} pending={pendingSend}
+    <TranscriptView transcript={shownTranscript} chatId={chatId} pending={pendingSend}
+      contextTokens={tokenUse(chat.transcript.messages).context}
+      contextWindow={chat.piState?.model?.contextWindow} promptSlot={promptSlot}
       assistantName={chat.piState?.model?.name ?? chat.piState?.model?.id ?? 'Pi'}
       canRetryVoice={dictation.canRetry}
       onRetryPending={() => {
@@ -1228,7 +1241,7 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
           }} />
         )}
         <input ref={fileInput} type="file" multiple hidden onChange={(e: any) => { attach(e.currentTarget.files); e.currentTarget.value = ''; }} />
-        <ComposerBar editor={composerEditor} recordingOverlay={voiceOverlay || undefined} chatId={chatId} chat={chat} models={models} onPickModel={pickModel} router={router} onRouter={onRouter} onAttach={() => fileInput.current?.click()} onSlash={slash}
+        <ComposerBar editor={composerEditor} recordingOverlay={voiceOverlay || undefined} chatId={chatId} chat={chat} onPromptSlot={setPromptSlot} models={models} onPickModel={pickModel} router={router} onRouter={onRouter} onAttach={() => fileInput.current?.click()} onSlash={slash}
           chatMode={chatMode} onChatMode={onChatMode} workspace={workspace} onWorkspace={onWorkspace} onNewChatIn={onNewChatIn}
           hasMessage={!!draft.trim() || attachments.length > 0 || (visual.enabled && visual.refs.some(visualPending))}
           canSend={(!visual.enabled || (visual.ready && !visual.error)) && (!!draft.trim() || attachments.length > 0 || (visual.enabled && visual.refs.some(visualPending)))}

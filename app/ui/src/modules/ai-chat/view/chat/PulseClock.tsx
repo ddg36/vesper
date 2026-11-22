@@ -50,7 +50,7 @@ const waitText = (wait: ReturnType<typeof slotWait>, eta: number | null) =>
  : eta? t('chat.pulse.reading_eta', { pct: wait.pct, left: leftLabel(eta * 1000)?? '' })
  : t('chat.pulse.reading', { pct: wait.pct });
 
-export function PulseClock({ chat, dialogs }: { chat: Chat; dialogs?: any[] }) {
+export function PulseClock({ chat, dialogs, onPromptSlot }: { chat: Chat; dialogs?: any[]; onPromptSlot?: (slot: Slot | null) => void }) {
  const [pulse, setPulse] = useState<Pulse | null>(null);
  const pulseRef = useRef(pulse);
  pulseRef.current = pulse;
@@ -85,11 +85,18 @@ export function PulseClock({ chat, dialogs }: { chat: Chat; dialogs?: any[] }) {
  }).catch(() => { failedGeneration.current = generation; }).finally(() => { probing.current = false; });
  };
  const waiting = Boolean(pulse?.busy || chat.transcript.busy) &&!streaming;
+ // The same real llama.cpp slot data now powers the in-transcript progress.
+ // NInfer currently reports no slot here; the chat will not invent a percentage.
+ useEffect(() => {
+   onPromptSlot?.(waiting ? server?.slot ?? null : null);
+ }, [onPromptSlot, waiting, server?.slot, chat.id]);
+
 
  useEffect(() => {
  if (!waiting || !pulse?.alive || pulse.extension_changed_at > pulse.loaded_at || failedGeneration.current === pulse.generation) return;
  probe();
- const poll = setInterval(() => serverRef.current?.slot && probe(), WAIT_POLL_MS);
+ // First probe may run before provider allocates a slot.
+ const poll = setInterval(probe, WAIT_POLL_MS);
  return () => clearInterval(poll);
  }, [waiting, pulse?.alive, pulse?.generation, pulse?.loaded_at, pulse?.extension_changed_at]);
 

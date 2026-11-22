@@ -59,8 +59,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background.js",
-      "sha256": "30219a1f840f80963d919053e410f20014d25e87d43a7094fcf6d674bcb30abb",
-      "bytes": 396946
+      "sha256": "ff32d6924242f15313094b58745dafc5235acec1e0bc43f57408a216076b5d27",
+      "bytes": 398038
     },
     {
       "path": "aurora/extensions/aihub/background/BROWSER-NAVIGATION-PHASE8.md",
@@ -544,7 +544,7 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "9f957f49081975b8f70c076e19159fd20a76520257429193d67999554e30bac5",
+      "sha256": "4faf2f88414b7391565b2b0b55cce0b5ecd2757220b6cd1a511cdefdaacaedaa",
       "bytes": 14368
     },
     {
@@ -1224,8 +1224,8 @@
     },
     {
       "path": "aurora/extensions/aihub/tests/test-explicit-reload-restore.mjs",
-      "sha256": "58a2827077cb42e6ada2e94283f5733223608fb476c10347a1f92d1d86239bdb",
-      "bytes": 2731
+      "sha256": "fdc05e5028f69c44da55478f9bf7b720cc584481422701bbd5e5467f903cf51a",
+      "bytes": 6693
     },
     {
       "path": "aurora/extensions/aihub/tests/test-external-tab-sessions.mjs",
@@ -1389,8 +1389,8 @@
     },
     {
       "path": "aurora/extensions/aihub/tests/test-newtab-reload-restores-db-state.mjs",
-      "sha256": "2b319fe0849ae44e50dd90a76124b09b4442e820c85f9349f7beb151d612984a",
-      "bytes": 1942
+      "sha256": "921f9a23d9a1239112118344f03d146599a02b1797b5bfb100d748451ee7213a",
+      "bytes": 1952
     },
     {
       "path": "aurora/extensions/aihub/tests/test-newtab-shell-no-reload.mjs",

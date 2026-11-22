@@ -27,6 +27,10 @@
 /* Keep messages close to the edges without sacrificing readability. */
 .vesper-chat-transcript { padding: 8px; }
 .vesper-chat-transcript { position: relative; }
+/* Viewport-culling: offscreen messages are scroll space, not mounted Markdown DOM. */
+.vesper-chat-virtual-row { margin-bottom: 12px; min-width: 0; }
+/* A recycled row is not a new message: don't replay entrance animations on scroll. */
+.vesper-chat-virtualized .vesper-message { animation: none; }
 
 /* CHAT TEXT - inherits globally from Vesper font system */
 .vesper-chat-text {

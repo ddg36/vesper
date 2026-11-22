@@ -11,12 +11,19 @@ export function useCheckpoints(chatId: string, transcript: Transcript) {
   const base = `/ai-chat/chats/${encodeURIComponent(chatId)}/checkpoints`;
   const load = () => api<Checkpoint[]>(base).then(items => { setList(items); return items; }, () => { setList([]); return []; });
   // Refresh only for actual file-changing tools, never for conversational turns.
-  const edits = Object.entries(transcript.tools)
+  const edits = useMemo(() => Object.entries(transcript.tools)
     .filter(([, tool]) => (tool.name === 'edit' || tool.name === 'write') && tool.status !== 'running')
-    .map(([id]) => id).sort().join(',');
+    .map(([id]) => id).sort().join(','), [transcript.tools]);
   useEffect(() => { setList([]); load(); }, [chatId]);
   useEffect(() => { if (edits) load(); }, [chatId, edits]);
-  const byMessage = useMemo(() => checkpointsOf(transcript.messages.filter(m => m.role === 'user'), list), [list, transcript.messages]);
+  // Only a new/edited user message changes checkpoint ownership.
+  // Assistant tokens create new transcript arrays but do not change those links.
+  let lastUser: (typeof transcript.messages)[number] | undefined;
+  for (let i = transcript.messages.length - 1; i >= 0; i--) {
+    if (transcript.messages[i].role === 'user') { lastUser = transcript.messages[i]; break; }
+  }
+  const byMessage = useMemo(() => checkpointsOf(transcript.messages.filter(m => m.role === 'user'), list),
+    [chatId, list, lastUser]);
   const byTool = useMemo(() => toolCheckpoints(list), [list]);
   return {
     /** Every checkpoint (the Time Machine's line). */

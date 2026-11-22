@@ -1,3 +1,6 @@
 # The reviewed Aurora integration snapshot is verified byte-for-byte with its manifest.
 # Preserve original line endings so Git does not invalidate SHA-256 hashes.
 dev/integration-sources/** -text
+
+# SQLx hashes the SQL bytes used at build time.
+app/crate/migrations/*.sql text eol=lf

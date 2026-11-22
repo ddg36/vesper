@@ -99,7 +99,7 @@ export function useCast(chatId: string, chat: Chat, draft: string) {
   const empty = !messages.some(typed);
   const greetings = character ? [character.data.first_mes, ...(character.data.alternate_greetings ?? [])].filter((g): g is string => Boolean(g?.trim())) : [];
   const greeting = Math.min(binding?.data.greeting ?? 0, Math.max(0, greetings.length - 1));
-  const who = attribute(messages as any, character ? { id: character.id, name: character.name } : null);
+  const who = active ? attribute(messages as any, character ? { id: character.id, name: character.name } : null) : [];
   const target = binding?.group_id ?? binding?.character_id ?? null;
   const persona = personaFor(personas, binding?.persona_id, target) ?? null;
   /** Personas locked to this character / group: with several, a new chat asks which. */
@@ -108,7 +108,7 @@ export function useCast(chatId: string, chat: Chat, draft: string) {
   /** What each character said last (its sprite follows it), and that reply's entry. */
   const lastWords: Record<string, string> = {};
   const lastEntry: Record<string, string | undefined> = {};
-  messages.forEach((m: any, i) => { const w = who[i]; if (w?.id) { lastWords[w.id] = textOf(m); lastEntry[w.id] = m.entryId; } });
+  if (active) messages.forEach((m: any, i) => { const w = who[i]; if (w?.id) { lastWords[w.id] = textOf(m); lastEntry[w.id] = m.entryId; } });
   if (live?.text) lastWords[live.speaker] = live.text;
   const minds = Boolean(group?.data.minds);
   /** Something is being written (the chat's Pi, or a member's own). */
@@ -123,7 +123,7 @@ export function useCast(chatId: string, chat: Chat, draft: string) {
 
   // The latest reply and the scene around it: the director's reading when there is one, else the words'.
   let lastIndex = -1;
-  messages.forEach((m: any, i) => { if (roleOf(m) === 'assistant' && who[i]?.id) lastIndex = i; });
+  if (active) messages.forEach((m: any, i) => { if (roleOf(m) === 'assistant' && who[i]?.id) lastIndex = i; });
   const lastReply: any = lastIndex >= 0 ? messages[lastIndex] : null;
   const speakerId = lastIndex >= 0 ? who[lastIndex]?.id ?? null : null;
   const lastText = lastReply ? textOf(lastReply) : '';
@@ -255,10 +255,10 @@ export function useCast(chatId: string, chat: Chat, draft: string) {
   }, [on, vn.choices, busy, current.entryId]);
 
   /** Each character's bond (0-100) and the chat's feelings in order (the timeline). */
-  const timeline = useMemo(() => messages.flatMap((m: any, i) => {
+  const timeline = useMemo(() => active ? messages.flatMap((m: any, i) => {
     const w = who[i];
     return roleOf(m) === 'assistant' && w?.id ? [{ entryId: m.entryId as string | undefined, id: w.id, name: w.name, emotion: emotionAt(m) }] : [];
-  }), [messages.length, lastText.length, binding?.updated_at]);
+  }) : [], [active, messages.length, lastText.length, binding?.updated_at]);
   const bonds = useMemo(() => Object.fromEntries(people.map(c => [c.id, affinity(timeline.filter(p => p.id === c.id).map(p => p.emotion))])), [timeline, people.length]);
   /** The model's thinking while a reply is on its way (a thought cloud). */
   const thought = live ? (live.text ? '' : live.thinking) : chat.transcript.busy && lastReply ? (Array.isArray(lastReply.content) ? lastReply.content.filter((b: any) => b?.type === 'thinking').map((b: any) => b.thinking ?? b.text ?? '').join(' ') : '') : '';
