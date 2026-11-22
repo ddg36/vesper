@@ -229,10 +229,11 @@ async fn connector_decision(
     if req.client != "mcp" { return Ok(None); }
     let rule: Option<(String, String)> = sqlx::query_as(
         "SELECT id, decision FROM permissions WHERE user_id = ? AND scope = 'mcp'
-         AND target = ? AND resource = ? AND client = 'mcp' AND risk = ''
-         AND chat_id IS NULL AND (expires_at IS NULL OR expires_at > ?)"
+         AND target = ? AND resource IN (?, '') AND client = 'mcp' AND risk = ''
+         AND chat_id IS NULL AND (expires_at IS NULL OR expires_at > ?)
+         ORDER BY CASE WHEN resource = ? THEN 0 ELSE 1 END LIMIT 1"
     ).bind(req.user_id).bind(mcp_connector_rule_target(&req.target))
-        .bind(session_id).bind(now_ms()).fetch_optional(db).await?;
+        .bind(session_id).bind(now_ms()).bind(session_id).fetch_optional(db).await?;
     Ok(rule.map(|(id, decision)| (id, Decision::parse(&decision))))
 }
 
@@ -576,6 +577,15 @@ pub(crate) async fn confirm_protected_action(
 async fn confirm(
     db: &SqlitePool, hub: &Hub, req: &Request, session_id: &str, requires_per_action: bool,
 ) -> Result<bool, ApprovalError> {
+    // A standing MCP tool rule answers the normal confirmation gate as well.
+    // An explicit protected action still needs its own confirmation.
+    if req.client == "mcp" && !requires_per_action
+        && !(req.scope == "pi" && MCP_PI_CONFIRM_TOOLS.contains(&req.target.as_str()))
+    {
+        if let Some(allowed) = decide(db, req, session_id).await? {
+            return Ok(allowed);
+        }
+    }
     let shared = resolve(db, req).await?.0;
     let connector = connector_decision(db, req, session_id).await?;
     if connector.as_ref().is_some_and(|(_, decision)| *decision == Decision::Deny) {
@@ -588,8 +598,8 @@ async fn confirm(
         return Ok(false);
     }
     if req.scope == "pi" && req.client == "mcp" && MCP_PI_CONFIRM_TOOLS.contains(&req.target.as_str()) {
-        // Only an explicit rule for this credential can answer this prompt.
-        // Global Allow and the ordinary risk defaults do not opt a client in.
+        // Only an explicit MCP tool rule (all authorized clients or this
+        // credential) can answer this prompt; risk defaults cannot opt in.
         if let Some((id, decision)) = connector {
             if decision != Decision::Ask {
                 audit::record(db, req.user_id, Some(session_id),

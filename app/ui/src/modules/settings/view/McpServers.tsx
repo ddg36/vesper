@@ -71,7 +71,6 @@ function AddServer({ onAdded, onError, fixedName }: { onAdded: () => void; onErr
   }, (e: any) => onError(e.code ?? String(e)));
   return (
     <Card size="sm">
-      <CardHeader><CardTitle>{t('mcp.add')}</CardTitle></CardHeader>
       <CardContent>
         <Stack gap={2}>
           <Row gap={2} wrap>
@@ -122,7 +121,7 @@ export function McpServers({ category = 'all', initialOwner = 'all', serverFilte
   const showAllServers = owner === 'all' && categoryFilter === 'all' && !query.trim();
   return (
     <Stack as="section" gap={3}>
-      <TypographyMuted>{t(connections ? 'mcp.servers_used_intro' : 'mcp.external_tools_intro')}</TypographyMuted>
+      {!connections && <TypographyMuted>{t('mcp.external_tools_intro')}</TypographyMuted>}
       {error && <Alert tone="err" icon="warning" onDismiss={() => setError(null)}>{errorText(error)}</Alert>}
       {!connections && !serverFilter && <Tabs value={owner} onValueChange={setOwner}>
         <TabsList variant="underline" size="sm">

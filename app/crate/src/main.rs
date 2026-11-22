@@ -335,6 +335,22 @@ async fn main() {
 /// native window (Tauri -> WebView2). Its own event loop runs on this thread.
 #[cfg(feature = "desktop")]
 fn main() {
+    #[cfg(windows)]
+    {
+        let mut args = std::env::args_os().skip(1);
+        if args.next().as_deref() == Some(std::ffi::OsStr::new(core::codex_mcp::HEADER_FLAG)) {
+            let status = match (args.next(), args.next(), args.next()) {
+                (Some(path), Some(config), None) => core::codex_mcp::print_headers(
+                    std::path::Path::new(&path), std::path::Path::new(&config),
+                ),
+                _ => Err(()),
+            };
+            if status.is_err() {
+                std::process::exit(1);
+            }
+            return;
+        }
+    }
     desktop::run();
 }
 

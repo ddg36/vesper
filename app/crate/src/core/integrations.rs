@@ -175,13 +175,22 @@ pub async fn update(state: &AppState, settings: Settings) -> Result<Status, Stri
 
 pub async fn update_tunnel(state: &AppState, body: ngrok::Update) -> Result<ngrok::Status, String> {
     let mut runtime = RUNTIME.lock().await;
-    let settings = load()?;
-    if body.enabled && !settings.enabled {
-        return Err("integrations.enable_mcp_first".into());
-    }
+    let previous = load()?;
+    let settings = if body.enabled && !previous.enabled {
+        Settings { enabled: true, local_port: None }
+    } else {
+        previous
+    };
     let requested = requested_port(settings, body.enabled)?;
     let prepared = runtime.prepare(state, requested).await?;
     let port = prepared.as_ref().map(|listener| listener.port).or_else(|| runtime.port());
+    let changed_host = settings.enabled != previous.enabled;
+    if changed_host {
+        if let Err(error) = save(settings) {
+            if let Some(listener) = prepared { listener.stop(); }
+            return Err(error);
+        }
+    }
     match ngrok::update(body, port, runtime.port()).await {
         Ok(status) => {
             runtime.apply(requested, prepared);
@@ -190,9 +199,30 @@ pub async fn update_tunnel(state: &AppState, body: ngrok::Update) -> Result<ngro
         }
         Err(error) => {
             if let Some(listener) = prepared { listener.stop(); }
+            if changed_host {
+                save(previous)?;
+            }
             Err(error)
         }
     }
+}
+
+pub async fn chatgpt_issuer() -> Result<String, String> {
+    let runtime = RUNTIME.lock().await;
+    let tunnel = ngrok::status().await?;
+    if !load()?.enabled || !tunnel.running || !tunnel.enabled {
+        return Err("integrations.chatgpt_disabled".into());
+    }
+    if !tunnel.chatgpt_oauth {
+        ngrok::update(ngrok::Update {
+            enabled: true,
+            chatgpt_oauth: Some(true),
+            public_url: tunnel.public_url,
+            binary_path: tunnel.binary_path,
+            authtoken: None,
+        }, runtime.port(), runtime.port()).await?;
+    }
+    ngrok::oauth_issuer()?.ok_or_else(|| "integrations.chatgpt_disabled".into())
 }
 
 pub async fn status() -> Result<Status, String> {

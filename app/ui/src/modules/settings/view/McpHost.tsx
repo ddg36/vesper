@@ -1,3 +1,4 @@
+import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Badge } from '/ui/components/basics/badge/Badge.tsx';
@@ -6,226 +7,337 @@ import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '/ui/components/basics/collapsible/Collapsible.tsx';
 import { Input } from '/ui/components/basics/input/Input.tsx';
 import { Label } from '/ui/components/basics/label/Label.tsx';
-import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
+import { Row, Spacer, Stack } from '/ui/components/basics/layout/Layout.tsx';
+import { NativeSelect } from '/ui/components/basics/native-select/NativeSelect.tsx';
 import { Switch } from '/ui/components/basics/switch/Switch.tsx';
-import { TypographyInlineCode, TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
-import { api } from '../../../api';
+import { TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
+import { ApiError, api } from '../../../api';
+import { onEvent } from '../../../events';
 import { errorText, t } from '../../../i18n';
-import { AuroraShare } from './AuroraShare';
+import type { PairCode } from '../scripts/devices';
 
 type Host = {
-  enabled: boolean; local_port: number | null; running: boolean;
-  local_url: string | null; detail: string | null;
+  enabled: boolean;
+  local_port: number | null;
+  local_url: string | null;
+  detail: string | null;
 };
 type Tunnel = {
-  enabled: boolean; running: boolean; agent_found: boolean; token_saved: boolean;
+  enabled: boolean;
+  running: boolean;
+  token_saved: boolean;
   chatgpt_oauth: boolean;
-  public_url: string; mcp_url: string; binary_path: string;
+  public_url: string;
+  mcp_url: string;
+  binary_path: string;
 };
-type TunnelForm = Pick<Tunnel, 'chatgpt_oauth' | 'public_url' | 'binary_path'> & { authtoken: string };
-const key = (name: string) => t('settings.integrations.' + name);
+type TunnelForm = Pick<Tunnel, 'public_url' | 'binary_path' | 'chatgpt_oauth'> & { authtoken: string };
+const APP_LABELS = {
+  codex: 'settings.integrations.mcp_codex',
+  chatgpt: 'settings.integrations.mcp_chatgpt',
+  extension: 'settings.integrations.extension_path',
+  vscode: 'devices.client_vscode',
+  mobile: 'devices.client_mobile',
+  mcp: 'settings.integrations.mcp_pairing_client',
+  other: 'settings.integrations.mcp_other_app',
+};
+type LinkClient = keyof typeof APP_LABELS;
+type ClientLink = { secret: string; expiresAt?: number };
+type InputEvent = JSX.TargetedInputEvent<HTMLInputElement>;
+
+const DEFAULT_PORT = 17800;
+const key = (name: string, params?: Record<string, string>) => t('settings.integrations.' + name, params);
 const tunnelForm = (value?: Tunnel): TunnelForm => ({
-  chatgpt_oauth: value?.chatgpt_oauth ?? false,
   public_url: value?.public_url ?? '',
   binary_path: value?.binary_path ?? '',
+  chatgpt_oauth: value?.chatgpt_oauth ?? false,
   authtoken: '',
 });
 
 export function McpHost() {
   const [host, setHost] = useState<Host | null>(null);
   const [tunnel, setTunnel] = useState<Tunnel | null>(null);
-  const [form, setForm] = useState<TunnelForm>(() => tunnelForm());
+  const [form, setForm] = useState<TunnelForm>(tunnelForm);
   const [port, setPort] = useState('');
-  const [token, setToken] = useState('');
-  const [chatgptCode, setChatgptCode] = useState('');
+  const [client, setClient] = useState<LinkClient | ''>('');
+  const [link, setLink] = useState<ClientLink | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState('');
-  const localPort = port === '' ? null : Number(port);
-  const validPort = localPort === null || (/^[0-9]{4,5}$/.test(port) && localPort >= 1024 && localPort <= 65535);
-  const canLinkChatgpt = !!(tunnel?.running && tunnel.chatgpt_oauth);
-  const tunnelDirty = !!tunnel && (form.public_url !== tunnel.public_url || form.binary_path !== tunnel.binary_path
-    || form.chatgpt_oauth !== tunnel.chatgpt_oauth || form.authtoken.trim() !== '');
+  const [notice, setNotice] = useState('');
+  const localEnabled = !!(host?.enabled && host.local_port !== null);
+  const localPort = port ? Number(port) : DEFAULT_PORT;
+  const validPort = !port || (/^[0-9]{4,5}$/.test(port) && localPort >= 1024 && localPort <= 65535);
+  const localUrl = host?.local_url || '';
+  const publicUrl = tunnel?.running ? tunnel.mcp_url : '';
+  const canConnect = !!(localUrl || publicUrl);
+  const tunnelDirty = !!tunnel && (form.public_url !== tunnel.public_url
+    || form.binary_path !== tunnel.binary_path || form.chatgpt_oauth !== tunnel.chatgpt_oauth
+    || form.authtoken.trim() !== '');
+  const canPublish = !!tunnel && !!form.public_url.trim() && (tunnel.token_saved || !!form.authtoken.trim())
+    && (!tunnel.running || tunnelDirty);
+  const chatgpt = client === 'chatgpt';
+  const tokenClient = client === 'other';
+  const readyToLink = chatgpt ? !!publicUrl : client === 'codex' || tokenClient ? canConnect : !!client;
 
-  const report = (err: any) => setProblem(errorText(err?.code ?? String(err)));
-  const copy = (value: string) => void navigator.clipboard.writeText(value).catch(report);
-  const readTunnel = () => api<Tunnel>('/integrations/ngrok').then(setTunnel);
-  const load = () => Promise.all([
-    api<Host>('/integrations').then(current => {
+  const report = (err: unknown) => setProblem(errorText(err instanceof ApiError ? err.code : String(err)));
+
+  useEffect(() => {
+    let mounted = true;
+    const hostRequest = api<Host>('/integrations').then(current => {
+      if (!mounted) return;
       setHost(current);
       setPort(current.local_port === null ? '' : String(current.local_port));
-    }),
-    api<Tunnel>('/integrations/ngrok').then(remote => {
-      setTunnel(remote);
-      setForm(tunnelForm(remote));
-    }),
-  ]);
-  useEffect(() => { void load().catch(report); }, []);
+    }, error => { if (mounted) report(error); });
+    const tunnelRequest = api<Tunnel>('/integrations/ngrok').then(current => {
+      if (!mounted) return;
+      setTunnel(current);
+      setForm(tunnelForm(current));
+    }, error => { if (mounted) report(error); });
+    void Promise.all([hostRequest, tunnelRequest]).then(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!link?.expiresAt) return;
+    const clear = () => setLink(current => current === link ? null : current);
+    const expiry = setTimeout(clear, Math.max(0, link.expiresAt - Date.now()));
+    const unsubscribe = onEvent(event => { if (event.type === 'devices_changed') clear(); });
+    return () => { clearTimeout(expiry); unsubscribe(); };
+  }, [link]);
 
   const act = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     setProblem('');
+    setNotice('');
     try { await action(); } catch (error) { report(error); }
     finally { setBusy(false); }
   };
-  const applyHost = (enabled: boolean, localPort: number | null) => act(async () => {
-    const value = await api<Host>('/integrations', { enabled, local_port: localPort }, 'PUT');
-    setHost(value);
-    if (!enabled) {
-      setToken('');
-      setChatgptCode('');
+
+  const copy = async (value: string) => {
+    setProblem('');
+    setNotice('');
+    try {
+      await navigator.clipboard.writeText(value);
+      setNotice(key('mcp_copied'));
+    } catch {
+      setProblem(key('mcp_copy_failed'));
     }
-    await readTunnel();
+  };
+
+  const applyLocal = (enabled: boolean, desiredPort: number | null) => act(async () => {
+    setHost(await api<Host>('/integrations', { enabled, local_port: desiredPort }, 'PUT'));
+    setLink(null);
+    setTunnel(await api<Tunnel>('/integrations/ngrok'));
   });
-  const applyTunnel = (options: TunnelForm & { enabled: boolean }, keepDraft = false) => act(async () => {
-    const value = await api<Tunnel>('/integrations/ngrok', options, 'PUT');
+
+  const toggleLocal = (on: boolean) => {
+    if (!host || !tunnel) return;
+    const keepPublishing = host.enabled && tunnel.enabled;
+    void applyLocal(on || keepPublishing, on ? localPort : keepPublishing ? null : host.local_port);
+  };
+
+  const changePublishing = (on: boolean) => act(async () => {
+    if (!tunnel) return;
+    const value = await api<Tunnel>('/integrations/ngrok', {
+      ...(on ? form : tunnelForm(tunnel)),
+      enabled: on,
+    }, 'PUT');
     setTunnel(value);
-    if (!keepDraft) setForm(tunnelForm(value));
-    setChatgptCode('');
+    if (on) setForm(tunnelForm(value));
+    setLink(null);
     setHost(await api<Host>('/integrations'));
   });
-  const issueToken = () => act(async () => {
-    const value = await api<{ token: string }>('/integrations/mcp-token', {}, 'POST');
-    setToken(value.token);
-  });
-  const issueChatgptCode = () => act(async () => {
-    const value = await api<{ code: string }>('/integrations/chatgpt-link', {}, 'POST');
-    setChatgptCode(value.code);
-  });
-  const retry = () => act(async () => {
-    setHost(await api<Host>('/integrations/retry', {}, 'POST'));
-    await readTunnel();
-  });
-  const address = (label: string, url: string) => <Stack gap={1}>
-    <TypographyMuted>{key(label)}</TypographyMuted>
-    <Row gap={2} align="center" wrap>
-      <TypographyInlineCode>{url}</TypographyInlineCode>
-      <Button size="sm" variant="outline" aria-label={key(label + '_copy')}
-        onClick={() => copy(url)}>{key('mcp_copy_url')}</Button>
-    </Row>
-  </Stack>;
 
-  return <Stack gap={3}>
-    {problem && <Alert tone="err" icon="warning" onDismiss={() => setProblem('')}>{problem}</Alert>}
-    {!host && !problem && <TypographyMuted>{t('common.loading')}</TypographyMuted>}
+  const retry = () => act(async () => {
+    setHost(await api<Host>('/integrations/retry', {}));
+    setTunnel(await api<Tunnel>('/integrations/ngrok'));
+  });
+
+  const refreshStatus = () => act(async () => {
+    const [currentHost, currentTunnel] = await Promise.all([
+      api<Host>('/integrations'),
+      api<Tunnel>('/integrations/ngrok'),
+    ]);
+    if (!host || port === (host.local_port === null ? '' : String(host.local_port))) {
+      setPort(currentHost.local_port === null ? '' : String(currentHost.local_port));
+    }
+    if (!tunnelDirty) setForm(tunnelForm(currentTunnel));
+    setHost(currentHost);
+    setTunnel(currentTunnel);
+  });
+
+  const connectApp = () => act(async () => {
+    if (!client || !readyToLink || (tokenClient && link)) return;
+    setLink(null);
+    switch (client) {
+      case 'codex':
+        await api('/integrations/codex', {});
+        setNotice(key('mcp_codex_connected'));
+        break;
+      case 'chatgpt': {
+        const { code } = await api<{ code: string }>('/integrations/chatgpt-link', {});
+        setLink({ secret: code });
+        const current = await api<Tunnel>('/integrations/ngrok');
+        setTunnel(current);
+        setForm(old => ({ ...old, chatgpt_oauth: current.chatgpt_oauth }));
+        break;
+      }
+      case 'other': {
+        const { token } = await api<{ token: string }>('/integrations/mcp-token', {});
+        setLink({ secret: token });
+        break;
+      }
+      default: {
+        const { code, expires_at } = await api<PairCode>('/pair/code', { client });
+        setLink({ secret: code, expiresAt: expires_at });
+      }
+    }
+  });
+
+  const address = (label: string, url: string) => <Row align="center" wrap>
+    <Stack grow minW={160}>
+      <Input size="sm" aria-label={key(label)} value={url} readOnly />
+    </Stack>
+    <Button size="sm" variant="outline" aria-label={key(label + '_copy')} onClick={() => void copy(url)}>
+      {key('mcp_copy_url')}
+    </Button>
+  </Row>;
+
+  return <Stack gap={2}>
+    {problem && <Alert tone="err" variant="inline" icon="warning" onDismiss={() => setProblem('')}>{problem}</Alert>}
+    {notice && <TypographyMuted role="status">{notice}</TypographyMuted>}
+    {host?.detail && <Row wrap>
+      <Alert tone="warn" variant="inline" icon="warning">{errorText(host.detail)}</Alert>
+      <Button size="sm" variant="outline" disabled={busy} onClick={retry}>{key('retry')}</Button>
+    </Row>}
     <Card size="sm">
-      <CardHeader><CardTitle>{key('mcp_host_title')}</CardTitle></CardHeader>
-      <CardContent><Stack gap={3}>
-        <Row gap={2} align="center" justify="between">
-          <Stack gap={1} grow>
-            <strong>{key('mcp_enable')}</strong>
-            <TypographyMuted>{key('mcp_enable_help')}</TypographyMuted>
-          </Stack>
-          <Switch checked={host?.enabled ?? false} disabled={!host || busy} aria-label={key('mcp_enable')}
-            onCheckedChange={(enabled: boolean) => applyHost(enabled, host?.local_port ?? null)} />
-        </Row>
-        {host && <Badge variant={host.running ? 'secondary' : 'outline'}>
-          {key(host.running ? 'mcp_listening' : host.enabled ? 'mcp_waiting_for_connection' : 'mcp_off')}
+      <CardHeader><Row align="center" wrap>
+        <CardTitle>{key('mcp_local_title')}</CardTitle>
+        {host && <Badge variant={localUrl ? 'secondary' : 'outline'}>
+          {key(localUrl ? 'mcp_listening' : localEnabled ? 'mcp_waiting_for_connection' : 'mcp_off')}
         </Badge>}
-        {host && !host.enabled && tunnel?.enabled && <TypographyMuted>{key('mcp_resumes_publishing')}</TypographyMuted>}
-        {host?.detail && <Alert tone="warn" icon="warning">{errorText(host.detail)}</Alert>}
-        {host?.detail && <Button size="sm" variant="outline" disabled={busy} onClick={retry}>{key('retry')}</Button>}
-        {host?.local_url && address('mcp_local_url', host.local_url)}
-        {host && <Collapsible>
+        <Spacer />
+        <Switch id="mcp-local-enabled" checked={localEnabled} disabled={!host || !tunnel || busy || (!localEnabled && !validPort)}
+          aria-label={key('mcp_enable')} onCheckedChange={toggleLocal} />
+      </Row></CardHeader>
+      {host && <CardContent><Stack gap={2}>
+        {localUrl && address('mcp_local_url', localUrl)}
+        <Collapsible>
           <CollapsibleTrigger>{key('mcp_local_switch')}</CollapsibleTrigger>
-          <CollapsibleContent>
-            <Stack gap={2}>
-              <TypographyMuted>{key('mcp_local_help')}</TypographyMuted>
+          <CollapsibleContent><Row as="form" align="end" wrap onSubmit={event => {
+            event.preventDefault();
+            if (localEnabled && validPort) void applyLocal(true, localPort);
+          }}>
+            <Stack gap={1} w={180}>
               <Label htmlFor="mcp-local-port">{key('mcp_local_port')}</Label>
-              <Row gap={2} wrap>
-                <Input id="mcp-local-port" inputMode="numeric" placeholder="17800" value={port}
-                  disabled={busy} invalid={!validPort} onInput={(event: any) => setPort(event.currentTarget.value)} />
-                <Button size="sm" variant="outline" disabled={busy || !validPort || localPort === host.local_port}
-                  onClick={() => applyHost(host.enabled, localPort)}>{key('mcp_save_port')}</Button>
-              </Row>
+              <Input id="mcp-local-port" size="sm" inputMode="numeric" placeholder={String(DEFAULT_PORT)}
+                value={port} disabled={busy} invalid={!validPort}
+                onInput={(event: InputEvent) => setPort(event.currentTarget.value)} />
             </Stack>
-          </CollapsibleContent>
-        </Collapsible>}
-      </Stack></CardContent>
+            {localEnabled && <Button type="submit" size="sm" variant="outline"
+              disabled={busy || !validPort || localPort === host.local_port}>{key('mcp_save_port')}</Button>}
+          </Row></CollapsibleContent>
+        </Collapsible>
+      </Stack></CardContent>}
     </Card>
     <Card size="sm">
-      <CardHeader><CardTitle>{key('ngrok_title')}</CardTitle></CardHeader>
-      <CardContent><Stack gap={3}>
-        <TypographyMuted>{key('ngrok_help')}</TypographyMuted>
-        {tunnel && <>
-          <Row gap={2} align="center" wrap>
-            <Badge variant={tunnel.running ? 'secondary' : 'outline'}>
-              {key(tunnel.running ? 'ngrok_agent_running' : tunnel.enabled ? 'ngrok_configured_stopped' : 'ngrok_agent_stopped')}
-            </Badge>
-            {tunnel.enabled ? <>
-              {host?.enabled && !tunnel.running && <Button size="sm" variant="primary" disabled={busy}
-                onClick={retry}>{key('retry')}</Button>}
-              <Button size="sm" variant="outline" disabled={busy}
-                onClick={() => applyTunnel({ ...tunnelForm(tunnel), enabled: false }, true)}>{key('ngrok_stop')}</Button>
-            </> : <Button size="sm" variant="primary" disabled={!host?.enabled || !form.public_url.trim() || busy}
-              onClick={() => applyTunnel({ ...form, enabled: true })}>{key(tunnelDirty ? 'ngrok_save_and_start' : 'ngrok_start')}</Button>}
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => act(async () => {
-              setHost(await api<Host>('/integrations'));
-              await readTunnel();
-            })}>{t('mcp.refresh')}</Button>
-          </Row>
-          {!host?.enabled && <TypographyMuted>{key('ngrok_requires_mcp')}</TypographyMuted>}
-          {tunnel.running && tunnel.mcp_url && address('mcp_public_url', tunnel.mcp_url)}
-          {!tunnel.agent_found && <TypographyMuted>{key('ngrok_download')}</TypographyMuted>}
-          <Collapsible defaultOpen={!tunnel.public_url || !tunnel.token_saved}>
-            <CollapsibleTrigger>{key('ngrok_setup')}</CollapsibleTrigger>
-            <CollapsibleContent><Stack gap={2}>
+      <CardHeader><Row align="center" wrap>
+        <CardTitle>{key('ngrok_title')}</CardTitle>
+        {tunnel && <Badge variant={tunnel.running ? 'secondary' : 'outline'}>
+          {key(tunnel.running ? 'ngrok_agent_running'
+            : tunnel.enabled ? 'ngrok_configured_stopped' : 'ngrok_agent_stopped')}
+        </Badge>}
+        <Spacer />
+        <Button size="sm" variant="ghost" icon="refresh" iconOnly disabled={loading || busy}
+          aria-label={key('mcp_refresh_status')} title={key('mcp_refresh_status')} onClick={refreshStatus} />
+      </Row></CardHeader>
+      {tunnel && <CardContent><Stack gap={2}>
+        {publicUrl && address('mcp_public_url', publicUrl)}
+        <Stack as="form" gap={2} onSubmit={event => {
+          event.preventDefault();
+          if (canPublish) void changePublishing(true);
+        }}>
+          <Row align="start" wrap>
+            <Stack gap={1} grow minW={180}>
               <Label htmlFor="mcp-ngrok-domain">{key('ngrok_url')}</Label>
-              <Input id="mcp-ngrok-domain" type="url" value={form.public_url} placeholder="https://your-domain.ngrok-free.dev"
-                disabled={busy} onInput={(event: any) => setForm(old => ({ ...old, public_url: event.currentTarget.value }))} />
+              <Input id="mcp-ngrok-domain" size="sm" autoComplete="off" spellCheck={false} value={form.public_url}
+                placeholder="example.ngrok-free.dev" required disabled={busy}
+                onInput={(event: InputEvent) => setForm({ ...form, public_url: event.currentTarget.value })} />
+            </Stack>
+            <Stack gap={1} grow minW={180}>
               <Label htmlFor="mcp-ngrok-token">{key('ngrok_token')}</Label>
-              <Input id="mcp-ngrok-token" value={form.authtoken} type="password" autoComplete="new-password"
+              <Input id="mcp-ngrok-token" size="sm" type="password" autoComplete="new-password" value={form.authtoken}
                 placeholder={key(tunnel.token_saved ? 'ngrok_token_saved' : 'ngrok_token_placeholder')}
-                disabled={busy} onInput={(event: any) => setForm(old => ({ ...old, authtoken: event.currentTarget.value }))} />
+                required={!tunnel.token_saved} disabled={busy}
+                onInput={(event: InputEvent) => setForm({ ...form, authtoken: event.currentTarget.value })} />
+            </Stack>
+          </Row>
+          <Row wrap>
+            <Button type="submit" size="sm" variant="primary" disabled={busy || !canPublish}>
+              {key(tunnel.running ? 'ngrok_apply' : 'ngrok_start')}
+            </Button>
+            {tunnel.enabled && <Button size="sm" variant="outline" disabled={busy}
+              onClick={() => changePublishing(false)}>{key('ngrok_stop')}</Button>}
+          </Row>
+          <Collapsible>
+            <CollapsibleTrigger>{key('ngrok_advanced')}</CollapsibleTrigger>
+            <CollapsibleContent><Stack gap={1}>
               <Label htmlFor="mcp-ngrok-path">{key('ngrok_executable')}</Label>
-              <Input id="mcp-ngrok-path" value={form.binary_path} placeholder="C:\\Tools\\ngrok.exe"
-                disabled={busy} onInput={(event: any) => setForm(old => ({ ...old, binary_path: event.currentTarget.value }))} />
-              <Row gap={2} align="center" justify="between">
+              <Input id="mcp-ngrok-path" size="sm" value={form.binary_path} disabled={busy}
+                onInput={(event: InputEvent) => setForm({ ...form, binary_path: event.currentTarget.value })} />
+              <Row align="center" justify="between">
                 <Label htmlFor="mcp-chatgpt-oauth">{key('chatgpt_oauth_enable')}</Label>
                 <Switch id="mcp-chatgpt-oauth" checked={form.chatgpt_oauth} disabled={busy}
-                  aria-label={key('chatgpt_oauth_enable')}
-                  onCheckedChange={(chatgpt_oauth: boolean) => setForm(old => ({ ...old, chatgpt_oauth }))} />
+                  onCheckedChange={(chatgpt_oauth: boolean) => setForm({ ...form, chatgpt_oauth })} />
               </Row>
-              <TypographyMuted>{key(tunnel.enabled ? 'ngrok_save_running' : 'ngrok_save_stopped')}</TypographyMuted>
-              <Row wrap><Button size="sm" variant="outline"
-                disabled={busy || !tunnelDirty || (tunnel.enabled && !host?.enabled)}
-                onClick={() => applyTunnel({ ...form, enabled: tunnel.enabled })}>{key('ngrok_apply')}</Button></Row>
             </Stack></CollapsibleContent>
           </Collapsible>
-        </>}
-      </Stack></CardContent>
+        </Stack>
+      </Stack></CardContent>}
     </Card>
     <Card size="sm">
       <CardHeader><CardTitle>{key('mcp_client_title')}</CardTitle></CardHeader>
-      <CardContent><Stack gap={3}>
-        {!host?.enabled && <TypographyMuted>{key('mcp_client_requires_mcp')}</TypographyMuted>}
-        <TypographyMuted>{key('mcp_client_help')}</TypographyMuted>
-        <Row wrap><Button size="sm" variant="outline" disabled={!host?.enabled || busy}
-          onClick={issueToken}>{key('mcp_new_token')}</Button></Row>
-        {token && <Stack gap={1}>
-          <TypographyMuted>{key('mcp_token_help')}</TypographyMuted>
-          <Input aria-label={key('mcp_token_label')} readOnly value={token} />
-          <Row gap={2}>
-            <Button size="sm" variant="outline" onClick={() => copy(token)}>{key('mcp_copy_token')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setToken('')}>{key('mcp_hide_token')}</Button>
+      <CardContent><Stack gap={2}>
+        <Row as="form" align="center" wrap onSubmit={event => { event.preventDefault(); void connectApp(); }}>
+          <Stack gap={0} w={240}>
+            <NativeSelect aria-label={key('mcp_app_select')} value={client} disabled={busy}
+              onChange={event => {
+                setClient(event.currentTarget.value as LinkClient | '');
+                setLink(null);
+                setNotice('');
+                setProblem('');
+              }}>
+              <option value="" disabled>{key('mcp_app_select')}</option>
+              {Object.entries(APP_LABELS).map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+            </NativeSelect>
+          </Stack>
+          <Button type="submit" size="sm" variant="primary" disabled={!readyToLink || busy || (tokenClient && !!link)}>
+            {key(link && !tokenClient ? 'mcp_new_code' : 'mcp_connect_action')}
+          </Button>
+        </Row>
+        {link && readyToLink && <>
+          <Row align="center" wrap>
+            <Stack grow minW={160}>
+              <Input size="sm" aria-label={key(tokenClient ? 'mcp_token_label' : 'chatgpt_oauth_code')}
+                readOnly value={link.secret} />
+            </Stack>
+            <Button size="sm" variant="outline" onClick={() => void copy(link.secret)}>
+              {key(tokenClient ? 'mcp_copy_token' : 'extension_copy')}
+            </Button>
           </Row>
-        </Stack>}
-        {tunnel && <Stack gap={2}>
-          <strong>{key('chatgpt_oauth_title')}</strong>
-          <TypographyMuted>{key(canLinkChatgpt ? 'chatgpt_oauth_help'
-            : tunnel.running ? 'chatgpt_oauth_unavailable' : 'chatgpt_oauth_tunnel_required')}</TypographyMuted>
-          <Row wrap><Button size="sm" variant="outline" disabled={!canLinkChatgpt || busy}
-            onClick={issueChatgptCode}>{key('chatgpt_oauth_generate')}</Button></Row>
-          {canLinkChatgpt && chatgptCode && <Row gap={2} wrap>
-            <Input aria-label={key('chatgpt_oauth_code')} readOnly value={chatgptCode} />
-            <Button size="sm" variant="outline" onClick={() => copy(chatgptCode)}>{key('chatgpt_oauth_copy')}</Button>
-          </Row>}
-        </Stack>}
+          <TypographyMuted>
+            {key(chatgpt ? 'chatgpt_oauth_help' : tokenClient ? 'mcp_token_help'
+              : client === 'extension' ? 'extension_pair_help' : 'mcp_device_code_help')}
+            {link.expiresAt && ' ' + t('devices.code_help', { time: new Date(link.expiresAt).toLocaleTimeString() })}
+          </TypographyMuted>
+        </>}
+        {!!client && !loading && !readyToLink && <TypographyMuted>
+          {key(chatgpt ? 'chatgpt_oauth_tunnel_required' : 'mcp_client_requires_mcp')}
+        </TypographyMuted>}
       </Stack></CardContent>
     </Card>
-    <Collapsible>
-      <CollapsibleTrigger>{key('mcp_external_aurora')}</CollapsibleTrigger>
-      <CollapsibleContent><AuroraShare /></CollapsibleContent>
-    </Collapsible>
+    {loading && <TypographyMuted>{t('common.loading')}</TypographyMuted>}
   </Stack>;
 }

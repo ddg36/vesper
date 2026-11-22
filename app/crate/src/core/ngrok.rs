@@ -112,7 +112,14 @@ fn save(config: &Config) -> Result<(), String> {
 
 fn public_url(input: &str) -> Result<String, String> {
     let value = input.trim().trim_end_matches('/');
-    let parsed = reqwest::Url::parse(value).map_err(|_| "ngrok.invalid_url")?;
+    let endpoint = if value.contains("://") {
+        std::borrow::Cow::Borrowed(value)
+    } else if value.is_empty() || value.starts_with(['/', '\\']) {
+        return Err("ngrok.invalid_url".into());
+    } else {
+        std::borrow::Cow::Owned(format!("https://{value}"))
+    };
+    let parsed = reqwest::Url::parse(&endpoint).map_err(|_| "ngrok.invalid_url")?;
     let host = parsed.host_str().ok_or("ngrok.invalid_url")?;
     let path = parsed.path();
     if parsed.scheme() != "https" || parsed.port().is_some()
@@ -148,6 +155,11 @@ fn binary(config: &Config) -> Option<PathBuf> {
         }
         if let Some(base) = std::env::var_os("PROGRAMFILES") {
             candidates.push(PathBuf::from(base).join("ngrok/ngrok.exe"));
+        }
+        if let Some(path) = std::env::var_os("PATH") {
+            candidates.extend(std::env::split_paths(&path)
+                .filter(|dir| dir.is_absolute())
+                .map(|dir| dir.join("ngrok.exe")));
         }
         return candidates.into_iter().find(|p| candidate_bin(p));
     }
@@ -384,6 +396,7 @@ mod tests {
     use super::*;
     #[test]
     fn url_must_be_https_host_without_extra_paths() {
+        assert_eq!(public_url("demo.ngrok-free.dev").unwrap(), "https://demo.ngrok-free.dev");
         assert_eq!(public_url("https://demo.ngrok-free.dev/mcp").unwrap(), "https://demo.ngrok-free.dev");
         for candidate in ["http://demo.ngrok-free.dev", "https://127.0.0.1/mcp",
             "https://demo.ngrok-free.dev/api", "https://x@y.ngrok-free.dev",

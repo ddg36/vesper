@@ -42,7 +42,15 @@ pub const TABS: Tool = Tool {
         let limit = args["limit"].as_u64().unwrap_or(25) as usize;
         let all = tabs.as_array().ok_or("extension.invalid_response")?;
         let page: Vec<_> = all.iter().skip(offset).take(limit).collect();
-        Ok(json!({"tabs":page,"next_offset":(offset + limit < all.len()).then_some(offset + limit)}))
+        // An empty list may mean missing site consent, not an offline browser.
+        // Older Hub versions do not support this diagnostic; keep them compatible.
+        let access = if all.is_empty() {
+            crate::extension::command(ctx.user_id, "tabs_access_status", json!({}),
+                Duration::from_secs(5)).await.ok().filter(Value::is_object)
+        } else {
+            None
+        };
+        Ok(json!({"tabs":page,"next_offset":(offset + limit < all.len()).then_some(offset + limit),"access":access}))
     }),
 };
 

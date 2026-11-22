@@ -6739,6 +6739,7 @@ dependencies = [
  "indexmap 2.14.2",
  "toml_datetime 1.1.1+spec-1.1.0",
  "toml_parser",
+ "toml_writer",
  "winnow 1.0.4",
 ]
 
@@ -7118,7 +7119,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vesper"
-version = "0.7.11"
+version = "0.7.12"
 dependencies = [
  "anyhow",
  "argon2",
@@ -7150,10 +7151,12 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "tempfile",
  "thiserror 2.0.20",
  "tokenizers",
  "tokio",
  "tokio-tungstenite",
+ "toml_edit 0.25.15+spec-1.1.0",
  "tower 0.4.13",
  "tower-http",
  "tracing",

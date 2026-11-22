@@ -147,7 +147,9 @@ pub(super) async fn run_pi_tool_for_agent(
     if !args.is_object() {
         return Err(ToolError::Invalid("arguments must be an object".into()).into());
     }
-    // Both implementations use the existing grep permission and workspace boundary.
+    // tgrep can run through grep as a fallback, but its MCP permission stays
+    // attached to the tool the client actually selected.
+    let permission_name = name;
     let prefer_tgrep = name == "tgrep";
     let name = if prefer_tgrep { "grep" } else { name };
     let workspace = state.pi.relay_workspace(who.user_id).await.map_err(relay_workspace_error)?;
@@ -179,7 +181,7 @@ pub(super) async fn run_pi_tool_for_agent(
             .map_err(|e| e.to_string())
     };
     Ok(tools::run_gated(
-        &state.db, &state.hub, who, name, args, request_id, gate, run,
+        &state.db, &state.hub, who, permission_name, args, request_id, gate, run,
     )
     .await?)
 }

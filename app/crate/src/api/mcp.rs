@@ -568,15 +568,16 @@ pub(super) fn catalog() -> Vec<Value> {
     let mut native: Vec<Value> = tools::catalog().into_iter().filter(|t|
         t["name"] != "codex.image_generate" && t["name"] != "aurora.services.health")
         .map(|tool| {
-            let mut descriptor = json!({"name":tool["name"],"description":tool["description"],"inputSchema":tool["input_schema"]});
-            if tool["name"] == "aurora.control.status" {
-                descriptor["annotations"] = json!({"readOnlyHint": true});
-            }
-            descriptor
+            json!({"name":tool["name"],"description":tool["description"],"inputSchema":tool["input_schema"]})
         })
         .collect();
     native.extend(super::tools::PI_TOOLS.into_iter().filter_map(|name| pi_contract(name)));
     native.extend(pi_contract("tgrep"));
+    for tool in &mut native {
+        if mcp_read_only_tool(tool["name"].as_str().unwrap_or_default()) {
+            tool["annotations"] = json!({"readOnlyHint":true});
+        }
+    }
     native.extend([
         json!({"name":"pi-skill","description":"Discover and load Pi skills from the user's configured resources.",
             "inputSchema": pi_skill_schema()}),
@@ -591,6 +592,48 @@ pub(super) fn catalog() -> Vec<Value> {
         tool_order(name)
     });
     native
+}
+
+// Only annotate audited operations that cannot mutate data or browser state.
+// Host-side approvals still belong to the MCP client, never to this policy.
+fn mcp_read_only_tool(name: &str) -> bool {
+    matches!(name,
+        "aurora.web.search" | "aurora.web.fetch" | "aurora.control.status"
+        | "aurora.cdp.status" | "aurora.cdp.targets" | "aurora.cdp.call"
+        | "aurora.cdp.batch" | "aurora.cdp.result" | "aurora.browser.sidepanel_screenshot"
+        | "aurora.tabs.list" | "aurora.forms.inspect" | "aurora.price.list"
+        | "aurora.browser.tabs" | "aurora.browser.read" | "aurora.browser.screenshot"
+        | "aurora.browser.wait" | "aurora.bg_list" | "aurora.bg_notifications"
+        | "aurora.process.status" | "aurora.process.output" | "aurora.task.status"
+        | "web.search" | "web.fetch" | "notes.list" | "notes.read"
+        | "notes.search" | "notes.current" | "terminal.list" | "terminal.read"
+        | "tasks.list" | "captures.list" | "captures.read" | "clips.list"
+        | "comfyui.status" | "comfyui.queue" | "comfyui.history" | "prompts.list"
+        | "toolkit.forge_list" | "read" | "ls" | "find" | "grep" | "tgrep"
+    )
+}
+
+#[cfg(test)]
+mod mcp_read_only_metadata_tests {
+    use super::*;
+
+    #[test]
+    fn read_only_hints_do_not_include_write_or_interactive_actions() {
+        let tools = catalog();
+        let hint = |name: &str| {
+            tools.iter().find(|tool| tool["name"] == name)
+                .unwrap_or_else(|| panic!("missing tool: {name}"))["annotations"]["readOnlyHint"] == true
+        };
+        for name in ["read", "ls", "tgrep", "aurora.tabs.list", "aurora.browser.read",
+            "aurora.cdp.status", "aurora.control.status", "notes.read", "web.search"] {
+            assert!(hint(name), "expected readOnlyHint for {name}");
+        }
+        for name in ["bash", "edit", "write", "aurora.browser.open",
+            "aurora.browser.key_confirm", "aurora.forms.fill", "aurora.bg_bash",
+            "notes.append", "tasks.update", "comfyui.interrupt"] {
+            assert!(!hint(name), "write or interactive action declared read-only: {name}");
+        }
+    }
 }
 
 fn tool_order(name: &str) -> (u8, u8, String) {

@@ -1,7 +1,6 @@
 // Native MCP and the paired browser extension have independent lifecycles.
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from '/ui/components/basics/button/Button.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/card/Card.tsx';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
 import { TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
 import { api } from '../../../api';
@@ -74,35 +73,27 @@ export function AuroraConnection() {
     : browser ? t('settings.aurora_connection.browser_' + browser.status)
     : t('settings.aurora_connection.browser_not_checked');
 
-  return <Card size="sm">
-    <CardHeader><CardTitle>{t('settings.aurora_connection.title')}</CardTitle></CardHeader>
-    <CardContent>
-      <Stack gap={2}>
-        <TypographyMuted>{t('settings.aurora_connection.intro')}</TypographyMuted>
-        {state ? <>
-          <StateLine label={t('settings.aurora_connection.mcp')}
-            detail={t('settings.aurora_connection.mcp_' + state.mcp.status)} />
-          <TypographyMuted>{t('settings.aurora_connection.native_tools', { count: state.mcp.tool_count })}</TypographyMuted>
-          <StateLine label={t('settings.aurora_connection.extension')}
-            detail={t('settings.integrations.extension_' + state.extension.status)} />
-          <StateLine label={t('settings.aurora_connection.cdp')}
-            detail={t('settings.aurora_connection.cdp_' + (cdp?.status ?? 'not_checked'))} />
-          <Row gap={2}>
-            <Button size="sm" variant="ghost" icon="globe" disabled={checkingCdp || loading || state.extension.status !== 'connected'}
-              onClick={checkCdp}>{t('settings.aurora_connection.check_cdp')}</Button>
-          </Row>
-          <StateLine label={t('settings.aurora_connection.browser')} detail={checked} />
-          <Row gap={2}>
-            <Button size="sm" variant="ghost" icon="globe" disabled={checking || loading || state.extension.status !== 'connected'}
-              onClick={checkBrowser}>
-              {t('settings.aurora_connection.check_browser')}
-            </Button>
-          </Row>
-        </> : <TypographyMuted>{error || t('settings.aurora_loading')}</TypographyMuted>}
-        {error && state && <TypographyMuted>{error}</TypographyMuted>}
-        <Row><Button size="sm" variant="ghost" icon="refresh" disabled={loading}
-          onClick={refresh}>{t('settings.audit_refresh')}</Button></Row>
-      </Stack>
-    </CardContent>
-  </Card>;
+  return <Stack gap={2}>
+    {state ? <>
+      <StateLine label={t('settings.aurora_connection.mcp')}
+        detail={t('settings.aurora_connection.mcp_' + state.mcp.status)} />
+      <TypographyMuted>{t('settings.aurora_connection.native_tools', { count: state.mcp.tool_count })}</TypographyMuted>
+      <StateLine label={t('settings.aurora_connection.extension')}
+        detail={t('settings.integrations.extension_' + state.extension.status)} />
+      <StateLine label={t('settings.aurora_connection.cdp')}
+        detail={t('settings.aurora_connection.cdp_' + (cdp?.status ?? 'not_checked'))} />
+      <StateLine label={t('settings.aurora_connection.browser')} detail={checked} />
+    </> : !error && <TypographyMuted>{t('settings.aurora_loading')}</TypographyMuted>}
+    {error && <TypographyMuted>{error}</TypographyMuted>}
+    <Row gap={2} wrap>
+      <Button size="sm" variant="ghost" icon="refresh" disabled={loading}
+        onClick={refresh}>{t('settings.audit_refresh')}</Button>
+      {state && <>
+        <Button size="sm" variant="ghost" icon="globe" disabled={checkingCdp || loading || state.extension.status !== 'connected'}
+          onClick={checkCdp}>{t('settings.aurora_connection.check_cdp')}</Button>
+        <Button size="sm" variant="ghost" icon="globe" disabled={checking || loading || state.extension.status !== 'connected'}
+          onClick={checkBrowser}>{t('settings.aurora_connection.check_browser')}</Button>
+      </>}
+    </Row>
+  </Stack>;
 }

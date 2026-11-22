@@ -1,6 +1,6 @@
 [package]
 name = "vesper"
-version = "0.7.11"
+version = "0.7.12"
 edition = "2021"
 description = "vesper - local AI workspace, Rust backend"
 
@@ -66,6 +66,8 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+tempfile = "3"
+toml_edit = "0.25"
 
 # Tauri's build script (feature `desktop`): generates the app context and the
 # Windows resources. Windows only, so Linux / macOS / Android builds, and the

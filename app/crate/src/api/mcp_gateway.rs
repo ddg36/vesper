@@ -275,6 +275,10 @@ async fn connector_tools(
          AND (target LIKE 'mcp.connector.%' OR target LIKE 'mcp.pi.%')
          AND (expires_at IS NULL OR expires_at > ?)"
     ).bind(caller.user_id).bind(now_ms()).fetch_all(&state.db).await?;
+    let global_decisions: HashMap<_, _> = rules.iter().filter(|(resource, _, _)| resource.is_empty())
+        .filter_map(|(_, target, decision)| target.strip_prefix(permissions::MCP_CONNECTOR_RULE_PREFIX)
+            .or_else(|| target.strip_prefix(permissions::MCP_PI_RULE_PREFIX)).map(|tool| (tool, decision)))
+        .collect();
     let clients = clients.into_iter().map(|(id, label, created_at)| {
         let decisions: HashMap<_, _> = rules.iter().filter(|(client, _, _)| client == &id)
             .filter_map(|(_, target, decision)| target.strip_prefix(permissions::MCP_CONNECTOR_RULE_PREFIX)
@@ -290,7 +294,7 @@ async fn connector_tools(
         let inherited_ask = permissions::MCP_PI_CONFIRM_TOOLS.contains(&name.as_str());
         json!({"name":name,"confirmation":confirmation,"inherited_ask":inherited_ask})
     }).collect::<Vec<_>>();
-    Ok(Json(json!({"clients":clients,"tools":tools})))
+    Ok(Json(json!({"clients":clients,"tools":tools,"global_decisions":global_decisions})))
 }
 
 #[derive(Deserialize)]
@@ -310,7 +314,25 @@ async fn save_connector_tools(
         return Err(ApiError::new(StatusCode::BAD_REQUEST, "permission.invalid_selection"));
     }
     let mut transaction = db.begin().await?;
-    if let Some(decision) = decision {
+    if client_id == "*" {
+        // Owner-controlled defaults cover every authenticated MCP client,
+        // including clients linked later. Credential-specific rules override.
+        for tool in tools {
+            let target = permissions::mcp_connector_rule_target(tool);
+            if let Some(decision) = decision {
+                sqlx::query("INSERT INTO permissions (id, user_id, scope, target, client, decision, origin, created_at)
+                    VALUES (?, ?, 'mcp', ?, 'mcp', ?, 'config', ?)
+                    ON CONFLICT (user_id, scope, target, resource, client, risk, coalesce(chat_id, ''))
+                    DO UPDATE SET decision = excluded.decision, origin = 'config', expires_at = NULL")
+                    .bind(uuid::Uuid::new_v4().to_string()).bind(user_id).bind(&target)
+                    .bind(decision.as_str()).bind(now_ms()).execute(&mut *transaction).await?;
+            } else {
+                sqlx::query("DELETE FROM permissions WHERE user_id = ? AND scope = 'mcp'
+                    AND target = ? AND resource = '' AND client = 'mcp' AND risk = '' AND chat_id IS NULL")
+                    .bind(user_id).bind(&target).execute(&mut *transaction).await?;
+            }
+        }
+    } else if let Some(decision) = decision {
         for tool in tools {
             let saved = permissions::set_mcp_pi_permission(
                 &mut *transaction, user_id, client_id, tool, decision,
@@ -464,6 +486,56 @@ mod tests {
         assert_eq!(db.int("SELECT count(*) FROM permissions WHERE target = 'mcp.connector.aurora.browser.click'").await, 1);
         db.close().await;
     }
+    #[tokio::test]
+    async fn shared_aurora_allow_answers_mcp_confirmation_without_a_second_prompt() {
+        let db = crate::db::testing::TestDb::new().await;
+        db.ok("INSERT INTO users (id,name,created_at) VALUES (1,'owner',0)").await;
+        let client = crate::core::sessions::create(&db.pool, 1, "mcp", Some("ChatGPT"), None).await.unwrap();
+        db.ok("INSERT INTO permissions (id,user_id,scope,target,decision,created_at)
+            VALUES ('shared-allow',1,'mcp','mcp.aurora.aurora.forms.fill','allow',0)").await;
+        let request = permissions::Request { user_id: 1, scope: "tool".into(), client: "mcp".into(),
+            target: "aurora.forms.fill".into(), risk: "high".into(), ..Default::default() };
+        assert_eq!(permissions::decide(&db.pool, &request, &client.id).await.unwrap(), Some(true));
+        assert!(tokio::time::timeout(std::time::Duration::from_secs(2),
+            permissions::confirm_and_wait(&db.pool, &crate::core::hub::Hub::default(), &request, &client.id))
+            .await.unwrap().unwrap());
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn global_mcp_tool_policy_applies_to_connected_and_future_clients() {
+        let db = crate::db::testing::TestDb::new().await;
+        db.ok("INSERT INTO users (id,name,created_at) VALUES (1,'owner',0),(2,'other',0)").await;
+        let first = crate::core::sessions::create(&db.pool, 1, "mcp", Some("ChatGPT"), None).await.unwrap();
+        let second = crate::core::sessions::create(&db.pool, 1, "mcp", Some("Gemini"), None).await.unwrap();
+        save_connector_tools(&db.pool, 1, "*", &["aurora.forms.fill".into(), "bash".into()],
+            Some(permissions::Decision::Allow)).await.unwrap();
+        let request = permissions::Request { user_id: 1, scope: "tool".into(), client: "mcp".into(),
+            target: "aurora.forms.fill".into(), risk: "high".into(), ..Default::default() };
+        for session in [&first.id, &second.id] {
+            assert_eq!(permissions::decide(&db.pool, &request, session).await.unwrap(), Some(true));
+            assert!(tokio::time::timeout(std::time::Duration::from_secs(2),
+                permissions::confirm_and_wait(&db.pool, &crate::core::hub::Hub::default(), &request, session))
+                .await.unwrap().unwrap(), "Allow should not re-prompt normal MCP confirmations");
+        }
+        let pi = permissions::Request { scope: "pi".into(), target: "bash".into(),
+            risk: "medium".into(), ..request.clone() };
+        assert!(tokio::time::timeout(std::time::Duration::from_secs(2),
+            permissions::confirm_and_wait(&db.pool, &crate::core::hub::Hub::default(), &pi, &second.id))
+            .await.unwrap().unwrap());
+        save_connector_tools(&db.pool, 1, &first.id, &["aurora.forms.fill".into()],
+            Some(permissions::Decision::Deny)).await.unwrap();
+        assert_eq!(permissions::decide(&db.pool, &request, &first.id).await.unwrap(), Some(false));
+        assert_eq!(permissions::decide(&db.pool, &request, &second.id).await.unwrap(), Some(true));
+        let later = crate::core::sessions::create(&db.pool, 1, "mcp", Some("Grok"), None).await.unwrap();
+        assert_eq!(permissions::decide(&db.pool, &request, &later.id).await.unwrap(), Some(true));
+        let foreign = permissions::Request { user_id: 2, ..request.clone() };
+        assert_eq!(permissions::decide(&db.pool, &foreign, &later.id).await.unwrap(), None);
+        save_connector_tools(&db.pool, 1, "*", &["aurora.forms.fill".into()], None).await.unwrap();
+        assert_eq!(permissions::decide(&db.pool, &request, &later.id).await.unwrap(), None);
+        db.close().await;
+    }
+
     use axum::{body::{to_bytes, Body}, http::Request};
     use crate::core::sessions;
     use crate::db::testing::TestDb;

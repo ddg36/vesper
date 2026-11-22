@@ -4,10 +4,8 @@ import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Button } from '/ui/components/basics/button/Button.tsx';
-import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/card/Card.tsx';
 import { Input } from '/ui/components/basics/input/Input.tsx';
 import { Row, Stack } from '/ui/components/basics/layout/Layout.tsx';
-import { TypographyMuted } from '/ui/components/basics/typography/Typography.tsx';
 import { t } from '../../../i18n';
 
 function gatewayOrigin(address: string): string {
@@ -20,7 +18,7 @@ function gatewayOrigin(address: string): string {
 export function AuroraShare() {
   const [address, setAddress] = useState('');
   const [error, setError] = useState(false);
-  const open = () => {
+  const openGateway = () => {
     try {
       window.open(`${gatewayOrigin(address)}/connect`, '_blank', 'noopener,noreferrer');
       setError(false);
@@ -28,17 +26,22 @@ export function AuroraShare() {
       setError(true);
     }
   };
-  return <Card size="sm">
-    <CardHeader><CardTitle>{t('mcp.aurora_share_title')}</CardTitle></CardHeader>
-    <CardContent><Stack gap={2}>
-      <TypographyMuted>{t('mcp.aurora_share_intro')}</TypographyMuted>
-      <Input type="url" value={address} aria-label={t('mcp.aurora_share_address')}
-        placeholder={t('mcp.aurora_share_placeholder')} autoComplete="off"
-        invalid={error} onInput={(event: JSX.TargetedEvent<HTMLInputElement, Event>) => { setAddress(event.currentTarget.value); setError(false); }} />
-      {error && <Alert tone="err" icon="warning">{t('mcp.aurora_share_invalid')}</Alert>}
-      <Alert tone="warn" icon="warning">{t('mcp.aurora_share_identity_unverified')}</Alert>
-      <TypographyMuted>{t('mcp.aurora_share_security')}</TypographyMuted>
-      <Row><Button size="sm" icon="link" onClick={open} disabled={!address.trim()}>{t('mcp.aurora_share_open')}</Button></Row>
-    </Stack></CardContent>
-  </Card>;
+  return <Stack gap={2}>
+    <Alert tone="warn" icon="warning">{t('mcp.aurora_share_security')}</Alert>
+    <Row as="form" gap={2} wrap align="center" onSubmit={event => {
+      event.preventDefault();
+      openGateway();
+    }}>
+      <Stack gap={0} grow>
+        <Input inputMode="url" value={address} aria-label={t('mcp.aurora_share_address')}
+          placeholder={t('mcp.aurora_share_placeholder')} autoComplete="off"
+          invalid={error} onInput={(event: JSX.TargetedEvent<HTMLInputElement, Event>) => {
+            setAddress(event.currentTarget.value);
+            setError(false);
+          }} />
+      </Stack>
+      <Button type="submit" size="sm" icon="link" disabled={!address.trim()}>{t('mcp.aurora_gateway_open')}</Button>
+    </Row>
+    {error && <Alert tone="err" icon="warning">{t('mcp.aurora_share_invalid')}</Alert>}
+  </Stack>;
 }

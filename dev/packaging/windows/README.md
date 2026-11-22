@@ -215,46 +215,34 @@ The Windows app starts in the notification area. Left-click its icon to open Ves
 The tray menu opens Vesper, creates a chat, opens Scratchpad or quits. Closing the
 window keeps the app in the notification area.
 
-The installed UI opens on `http://127.0.0.1:7785`. In **Settings → MCP**, enable
-the native server, then choose a fixed local loopback port, ngrok, or both. The
-panel displays the active port and the endpoint for clients. The setting is
-restored on application startup. Turning MCP off closes the listener and the
-Vesper-owned ngrok agent.
-Vesper rechecks the saved settings periodically so an enabled integration can
-recover when its port or agent becomes available again.
+The installed UI opens on `http://127.0.0.1:7785`. Open **Settings → Connections**
+to enable local access or publish over the internet. For ngrok, enter the HTTPS
+domain and authtoken, then select **Publish**. Vesper starts the native listener,
+protects the authtoken with Windows CurrentUser DPAPI, and shows the public
+address `https://<domain>/mcp` when the tunnel is ready. It restores the saved
+connection on startup. A tunnel-only setup uses a private loopback port.
 
-Create a client token in the MCP panel and set `Authorization: Bearer <token>`
-on the client. Tokens are stored as revocable MCP device sessions. Existing
-gateway tokens are retained in the user's data, and native MCP uses the Vesper
-sessions. The transport serves JSON over Streamable HTTP at `/mcp`.
-The dedicated endpoint accepts the older gateway's underscore tool names and
-applies the same permissions as their canonical names.
+In **Connect an app**, choose the app and select **Connect**. For **Codex**,
+Vesper installs a revocable credential protected with DPAPI. Restart Codex to
+load the connection. For **Other app**, copy the address and token. For
+**ChatGPT**, publish with ngrok first. Connecting ChatGPT enables OAuth and
+creates a single-use code for the authorization page. **Devices** manages
+existing connections.
+The dedicated endpoint serves Streamable HTTP at `/mcp` and applies the same
+permission rules to legacy gateway tool aliases.
 
-The optional ngrok tunnel targets the MCP listener, using the reserved HTTPS
-domain and credential configured by the user. The authtoken is stored with
-Windows CurrentUser DPAPI. A tunnel-only configuration chooses a private
-loopback port and the public route is `https://<domain>/mcp`.
-For ChatGPT web, opt in to OAuth in **Settings → MCP servers → Publish MCP
-with ngrok** and apply the change. Create a personal custom MCP app in ChatGPT
-using the public MCP URL and OAuth. When ChatGPT opens Vesper's authorization
-page, generate a single-use linking code in the **Connect an MCP client**
-section and enter it on that page. Vesper lists the resulting connection as
-**ChatGPT web** in **Devices**, where it can be revoked.
-An upgrade from the old shared-port gateway retains its saved domain and
-encrypted ngrok credential. In **Settings → MCP**, enable the native listener
-and apply the saved ngrok settings to switch the domain. Pair the MCP clients
-through Vesper so they use its revocable session tokens.
 **Browser integration:** Aurora Hub ships as a separate
 `Aurora-Hub-<extension-version>.zip` alongside the Windows release. Extract the
 ZIP to its own folder, such as `%LOCALAPPDATA%\Programs\Aurora Hub\<version>`,
 and select that folder through the browser's **Load unpacked** action. Use the
-new ZIP when updating Aurora Hub. Create an `extension` code in Settings -> Devices and
-redeem it in Aurora Hub's Vesper pairing page. This bridge implements the
+new ZIP when updating Aurora Hub. Under **Settings → Connections → Connect an app**,
+choose **Aurora Hub** and click **Connect**. Paste the code into Aurora Hub's Vesper
+pairing page. This bridge implements the
 read-only `capture_page_context` command alongside Aurora's existing CDP tools.
 Pairing with Vesper closes Aurora Hub's legacy WebSocket and uses the native
 connection. The pairing page shows Connected once Vesper acknowledges the link.
 Site access remains explicit; Setup does not install, reload or pair browser
-extensions automatically. Check the live connection in Settings → Extensions.
+extensions automatically. Check the live connection under **Connections → Connection diagnostics**.
 
 An AI model/provider is not silently included: Vesper's chat needs a user-
 configured local or remote model, not hidden paid API access. Likewise,
@@ -278,6 +266,9 @@ Production release additionally requires:
    and `test-uninstall.ps1` for isolated registration, upgrade, normal uninstall,
    explicit data cleanup, shutdown failure and junction-boundary checks. Its
    synthetic payload and logs stay in its temporary fixture; it is never shipped.
+   Verify the upgrade with a database from the previous Windows installer.
+   SQLx hashes the migration files as built, including their line endings. The
+   0.7.11 Windows release embedded CRLF migrations.
 6. Repeat on a pristine Windows 11 VM without Python, Node or WSL before
    claiming universal offline compatibility.
 

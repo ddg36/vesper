@@ -56,12 +56,18 @@ const status = async (url='popup.html')=>new Promise(resolve=>{
 });
 const ids = response => response.data.map(t=>t.id);
 assert.deepEqual(ids(await call('tabs_list_allowed')),[]);
+assert.deepEqual(JSON.parse(JSON.stringify((await call('tabs_access_status')).data)),
+  {webTabs:3,authorizedTabs:0,sharing:'none'});
 assert.equal((await status()).authorizedTabs,0);
 assert.equal((await status()).webTabs,3);
 store.vesperUnifiedAllowedOrigins=['https://example.com'];
 assert.deepEqual(ids(await call('tabs_list_allowed')),[1]);
+assert.deepEqual(JSON.parse(JSON.stringify((await call('tabs_access_status')).data)),
+  {webTabs:3,authorizedTabs:1,sharing:'sites'});
 store.vesperUnifiedAllWebTabs=true;
 assert.deepEqual(ids(await call('tabs_list_allowed')),[1,2]);
+assert.deepEqual(JSON.parse(JSON.stringify((await call('tabs_access_status')).data)),
+  {webTabs:3,authorizedTabs:2,sharing:'all'});
 const state=await status();
 assert.equal(state.connected,true);
 assert.equal(state.authorizedTabs,2);

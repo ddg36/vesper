@@ -106,6 +106,14 @@ async function execute(cmd, params) {
   if (['vesper_cdp_targets', 'vesper_cdp_call', 'vesper_sidepanel_capture'].includes(cmd)) {
     return cdp(cmd, params);
   }
+  if (cmd === 'tabs_access_status') {
+    const tabs = (await AuroraLlmWorkspace.personalTabs()).filter(tab => /^https?:\/\//.test(tab.url || ''));
+    const allowed = await Promise.all(tabs.map(siteAllowed));
+    const stored = await chrome.storage.local.get(['vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs']);
+    const sharing = stored.vesperUnifiedAllWebTabs === true ? 'all' :
+      (Array.isArray(stored.vesperUnifiedAllowedOrigins) && stored.vesperUnifiedAllowedOrigins.length ? 'sites' : 'none');
+    return { webTabs: tabs.length, authorizedTabs: allowed.filter(Boolean).length, sharing };
+  }
   if (cmd === 'tabs_list_allowed') {
     const tabs = await AuroraLlmWorkspace.personalTabs();
     const allowed = [];

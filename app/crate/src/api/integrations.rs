@@ -13,6 +13,7 @@ pub fn routes() -> Router<AppState> {
         .route("/integrations/retry", axum::routing::post(retry))
         .route("/integrations/ngrok", get(tunnel_status).put(tunnel_update))
         .route("/integrations/extension", get(extension_status))
+        .route("/integrations/codex", post(connect_codex))
         .route("/integrations/mcp-token", post(create_mcp_token))
         .route("/integrations/chatgpt-link", post(create_chatgpt_link))
 }
@@ -24,6 +25,29 @@ fn authorized(caller: &Caller) -> Result<(), ApiError> {
     }
 }
 fn error(err: String) -> ApiError { ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, err) }
+
+async fn connect_codex(
+    State(state): State<AppState>, caller: Caller,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if caller.client != "app" {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "auth.forbidden"));
+    }
+    #[cfg(windows)]
+    if cfg!(feature = "desktop") && integrations::is_packaged() {
+        use crate::core::codex_mcp::{self, ConnectError};
+        let connection = codex_mcp::connect(&state.db, caller.user_id).await.map_err(|error| {
+            let status = match error {
+                ConnectError::Endpoint | ConnectError::Conflict => StatusCode::CONFLICT,
+                _ => StatusCode::INTERNAL_SERVER_ERROR,
+            };
+            ApiError::new(status, error.to_string())
+        })?;
+        state.hub.publish(caller.user_id, serde_json::json!({"type":"devices_changed"}));
+        return Ok(Json(serde_json::json!(connection)));
+    }
+    let _ = state;
+    Err(ApiError::new(StatusCode::NOT_IMPLEMENTED, "integrations.codex_windows_only"))
+}
 
 async fn extension_status(caller: Caller) -> Result<Json<serde_json::Value>, ApiError> {
     authorized(&caller)?;
@@ -48,11 +72,13 @@ async fn create_chatgpt_link(
     State(state): State<AppState>, caller: Caller,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     authorized(&caller)?;
-    let issuer = ngrok::oauth_issuer().map_err(error)?
-        .ok_or_else(|| ApiError::new(StatusCode::CONFLICT, "integrations.chatgpt_disabled"))?;
-    if !integrations::load().map_err(error)?.enabled {
-        return Err(ApiError::new(StatusCode::CONFLICT, "integrations.chatgpt_disabled"));
-    }
+    let issuer = integrations::chatgpt_issuer().await.map_err(|reason| {
+        if reason == "integrations.chatgpt_disabled" {
+            ApiError::new(StatusCode::CONFLICT, reason)
+        } else {
+            error(reason)
+        }
+    })?;
     let code = crate::core::mcp_oauth::issue_link(&state.db, caller.user_id, &issuer).await?;
     Ok(Json(serde_json::json!({ "code": code })))
 }

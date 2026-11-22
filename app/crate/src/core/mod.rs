@@ -15,6 +15,8 @@ pub mod audit;
 pub mod auth;
 pub mod auth_rate;
 pub mod chats;
+#[cfg(windows)]
+pub mod codex_mcp;
 pub mod config;
 pub mod discovery;
 pub mod hub;
