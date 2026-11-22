@@ -4,7 +4,6 @@ import '/ui/components/basics/image/image.css';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { estimatedRowHeight, rowOffsets, visibleRows } from '../../scripts/chat/virtualTranscript.ts';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '/ui/components/basics/accordion/Accordion.tsx';
 import { CollapsibleLine } from '/ui/components/basics/collapsible/Collapsible.tsx';
 import { Message as Bubble, MessageActions, MessageCommand, MessageHeader, MessageMeta, MessageOutput } from '/ui/components/basics/message/Message.tsx';
@@ -232,54 +231,14 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  const follow = useRef(true);
  const lastTop = useRef(0);
  const [atBottom, setAtBottom] = useState(true);
- // Culling: keep the Pi transcript complete, but mount only the messages near
- // the viewport. Heights are measured as rows arrive and used as scroll spacers.
- const virtualList = useRef<HTMLDivElement>(null);
- const measured = useRef(new Map<string, number>());
- const estimates = useRef(new WeakMap<Message, { columns: number; height: number }>());
- const [sizesVersion, setSizesVersion] = useState(0);
- const [viewportWidth, setViewportWidth] = useState(780);
- const [windowRange, setWindowRange] = useState({ start: 0, end: 32 });
- const windowFrame = useRef<number | null>(null);
- const measureFrame = useRef<number | null>(null);
- const offsetsRef = useRef<number[]>([0]);
- const rowKey = (message: Message, index: number) =>
-   `${index}:${message.entryId ?? `${message.role}:${message.timestamp ?? ''}`}`;
- const requestWindow = () => {
-   if (windowFrame.current !== null) return;
-   windowFrame.current = requestAnimationFrame(() => {
-     windowFrame.current = null;
-     const el = scroller.current;
-     const list = virtualList.current;
-     if (!el || !list) return;
-     const next = visibleRows(offsetsRef.current, el.scrollTop - list.offsetTop, el.clientHeight);
-     setWindowRange(prev => prev.start === next.start && prev.end === next.end
-       ? prev : { start: next.start, end: next.end });
-   });
- };
+ // Keep every message mounted in document order. Do not cull or hide
+ // offscreen rows: large image/tool replies make estimated heights unstable
+ // and WebView2 can show blank frames while they are being restored.
  useEffect(() => {
-   measured.current.clear();
-   estimates.current = new WeakMap();
-   setSizesVersion(n => n + 1);
-   setWindowRange({ start: 0, end: 32 });
    follow.current = true;
    lastTop.current = 0;
    setAtBottom(true);
  }, [chatId]);
- useEffect(() => {
-   const el = scroller.current;
-   if (!el) return;
-   const observer = new ResizeObserver(() => {
-     setViewportWidth(w => Math.abs(w - el.clientWidth) > 20 ? el.clientWidth : w);
-     requestWindow();
-   });
-   observer.observe(el);
-   return () => observer.disconnect();
- }, [chatId, transcript.messages.length > 0, !!pending]);
- useEffect(() => () => {
-   if (windowFrame.current !== null) cancelAnimationFrame(windowFrame.current);
-   if (measureFrame.current !== null) cancelAnimationFrame(measureFrame.current);
- }, []);
  const pin = () => {
  const el = scroller.current;
  if (!el || !follow.current) return;
@@ -294,63 +253,22 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  const grouped = useMemo(() => groupShell(mergeTurns(greetingsFirst(transcript.messages.filter(m => SHOWN.includes(m.role))))), [transcript.messages]);
  // Speaker markers affect attribution but never draw a bubble or take scroll space.
  const visible = useMemo(() => grouped.filter(drawn), [grouped]);
- const heights = useMemo(() => {
-   const columns = Math.max(28, Math.floor((viewportWidth - 110) / 8));
-   return visible.map((message, i) => {
-     const actual = measured.current.get(rowKey(message, i));
-     if (actual !== undefined) return actual;
-     const cached = estimates.current.get(message);
-     if (cached?.columns === columns) return cached.height;
-     const height = estimatedRowHeight(message, columns);
-     estimates.current.set(message, { columns, height });
-     return height;
-   });
- }, [visible, sizesVersion, viewportWidth]);
- const offsets = useMemo(() => rowOffsets(heights), [heights]);
- offsetsRef.current = offsets;
- const virtual = visible.length > 50;
- const start = virtual ? Math.min(windowRange.start, Math.max(0, visible.length - 1)) : 0;
- const end = virtual ? Math.min(visible.length, Math.max(start + 1, windowRange.end)) : visible.length;
- // Track the real height of every mounted row, including images and expanded tools.
- useEffect(() => {
-   const list = virtualList.current;
-   if (!list) return;
-   const observer = new ResizeObserver(entries => {
-     let changed = false;
-     let above = 0;
-     const scrollBounds = scroller.current?.getBoundingClientRect();
-     for (const entry of entries) {
-       const row = entry.target as HTMLElement;
-       const key = row.dataset.rowKey;
-       if (!key) continue;
-       const index = Number(row.dataset.rowIndex);
-       const height = entry.borderBoxSize?.[0]?.blockSize ?? row.getBoundingClientRect().height;
-       const previous = measured.current.get(key) ?? heights[index];
-       if (Number.isFinite(height) && Math.abs(previous - height) > 1) {
-         measured.current.set(key, height);
-         changed = true;
-         if (scrollBounds && row.getBoundingClientRect().bottom <= scrollBounds.top + 1) above += height - previous;
-       }
-     }
-     if (!changed) return;
-     if (above && !follow.current && scroller.current) scroller.current.scrollTop += above;
-     if (measureFrame.current === null) {
-       measureFrame.current = requestAnimationFrame(() => {
-         measureFrame.current = null;
-         setSizesVersion(n => n + 1);
-       });
-     }
-   });
-   for (const row of list.querySelectorAll('.vesper-chat-virtual-row')) observer.observe(row);
-   return () => observer.disconnect();
- }, [start, end, chatId, visible.length, visible[visible.length - 1]?.entryId]);
- // Generated image payloads can be megabytes. Extract only rendered rows;
- // build the full gallery only when someone actually opens media.
+
+ // Cache generated media per immutable reply. Avoid reprocessing historical
+ // base64 tool outputs every time the assistant appends a new token.
+ const generatedCache = useRef(new WeakMap<Message, { tools: Transcript['tools']; results: Map<string, Message>; images: string[] }>());
  const generatedByIndex = useMemo(() => {
    const found = new Map<number, string[]>();
-   for (let i = start; i < end; i++) found.set(i, generatedReplyImages(visible[i], results, transcript.tools));
+   for (let i = 0; i < visible.length; i++) {
+     const message = visible[i];
+     const cached = generatedCache.current.get(message);
+     const images = cached && cached.tools === transcript.tools && cached.results === results
+       ? cached.images : generatedReplyImages(message, results, transcript.tools);
+     if (!cached || cached.images !== images) generatedCache.current.set(message, { tools: transcript.tools, results, images });
+     if (images.length) found.set(i, images);
+   }
    return found;
- }, [visible, start, end, results, transcript.tools]);
+ }, [visible, results, transcript.tools]);
  const [openedMedia, setOpenedMedia] = useState<number | null>(null);
  const gallery = useMemo(() => openedMedia === null ? [] : conversationMedia(
    visible, visible.map(message => generatedReplyImages(message, results, transcript.tools))
@@ -362,7 +280,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
    const at = items.findIndex(item => item.src === src);
    if (at >= 0) setOpenedMedia(at);
  };
- useEffect(() => { const raf = requestAnimationFrame(() => { pin(); requestWindow(); }); return () => cancelAnimationFrame(raf); }, [visible, pending, transcript.busy, sizesVersion]);
+ useEffect(() => { const raf = requestAnimationFrame(pin); return () => cancelAnimationFrame(raf); }, [visible, pending, transcript.busy]);
  const onScroll = () => {
  const el = scroller.current;
  if (!el) return;
@@ -371,12 +289,11 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  else if (el.scrollTop < lastTop.current - 1) follow.current = false;
  lastTop.current = el.scrollTop;
  setAtBottom(bottom);
- requestWindow();
  };
  useEffect(() => {
  const el = scroller.current;
  if (!el) return;
- const grows = new ResizeObserver(() => { pin(); requestWindow(); });
+ const grows = new ResizeObserver(pin);
  for (const child of el.children) grows.observe(child);
  return () => grows.disconnect();
  }, [visible.length, pending?.phase, transcript.busy]);
@@ -409,12 +326,10 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  onKeyDown={(e: KeyboardEvent) => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) leave(); }}
  onPointerDown={(e: PointerEvent) => { if (e.target === scroller.current && !scroller.current?.closest('.vesper-vn')) leave(); }}>
  {onSelect && <SelectionBar scope={scroller} onAct={onSelect} />}
- <Stack w="fill" h="hug" gap={0} elRef={virtualList} className={virtual ? 'vesper-chat-virtualized' : undefined}>
- <Stack w="fill" h={offsets[start]} gap={0} aria-hidden="true" />
- {visible.slice(start, end).map((message, localIndex) => {
- const i = start + localIndex;
- const key = rowKey(message, i);
- return <Stack w="fill" h="hug" gap={0} className="vesper-chat-virtual-row" key={key} data-row-index={i} data-row-key={key}>{
+ <Stack w="fill" h="hug" gap={0}>
+ {visible.map((message, i) => {
+ const key = message.entryId ?? `${i}:${message.role}:${message.timestamp ?? ''}`;
+ return <Stack w="fill" h="hug" gap={0} className="vesper-chat-render-row" key={key}>{
  (() => {
  if ((message as any).role === 'notice') return <Notice key={i} notice={(message as any).notice} />;
  if ((message as any).role === 'custom') {
@@ -555,7 +470,6 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  })()
  }</Stack>;
  })}
- <Stack w="fill" h={offsets[visible.length] - offsets[end]} gap={0} aria-hidden="true" />
  </Stack>
  {pendingVisible && pending && (
    <Bubble tone="user" live={pending.phase !== 'failed'} className="vesper-chat-pending-message">
