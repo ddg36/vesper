@@ -1,78 +1,56 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Aurora Hub</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aurora Hub · Vesper</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
-    iframe {
-      width: 100%; height: 100%; border: none; display: block;
-    }
-    #offline {
-      display: none; position: absolute; inset: 0;
-      background: #0a0a0a; color: #9a99a8;
-      flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-      font-family: system-ui, sans-serif; font-size: 13px; text-align: center; padding: 24px;
-    }
-    #offline.show { display: flex; }
-    #offline h2 { color: #fff; font-size: 15px; }
-    #offline code { font-size: 11px; background: #111; padding: 4px 8px; border-radius: 4px; color: #ef4444; }
-    #retry-btn {
-      margin-top: 8px; padding: 6px 16px; border-radius: 6px;
-      border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05);
-      color: #fff; cursor: pointer; font-size: 12px;
-    }
-    #retry-btn:hover { background: rgba(255,255,255,.1); }
-    #reload-ext-btn {
-      /* Abajo, no arriba -- en top:8px quedaba pegado justo debajo del
-         icono Home del rail de Aurora (que vive DENTRO del iframe, en otro
-         origen -- no hay forma de moverlo al footer de ahi adentro sin
-         armar un puente de mensajes cross-frame). 52px = altura del footer
-         de Aurora (44px, --aurora-footer-h) + margen, para quedar pegado
-         arriba de esa fila sin taparla. */
-      position: fixed; bottom: 116px; right: 8px; z-index: 10;
-      width: 26px; height: 26px; border-radius: 50%;
-      border: 1px solid rgba(255,255,255,.15); background: rgba(20,20,24,.55);
-      color: #cfcfe0; cursor: pointer; font-size: 14px; line-height: 1;
-      opacity: .35; transition: opacity .15s ease;
-    }
-    #reload-ext-btn:hover { opacity: 1; background: rgba(20,20,24,.85); }
-    #downloads-toggle-btn { position:fixed; bottom:150px; right:8px; z-index:100; padding:7px 9px; border-radius:9px; border:1px solid #587299; background:#202838; color:#e4efff; font:11px system-ui,sans-serif; cursor:pointer; }
-    #downloads-options { position:fixed; right:8px; bottom:184px; z-index:101; width:min(290px,calc(100vw - 16px)); padding:13px; border-radius:12px; border:1px solid #52617b; background:#181c28; color:#e4eaf4; font:12px system-ui,sans-serif; box-shadow:0 10px 30px #0008; }
-    #downloads-options[hidden] { display:none; }
-    #downloads-options h3 { font-size:13px; margin:0 0 10px; }
-    #downloads-options label { display:flex; align-items:center; gap:8px; cursor:pointer; }
-    #downloads-enabled { height:18px; width:18px; accent-color:#7daefa; }
-    #downloads-options p { margin-top:9px; color:#afbaca; line-height:1.45; }
-    #downloads-state { min-height:14px; }
-    #open-popup-btn { position:fixed; bottom:78px; right:8px; z-index:100; padding:7px 10px; border:1px solid #587299; border-radius:8px; color:#e4efff; background:#202838; font:11px system-ui,sans-serif; cursor:pointer; }
-    #open-popup-btn:hover { background:#303c51; }
+    :root { color-scheme: dark; font: 13px system-ui,sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; background: #0c1018; color: #edf2fb; }
+    body { display: flex; flex-direction: column; min-width: 260px; }
+    header { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid #303848; }
+    .brand { font-weight: 600; white-space: nowrap; font-size: 12px; }
+    nav { display: flex; gap: 4px; flex: 1; justify-content: flex-end; align-items: center; }
+    button { border: 1px solid #374357; border-radius: 7px; background: #202a3a; color: inherit; padding: 5px 7px; font: inherit; cursor: pointer; }
+    button:hover { background: #31415a; }
+    button[aria-pressed="true"] { border-color: #638cbe; background: #264164; }
+    button:disabled { opacity: .55; cursor: default; }
+    .mode { font-size: 11px; white-space: nowrap; }
+    .utility { padding: 5px; min-width: 27px; }
+    main { position: relative; flex: 1; min-height: 0; }
+    #frame { width: 100%; height: 100%; border: 0; display: block; background: #0c1018; }
+    [hidden] { display: none !important; }
+    #offline { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; text-align: center; background: #0c1018; color: #aebbd0; }
+    #offline h2 { color: #edf2fb; font-size: 15px; margin: 0; }
+    #offline p { line-height: 1.5; margin: 0; }
+    #offline .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    @media (max-width: 320px) { header { flex-wrap: wrap; } nav { justify-content: flex-start; } }
   </style>
 </head>
 <body>
-  <!-- La capa #llm-layer (iframes de LLM cloud embebidos a nivel de
-       extensión, ver aurora-bridge.js) se crea por JS, no acá — así el mismo
-       script sirve para cualquier cascarón sin marcado propio. -->
-  <iframe id="frame" src="http://localhost:7779/ui/"
-    allow="clipboard-read; clipboard-write; microphone; camera"></iframe>
-  <button id="reload-ext-btn" type="button" title="Recargar Aurora (extensión)">⟳</button>
-  <button id="open-popup-btn" type="button" title="Abrir el popup de Aurora Hub">Abrir pop-up</button>
-  <button id="downloads-toggle-btn" type="button" title="Abrir lista, cola y progreso">↓ Gestor de descargas</button>
-  <section id="downloads-options" hidden aria-label="Opciones de descarga">
-    <h3>Descargas Aurora</h3>
-    <label for="downloads-enabled">Elegir destino al descargar <input type="checkbox" id="downloads-enabled"></label>
-    <p>Con el ajuste activado: clic derecho sobre un enlace → Aurora · Elegir destino.</p>
-    <p id="downloads-state" role="status" aria-live="polite"></p>
-  </section>
-  <div id="offline">
-    <h2>Aurora offline</h2>
-    <p>El servidor Aurora no está corriendo.</p>
-    <code>python3 -m uvicorn src.main:app --port 7779</code>
-    <button id="retry-btn">Reintentar</button>
-  </div>
-  <script src="nav-panes-host.js?v=1"></script>
-  <script src="aurora-bridge.js?v=cloud-provider-dropup-2"></script>
+  <header>
+    <span class="brand">Aurora Hub</span>
+    <nav aria-label="Panel">
+      <button id="vesper-mode" class="mode" type="button" aria-pressed="true">Vesper</button>
+      <button id="aurora-mode" class="mode" type="button" aria-pressed="false" title="Interfaz antigua de Aurora (7779)">Aurora</button>
+      <button id="downloads-toggle-btn" class="utility" type="button" title="Gestor de descargas" aria-label="Gestor de descargas">↓</button>
+      <button id="open-popup-btn" class="utility" type="button" title="Configuración y permisos" aria-label="Abrir pop-up">⋯</button>
+      <button id="reload-ext-btn" class="utility" type="button" title="Recargar extensión" aria-label="Recargar extensión">⟳</button>
+    </nav>
+  </header>
+  <main>
+    <!-- This extension-owned Vesper editor works without the legacy Python server. -->
+    <iframe id="frame" title="Scratchpad de Vesper" src="scratchpad-embed/index.html" allow="clipboard-read; clipboard-write; microphone"></iframe>
+    <section id="offline" role="status" hidden>
+      <h2>Aurora clásico no disponible</h2>
+      <p>El servidor antiguo de Aurora (7779) no responde. Vesper y sus notas funcionan sin ese servicio.</p>
+      <div class="row">
+        <button id="retry-btn" type="button">Reintentar Aurora</button>
+        <button id="back-to-vesper" type="button">Volver a Vesper</button>
+      </div>
+    </section>
+  </main>
   <script src="sidepanel.js"></script>
 </body>
 </html>

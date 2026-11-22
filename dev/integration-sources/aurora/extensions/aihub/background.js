@@ -22,8 +22,10 @@ importScripts('background/session-memory.js');
 importScripts('background/llm-workspace.js');
 importScripts('background/page-agent.js');
 importScripts('background/navigator.js');
-// Vesper Desktop shares Aurora Hub's browser commands.
+// Vesper Desktop shares Aurora Hub's browser commands and Scratchpad.
 importScripts('background/vesper-bridge.js');
+importScripts('background/vesper-scratchpad-window.js');
+importScripts('background/vesper-scratchpad-api.js');
 // DEBUG TEMPORAL: cazando un robo de foco a nivel OS (Chrome pasa al frente
 // sobre otra app, ej. VSCode) que ocurre "cuando Aurora entrega el resultado
 // de una tool, hasta el send". chrome.windows.onFocusChanged es la única
@@ -5670,6 +5672,26 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   const _vigiliaTipo = msg.type || msg.tipo;
+  if (_vigiliaTipo === 'AURORA_VESPER_SCRATCHPAD_OPEN') {
+    _openVesperScratchpadPanel(sender).then(sendResponse)
+      .catch(error => sendResponse({ ok: false, error: error?.message || String(error) }));
+    return true;
+  }
+  if (_vigiliaTipo === 'AURORA_VESPER_SCRATCHPAD_WINDOW') {
+    _openVesperScratchpadWindow().then(sendResponse)
+      .catch(error => sendResponse({ ok: false, error: error?.message || String(error) }));
+    return true;
+  }
+  if (_vigiliaTipo === 'AURORA_VESPER_SCRATCHPAD_API') {
+    _vesperScratchpadApi(msg, sender).then(sendResponse)
+      .catch(() => sendResponse({ ok: false, error: 'backend.unreachable' }));
+    return true;
+  }
+  if (_vigiliaTipo === 'AURORA_VESPER_SCRATCHPAD_PAIR') {
+    _vesperScratchpadPair(msg, sender).then(sendResponse)
+      .catch(() => sendResponse({ ok: false, error: 'backend.unreachable' }));
+    return true;
+  }
   if (_vigiliaTipo === 'VIGILIA_INCIDENCIA') {
     _vigiliaIncidencia({ ...(msg.datos || {}), proveedor: msg.datos?.proveedor || _vigiliaProveedorDe(sender) });
     sendResponse({ ok: true });

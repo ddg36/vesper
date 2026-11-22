@@ -59,8 +59,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background.js",
-      "sha256": "74bb001bd960eed3aa6ba459fa1671f9e477bfe2cf3e80422682cc5a7ef883ee",
-      "bytes": 395868
+      "sha256": "9541902f40c219097aeace935d083ec6d0809177df48ba14af24f968748182ce",
+      "bytes": 396901
     },
     {
       "path": "aurora/extensions/aihub/background/BROWSER-NAVIGATION-PHASE8.md",
@@ -141,6 +141,16 @@
       "path": "aurora/extensions/aihub/background/vesper-bridge.js",
       "sha256": "cf39df196d93156c6700fc992ade68428b1a4567918165cab11ae3de6bf23e25",
       "bytes": 13230
+    },
+    {
+      "path": "aurora/extensions/aihub/background/vesper-scratchpad-api.js",
+      "sha256": "9a0a4bd05d86293f484cfadd2afc41bdfde518bf04b7ea85b65f7e7473afe746",
+      "bytes": 6273
+    },
+    {
+      "path": "aurora/extensions/aihub/background/vesper-scratchpad-window.js",
+      "sha256": "e0432d2f2e07532f8353fe9085139deb54b41305366c3c4330ee8137a8e561e6",
+      "bytes": 1103
     },
     {
       "path": "aurora/extensions/aihub/background/vigilia-cdp-guard.js",
@@ -529,7 +539,7 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "a1cb0e9ef55fde1b75127627b45e94f1ea98bfc20e03f66e5ec0130c8c699ea3",
+      "sha256": "afea9ff0ca8e5da93bad431c9900f2bc4e88c3464f53105ee8e248d9bb3adc63",
       "bytes": 14425
     },
     {
@@ -568,14 +578,44 @@
       "bytes": 1438
     },
     {
+      "path": "aurora/extensions/aihub/scratchpad-embed/index.html",
+      "sha256": "40f61674e03141ff068307d6844d52ba0306c1559066f4058e9386bafd0b587e",
+      "bytes": 305
+    },
+    {
+      "path": "aurora/extensions/aihub/scratchpad-embed/inter-latin-NRMW37G5.woff2",
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "bytes": 48256
+    },
+    {
+      "path": "aurora/extensions/aihub/scratchpad-embed/inter-latin-ext-HA22NDSG.woff2",
+      "sha256": "34b9c504cab7a73e37b746343a449132e56cf7b5481af2cb81dc74dcff25c956",
+      "bytes": 85068
+    },
+    {
+      "path": "aurora/extensions/aihub/scratchpad-embed/jetbrains-mono-latin-VBS632QH.woff2",
+      "sha256": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e",
+      "bytes": 40404
+    },
+    {
+      "path": "aurora/extensions/aihub/scratchpad-embed/panel.css",
+      "sha256": "205a7c514704686e6ebc492f34b00f6e5e7499858f6f010bd1912ebf65585c36",
+      "bytes": 193258
+    },
+    {
+      "path": "aurora/extensions/aihub/scratchpad-embed/panel.js",
+      "sha256": "206886f38038090fc43d71fc558c338975653850925b5b5d245d93470d326547",
+      "bytes": 778634
+    },
+    {
       "path": "aurora/extensions/aihub/sidepanel.html",
-      "sha256": "141b113439d3694cfcff33afcbbe0d753076fe51222af20dd7aa4af7d6b3f7fa",
-      "bytes": 4572
+      "sha256": "809fe9c5361894ff688d1e3c0e38dbb86acd994a9a1c0b90516a4cfa3ed582b1",
+      "bytes": 3350
     },
     {
       "path": "aurora/extensions/aihub/sidepanel.js",
-      "sha256": "dedd82c589fa3a02d4119ba378003680fcf879c187c3b07e978e8fe90746e53f",
-      "bytes": 2156
+      "sha256": "662e70583c6af578847f88f8d0d0b39f764d4f54af1d8c5b2138590e4c29d55b",
+      "bytes": 5564
     },
     {
       "path": "aurora/extensions/aihub/styles.css",
@@ -1536,6 +1576,11 @@
       "path": "aurora/extensions/aihub/tests/test-runtime-discovery-scan-path.py",
       "sha256": "8917c92647ae07526fc40ca270395ae7bd68afd5f1b1a6963b6246347ba6da31",
       "bytes": 1805
+    },
+    {
+      "path": "aurora/extensions/aihub/tests/test-sidepanel-vesper-first.mjs",
+      "sha256": "56bf700596a43d24cabfc56941738a6443e67249cbbbc3c40d5d690863ef1d37",
+      "bytes": 3368
     },
     {
       "path": "aurora/extensions/aihub/tests/test-steering-waiting-race.mjs",
