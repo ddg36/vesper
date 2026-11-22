@@ -4,7 +4,9 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
-const output = resolve(root, '..', 'aurora', 'extensions', 'aihub', 'scratchpad-embed');
+const output = process.argv.includes('--vendored')
+  ? resolve(root, 'dev', 'integration-sources', 'aurora', 'extensions', 'aihub', 'scratchpad-embed')
+  : resolve(root, '..', 'aurora', 'extensions', 'aihub', 'scratchpad-embed');
 await build({
   entryPoints: [resolve(root, 'app', 'ui', 'src', 'modules', 'scratchpad', 'view', 'ExtensionPanel.tsx')],
   outfile: resolve(output, 'panel.js'),

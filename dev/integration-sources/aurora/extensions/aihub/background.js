@@ -23,6 +23,7 @@ importScripts('background/llm-workspace.js');
 importScripts('background/page-agent.js');
 importScripts('background/navigator.js');
 // Vesper Desktop shares Aurora Hub's browser commands and Scratchpad.
+importScripts('background/vesper-base.js');
 importScripts('background/vesper-bridge.js');
 importScripts('background/vesper-scratchpad-window.js');
 importScripts('background/vesper-scratchpad-api.js');

@@ -1,8 +1,6 @@
 // Aurora Hub owns the Vesper Desktop pairing and capture bridge.
 const VESPER_SESSION_STORAGE_KEY = 'vesperUnifiedSessionToken';
 (() => {
-const SERVER = 'http://127.0.0.1:7785';
-const WS = 'ws://127.0.0.1:7785/api/extension/ws';
 const KEY = VESPER_SESSION_STORAGE_KEY;
 let socket = null;
 let acknowledged = false;
@@ -43,7 +41,8 @@ async function mcpWorkspace(path) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify({ path });
   }
-  const response = await fetch(SERVER + '/api/extension/mcp-workspace', options);
+  const server = await _vesperBaseUrl();
+  const response = await fetch(server + '/api/extension/mcp-workspace', options);
   if (response.status === 401 || response.status === 403) return { ok: false, error: 'unpaired' };
   if (response.status === 404) return { ok: false, error: 'unsupported' };
   const data = await response.json();
@@ -55,7 +54,7 @@ async function connect() {
   const secret = await token();
   if (!secret || (socket && socket.readyState <= WebSocket.OPEN)) return;
   clearTimeout(reconnect);
-  const ws = new WebSocket(WS + '?token=' + encodeURIComponent(secret));
+  const ws = new WebSocket((await _vesperWsBase()) + '/api/extension/ws?token=' + encodeURIComponent(secret));
   socket = ws;
   acknowledged = false;
   ws.onopen = () => {
@@ -264,6 +263,19 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     return true;
   }
   if (msg?.type === 'vesper-reconnect') {
+    acknowledged = false;
+    if (socket) { socket.close(); socket = null; }
+    void connect().then(() => respond({ ok: true }));
+    return true;
+  }
+  if (msg?.type === 'vesper-base-url-get' && sender?.id === chrome.runtime.id) {
+    // La UI embebida (scratchpad) resuelve la URL base de Vesper en vez de hardcodearla.
+    void _vesperBaseUrl().then(url => respond({ url }));
+    return true;
+  }
+  if (msg?.type === 'vesper-base-url') {
+    // Override explícito de la URL base de Vesper (desde el panel de la extensión).
+    _setVesperBaseUrlOverride(typeof msg.url === 'string' ? msg.url : '');
     acknowledged = false;
     if (socket) { socket.close(); socket = null; }
     void connect().then(() => respond({ ok: true }));

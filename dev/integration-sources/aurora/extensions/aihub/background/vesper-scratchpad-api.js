@@ -2,7 +2,6 @@
 // Only this extension page can ask for the paired Vesper note APIs; web pages
 // and their content scripts never receive a token or any note data.
 const _VESPER_SCRATCHPAD_PANEL_URL = chrome.runtime.getURL('scratchpad-embed/index.html');
-const _VESPER_SCRATCHPAD_API_URL = 'http://127.0.0.1:7785';
 
 async function _openVesperScratchpadPanel(sender) {
   const tabId = sender?.tab?.id;
@@ -38,7 +37,7 @@ async function _vesperScratchpadPair(msg, sender) {
   }
   let response;
   try {
-    response = await fetch(_VESPER_SCRATCHPAD_API_URL + '/api/pair/redeem', {
+    response = await fetch(await _vesperBaseUrl() + '/api/pair/redeem', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ code, label: 'Aurora Scratchpad' }),
@@ -75,8 +74,9 @@ async function _vesperScratchpadApi(msg, sender) {
       (path === '/auth/me' && method !== 'GET')) {
     return { ok: false, status: 403, error: 'vesper.forbidden_route' };
   }
-  const endpoint = new URL('/api' + path, _VESPER_SCRATCHPAD_API_URL);
-  if (endpoint.origin !== _VESPER_SCRATCHPAD_API_URL ||
+  const apiBase = await _vesperBaseUrl();
+  const endpoint = new URL('/api' + path, apiBase);
+  if (endpoint.origin !== apiBase ||
       (!endpoint.pathname.startsWith('/api/scratchpad/') &&
        endpoint.pathname !== '/api/scratchpad' &&
        endpoint.pathname !== '/api/auth/me')) {
