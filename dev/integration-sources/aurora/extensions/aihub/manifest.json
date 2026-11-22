@@ -6,7 +6,6 @@
   "description": "Aurora v2 — hub unificado de contenido, tareas y automatización.",
   "permissions": [
     "declarativeNetRequest",
-    "declarativeNetRequestFeedback",
     "contextMenus",
     "sidePanel",
     "tabs",
@@ -16,7 +15,6 @@
     "storage",
     "clipboardWrite",
     "clipboardRead",
-    "tabCapture",
     "windows",
     "system.display",
     "webNavigation",

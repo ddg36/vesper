@@ -539,8 +539,8 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "afea9ff0ca8e5da93bad431c9900f2bc4e88c3464f53105ee8e248d9bb3adc63",
-      "bytes": 14425
+      "sha256": "bc69ac003c3a34a535e89d334c757e403b4556eacbdcd14ecd4bcfe445fd7bd2",
+      "bytes": 14368
     },
     {
       "path": "aurora/extensions/aihub/newtab.html",
