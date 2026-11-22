@@ -508,7 +508,7 @@ mod tests {
         db.ok("INSERT INTO users (id,name,created_at) VALUES (1,'owner',0),(2,'other',0)").await;
         let first = crate::core::sessions::create(&db.pool, 1, "mcp", Some("ChatGPT"), None).await.unwrap();
         let second = crate::core::sessions::create(&db.pool, 1, "mcp", Some("Gemini"), None).await.unwrap();
-        save_connector_tools(&db.pool, 1, "*", &["aurora.forms.fill".into(), "bash".into()],
+        save_connector_tools(&db.pool, 1, "*", &["aurora.forms.fill".into(), "aurora.bg_bash".into(), "bash".into()],
             Some(permissions::Decision::Allow)).await.unwrap();
         let request = permissions::Request { user_id: 1, scope: "tool".into(), client: "mcp".into(),
             target: "aurora.forms.fill".into(), risk: "high".into(), ..Default::default() };
@@ -518,6 +518,14 @@ mod tests {
                 permissions::confirm_and_wait(&db.pool, &crate::core::hub::Hub::default(), &request, session))
                 .await.unwrap().unwrap(), "Allow should not re-prompt normal MCP confirmations");
         }
+        // Background shell work is an ordinary Vesper MCP tool, not a
+        // separate approval system. Do not spawn a process in this test.
+        let background = permissions::Request { target: "aurora.bg_bash".into(),
+            resource: "echo permission-test".into(), ..request.clone() };
+        assert_eq!(permissions::decide(&db.pool, &background, &first.id).await.unwrap(), Some(true));
+        assert!(tokio::time::timeout(std::time::Duration::from_secs(2),
+            permissions::confirm_and_wait(&db.pool, &crate::core::hub::Hub::default(), &background, &first.id))
+            .await.unwrap().unwrap(), "global Allow must authorize aurora.bg_bash without a Vesper prompt");
         let pi = permissions::Request { scope: "pi".into(), target: "bash".into(),
             risk: "medium".into(), ..request.clone() };
         assert!(tokio::time::timeout(std::time::Duration::from_secs(2),

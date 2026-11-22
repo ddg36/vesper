@@ -32,7 +32,7 @@ macro_rules! job_tool {
     };
 }
 
-job_tool!(START, "bg_bash", "Start a background command in the user's workspace after approval. Completion appears in Vesper.",
+job_tool!(START, "bg_bash", "Start a background command in the user's workspace, subject to Vesper MCP permissions. Completion appears in Vesper.",
     "high", ["command"], {"command":{"type":"string","minLength":1,"maxLength":2000}}, start);
 job_tool!(STATUS, "process.status", "Read the status of one or more jobs owned by this MCP session.",
     "low", [], {"task_id":{"type":"string","maxLength":80}}, |ctx, args| list(ctx, args, "own"));
