@@ -5,69 +5,26 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Vesper</title>
   <style>
-    :root { color-scheme: dark; font: 13px system-ui,sans-serif; --surface:#0c1018; --hover:#273244; --active:#293d55; --line:#283343; --text:#edf2fb; --muted:#a7b5c9; }
+    :root { color-scheme:dark; font:13px system-ui,sans-serif; }
     * { box-sizing:border-box; }
-    html,body { margin:0; width:100%; height:100%; background:var(--surface); color:var(--text); }
-    body { display:flex; flex-direction:column; min-width:240px; }
-    header { display:flex; align-items:center; gap:6px; height:44px; flex:none; padding:5px 8px; border-bottom:1px solid var(--line); }
-    .brand { display:flex; align-items:center; justify-content:center; width:30px; color:var(--text); }
-    .brand svg { width:19px; height:19px; }
-    nav { display:flex; align-items:center; gap:3px; }
-    .primary-nav { margin-left:5px; }
-    .toolbar { margin-left:auto; }
-    button { font:inherit; cursor:pointer; }
-    nav button { display:grid; place-items:center; width:32px; height:32px; flex:none; border:0; border-radius:7px; background:transparent; color:var(--muted); padding:0; }
-    nav button svg { display:block; width:17px; height:17px; }
-    nav button:hover { background:var(--hover); color:var(--text); }
-    nav button[aria-selected="true"] { background:var(--active); color:var(--text); }
-    nav button[aria-pressed="true"] { color:#91c0ff; background:var(--active); }
-    nav button:focus-visible,.item-row:focus-visible { outline:2px solid #8dc1ff; outline-offset:1px; }
-    nav button:disabled { opacity:.45; cursor:default; }
-    main { display:flex; flex:1; min-height:0; position:relative; }
-    #frame { flex:1; width:100%; height:100%; border:0; background:var(--surface); }
-    #browser-panel { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
-    .tool-nav { padding:5px 8px; flex:none; border-bottom:1px solid var(--line); }
-    #browser-content { position:relative; flex:1; min-height:0; }
-    #browser-frame { width:100%; height:100%; border:0; background:var(--surface); }
-    #browser-list { padding:7px; height:100%; overflow:auto; }
-    .item-row { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:0; border-radius:7px; background:transparent; color:var(--text); text-align:left; }
-    .item-row:hover,.item-row[aria-current="true"] { background:var(--hover); }
-    .item-row svg { flex:none; width:15px; height:15px; color:var(--muted); }
-    .item-row span { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-    #browser-notice { position:absolute; left:10px; right:10px; bottom:10px; padding:10px; border-radius:7px; background:#172132; color:var(--muted); font-size:12px; }
-    [hidden] { display:none !important; }
+    html,body { margin:0; height:100%; width:100%; background:#10151f; color:#e7eefb; }
+    body { display:flex; flex-direction:column; }
+    iframe { border:0; flex:1; min-height:0; width:100%; background:#10151f; }
+    #connection { margin:auto; padding:16px; max-width:360px; width:100%; display:grid; gap:12px; text-align:center; }
+    #connection button { color:inherit; background:#24364e; border:1px solid #445b78; border-radius:8px; padding:9px; cursor:pointer; }
+    #connection small { color:#aab6c8; }
+    [hidden] { display:none!important; }
   </style>
 </head>
 <body>
-  <header>
-    <!-- Icon shapes match Vesper basics/icon/Icon.tsx; keep this extension shell minimal. -->
-    <span class="brand" aria-label="Vesper" title="Vesper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/></svg></span>
-    <nav class="primary-nav" aria-label="Vesper" role="tablist">
-      <button id="vesper-mode" type="button" role="tab" title="Scratchpad" aria-label="Scratchpad" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14l-4-3H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M8 8h8M8 12h5"/></svg></button>
-      <button id="browser-mode" type="button" role="tab" title="Extensión" aria-label="Extensión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h4v2.5a1.5 1.5 0 0 0 3 0V4h4v4h-2.5a1.5 1.5 0 0 0 0 3H20v4h-4v-2.5a1.5 1.5 0 0 0-3 0V15H9v-4H6.5a1.5 1.5 0 0 1 0-3H9V4Z"/></svg></button>
-    </nav>
-    <nav class="toolbar" aria-label="Controles">
-      <button id="open-popup-btn" type="button" title="Configuración de extensión" aria-label="Configuración de extensión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button>
-      <button id="reload-ext-btn" type="button" title="Recargar extensión" aria-label="Recargar extensión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8a7 7 0 0 1 11.4-2.2L20 8M4 16l2.5 2.2A7 7 0 0 0 18 16"/></svg></button>
-    </nav>
-  </header>
-  <main>
-    <iframe id="frame" title="Scratchpad de Vesper" src="scratchpad-embed/index.html" allow="clipboard-read; clipboard-write; microphone"></iframe>
-    <section id="browser-panel" aria-label="Herramientas del navegador" hidden>
-      <nav class="tool-nav" aria-label="Extensión" role="tablist">
-      <button id="tool-tabs" type="button" role="tab" title="Pestañas" aria-label="Pestañas" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="15" height="12" rx="1.5"/><path d="M7 20h5M9.5 16v4"/><rect x="18" y="8" width="4" height="12" rx="1"/><path d="M19.5 17.5h1"/></svg></button>
-      <button id="tool-bookmarks" type="button" role="tab" title="Marcadores" aria-label="Marcadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
-      <button id="tool-capture" type="button" role="tab" title="Capturas" aria-label="Capturas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-      <button id="downloads-toggle-btn" type="button" role="tab" title="Descargas" aria-label="Descargas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6"/><path d="M4 20h16"/></svg></button>
-      <button id="tool-bold" type="button" title="Activar o desactivar BOLD" aria-label="BOLD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="14" r="1"/><circle cx="12" cy="16" r="1"/><circle cx="14" cy="12" r="1"/></svg></button>
-      </nav>
-      <div id="browser-content">
-        <div id="browser-list" role="list"></div>
-        <iframe id="browser-frame" title="Herramientas de extensión" hidden></iframe>
-        <div id="browser-notice" role="status" aria-live="polite" hidden></div>
-      </div>
-    </section>
-  </main>
+  <iframe id="vesper-frame" title="Vesper" src="about:blank" hidden
+    sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"
+    referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; microphone"></iframe>
+  <section id="connection" role="status">
+    <span id="connection-text">Conectando con Vesper…</span>
+    <button id="retry" type="button" hidden>Reconectar</button>
+    <small>Vesper debe estar funcionando para mostrar la interfaz.</small>
+  </section>
   <script src="sidepanel.js"></script>
 </body>
 </html>

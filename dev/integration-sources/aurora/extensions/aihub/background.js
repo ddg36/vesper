@@ -5676,7 +5676,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Un único dueño de la respuesta: un listener separado perdía la carrera
   // contra "Mensaje desconocido" mientras esperaba la escritura en SQLite.
   if (msg?.type === 'AURORA_CAPTURE_POPUP_PAGE') {
-    if (sender.url?.split('?')[0] !== chrome.runtime.getURL('capture-popup.html')) {
+    if (![chrome.runtime.getURL('capture-popup.html'), chrome.runtime.getURL('sidepanel.html')]
+      .includes(sender.url?.split('?')[0])) {
       sendResponse({ success: false, error: 'Solo el capturador de Aurora puede solicitar esta captura.' });
       return false;
     }

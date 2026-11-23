@@ -59,8 +59,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background.js",
-      "sha256": "ff32d6924242f15313094b58745dafc5235acec1e0bc43f57408a216076b5d27",
-      "bytes": 398038
+      "sha256": "4ddad342c8b7673d126cf7b6d8591441cad2a9ba502067fdc5b98e80539e9e4c",
+      "bytes": 398096
     },
     {
       "path": "aurora/extensions/aihub/background/BROWSER-NAVIGATION-PHASE8.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background/vesper-scratchpad-api.js",
-      "sha256": "c8bd1f1a20cc244e22cb852ca816869f4fb1ca9d41bff39015707122c19142e7",
-      "bytes": 6213
+      "sha256": "167b6fd277aac392ab3d77f6803d95e9f625e50c5f2cc43cd2c22f0fb73391d0",
+      "bytes": 6318
     },
     {
       "path": "aurora/extensions/aihub/background/vesper-scratchpad-window.js",
@@ -554,7 +554,7 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "03d4db34d8d17fbc96211bdf6ab5d2aa14f47559a45e50d4845f3ec67e63c16f",
+      "sha256": "6de071b91e9fc95e62324bfb0464022b48f34ea8ef3d8514c2057cee490cd413",
       "bytes": 13844
     },
     {
@@ -624,13 +624,13 @@
     },
     {
       "path": "aurora/extensions/aihub/sidepanel.html",
-      "sha256": "d29e88f8ee2648b21fd3cea2905cd82226fb48aa6e0770e4149ff6e4d0453a7e",
-      "bytes": 7525
+      "sha256": "00f70e536723fd81a1059de7a1ee303d38c442e6514f758da0767e493c19975c",
+      "bytes": 1409
     },
     {
       "path": "aurora/extensions/aihub/sidepanel.js",
-      "sha256": "0dff69d9cc451c4b51f7a7b55a8b99377150311544d9a4973d2d6324e50fb09a",
-      "bytes": 8822
+      "sha256": "a77e0afe430903b782f6e060f6a620d9a99a90ed0342b1982cdeb18efe1785c4",
+      "bytes": 11727
     },
     {
       "path": "aurora/extensions/aihub/styles.css",
@@ -1594,8 +1594,8 @@
     },
     {
       "path": "aurora/extensions/aihub/tests/test-sidepanel-vesper-first.mjs",
-      "sha256": "2e543e5e2a45c5f67f80c19c50ecb4d480d7661f2fbbd1c4553cbccc2af64662",
-      "bytes": 5520
+      "sha256": "7a5562e6d8ec80cd8b94ea44741e010b17867632575c88dd3859050dc53396ed",
+      "bytes": 6725
     },
     {
       "path": "aurora/extensions/aihub/tests/test-steering-waiting-race.mjs",

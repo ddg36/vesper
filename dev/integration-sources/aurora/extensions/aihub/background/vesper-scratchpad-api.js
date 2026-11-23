@@ -2,6 +2,9 @@
 // Only this extension page can ask for the paired Vesper note APIs; web pages
 // and their content scripts never receive a token or any note data.
 const _VESPER_SCRATCHPAD_PANEL_URL = chrome.runtime.getURL('scratchpad-embed/index.html');
+const _VESPER_LIVE_PANEL_URL = chrome.runtime.getURL('sidepanel.html');
+const _vesperTrustedPanel = sender => sender?.id === chrome.runtime.id &&
+  [ _VESPER_SCRATCHPAD_PANEL_URL, _VESPER_LIVE_PANEL_URL ].includes(sender?.url);
 
 async function _openVesperScratchpadPanel(sender) {
   const tabId = sender?.tab?.id;
@@ -14,7 +17,7 @@ async function _openVesperScratchpadPanel(sender) {
       const opening = chrome.sidePanel.open({ tabId });
       await Promise.all([
         opening,
-        chrome.sidePanel.setOptions({ tabId, path: 'scratchpad-embed/index.html', enabled: true }),
+        chrome.sidePanel.setOptions({ tabId, path: 'sidepanel.html', enabled: true }),
       ]);
       return { ok: true, surface: 'sidepanel' };
     } catch (error) {
@@ -22,13 +25,13 @@ async function _openVesperScratchpadPanel(sender) {
     }
   }
   // Fallback is still the extension's real editor, never a Vesper URL shortcut.
-  await chrome.windows.create({ url: _VESPER_SCRATCHPAD_PANEL_URL,
+  await chrome.windows.create({ url: _VESPER_LIVE_PANEL_URL,
     type: 'popup', width: 490, height: 760, focused: true });
   return { ok: true, surface: 'popup' };
 }
 
 async function _vesperScratchpadPair(msg, sender) {
-  if (sender?.id !== chrome.runtime.id || sender?.url !== _VESPER_SCRATCHPAD_PANEL_URL) {
+  if (!_vesperTrustedPanel(sender)) {
     return { ok: false, status: 403, error: 'vesper.forbidden_sender' };
   }
   const code = typeof msg?.code === 'string' ? msg.code.trim() : '';
@@ -63,7 +66,7 @@ async function _vesperScratchpadPair(msg, sender) {
 }
 
 async function _vesperScratchpadApi(msg, sender) {
-  if (sender?.id !== chrome.runtime.id || sender?.url !== _VESPER_SCRATCHPAD_PANEL_URL) {
+  if (!_vesperTrustedPanel(sender)) {
     return { ok: false, status: 403, error: 'vesper.forbidden_sender' };
   }
   const method = String(msg?.method || 'GET').toUpperCase();

@@ -85,9 +85,12 @@ export function Scratchpad() {
   const [dock, setDock] = usePlace('scratchpad.dock', false, v => typeof v === 'boolean');
   const [ratio, setRatio] = usePlace('scratchpad.dock_ratio', 0.6, v => typeof v === 'number' && v > 0.2 && v < 0.85);
   const narrow = useMediaQuery('(max-width: 760px)');
+  // Full chat dock requires a desktop/browser user session. The extension
+  // iframe currently holds only a scoped Scratchpad pairing capability.
+  const embedded = window.parent !== window && new URLSearchParams(location.search).get('vesper_embed') === '1';
   const editor = open && <NoteEditor key={open.id} note={open} onRename={title => notes.rename(open.id, title)} onIcon={icon => notes.setIcon(open.id, icon)}
-    onNew={notes.create} onArchive={() => notes.archive(open.id)} chatOpen={dock} onChat={() => setDock(!dock)} />;
-  if (open && dock) {
+    onNew={notes.create} onArchive={() => notes.archive(open.id)} chatOpen={!embedded && dock} onChat={embedded ? undefined : () => setDock(!dock)} />;
+  if (open && dock && !embedded) {
     return (
       <SidebarProvider storageKey="vesper.scratchpad.sidebar" className="vesper-scratchpad">
         <NoteList notes={notes} />

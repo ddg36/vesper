@@ -1,0 +1,13 @@
+/* Reuses the normal Vesper Basics tokens; only panel geometry is different. */
+.vesper-live-browser-shell { width:100%; height:100%; min-height:0; background:var(--vesper-bg); }
+.vesper-live-browser-nav { flex:none; padding:5px 7px; border-bottom:1px solid var(--vesper-divider); }
+.vesper-live-browser-body { min-height:0; padding:8px; }
+.vesper-live-browser-body > .vesper-scratchpad { flex:1; min-height:0; }
+.vesper-live-browser-pair { padding:12px; }
+.vesper-live-browser-row { min-width:0; width:100%; justify-content:flex-start; text-align:left; overflow:hidden; }
+.vesper-live-browser-truncate { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.vesper-live-browser-error { padding:4px 10px; color:var(--vesper-error); }
+.vesper-live-browser-select, .vesper-live-browser-capture { width:100%; min-width:0; border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-sm); background:var(--vesper-surface-1); color:var(--vesper-text); padding:8px; font:inherit; }
+.vesper-live-browser-capture { min-height:180px; flex:1; resize:vertical; }
+
+.vesper-live-browser-download-row { padding:7px 8px; background:var(--vesper-surface-1); border:1px solid var(--vesper-border); border-radius:var(--vesper-radius-sm); }

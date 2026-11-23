@@ -174,7 +174,7 @@ pub fn router(state: AppState, loopback_only: bool) -> Router {
     let hub = state.hub.clone();
     // The built UI when there is one: every path that is not the API is the
     // app (index.html for its own routes), same origin as the API.
-    let router = ui_router();
+    let router = ui_router().layer(middleware::from_fn(browser_embed_frame_policy));
     let router = router
         .route("/health", get(health))
         .route("/mcp", axum::routing::any(|| async { StatusCode::NOT_FOUND }))
@@ -224,6 +224,24 @@ pub fn router(state: AppState, loopback_only: bool) -> Router {
         return router.layer(middleware::from_fn(reject_remote_listener));
     }
     router.layer(middleware::from_fn(loopback_host))
+}
+
+/// The live Chromium surface can be framed only by an extension origin,
+/// never by a random website (DNS rebinding and clickjacking defense).
+fn is_browser_embed(uri: &axum::http::Uri) -> bool {
+    if uri.path() != "/" { return false; }
+    uri.query().and_then(|query| reqwest::Url::parse(&format!("http://localhost/?{query}")).ok())
+        .is_some_and(|url| url.query_pairs().any(|(k, v)| k == "vesper_embed" && v == "1"))
+}
+
+async fn browser_embed_frame_policy(req: Request, next: Next) -> Response {
+    let embed = is_browser_embed(req.uri());
+    let mut response = next.run(req).await;
+    if embed && response.status().is_success() {
+        response.headers_mut().insert(axum::http::header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("frame-ancestors chrome-extension:"));
+    }
+    response
 }
 
 async fn reject_remote_listener(_req: Request, _next: Next) -> Response {
@@ -414,5 +432,17 @@ mod tests {
         ] {
             assert!(!super::is_loopback_host(bad), "{bad}");
         }
+    }
+}
+
+#[cfg(test)]
+mod browser_embed_tests {
+    use super::*;
+    #[test]
+    fn frame_policy_only_for_live_browser_shell() {
+        assert!(is_browser_embed(&"/?vesper_embed=1".parse().unwrap()));
+        assert!(is_browser_embed(&"/?vesper_embed=%31".parse().unwrap()));
+        assert!(!is_browser_embed(&"/?vesper_embed=0".parse().unwrap()));
+        assert!(!is_browser_embed(&"/api/auth/me?vesper_embed=1".parse().unwrap()));
     }
 }

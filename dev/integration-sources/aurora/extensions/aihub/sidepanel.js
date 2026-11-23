@@ -1,23 +1,194 @@
-// Vesper remains mounted while browser-only tools use their own extension view.
-const VESPER_PANEL = chrome.runtime.getURL('scratchpad-embed/index.html');
-const frame = document.getElementById('frame');
-const browserPanel = document.getElementById('browser-panel');
-const browserFrame = document.getElementById('browser-frame');
-const browserList = document.getElementById('browser-list');
-const browserNotice = document.getElementById('browser-notice');
-const vesperBtn = document.getElementById('vesper-mode');
-const browserBtn = document.getElementById('browser-mode');
-const reloadExtBtn = document.getElementById('reload-ext-btn');
-const openPopupBtn = document.getElementById('open-popup-btn');
-const toolIds = ['tool-tabs', 'tool-bookmarks', 'tool-capture', 'downloads-toggle-btn'];
-const toolPages = { 'tool-capture': 'capture-popup.html', 'downloads-toggle-btn': 'downloads.html' };
-let activeMode = 'vesper';
-let activeTool = 'tool-tabs';
-let listGeneration = 0;
-let boldBusy = false;
+// Lightweight capability bridge. Every visual component lives in Vesper UI.
+// The bearer session stays in background.js, never in this page or its iframe.
+const CHANNEL = 'vesper-browser-v1';
+const frame = document.getElementById('vesper-frame');
+const connection = document.getElementById('connection');
+const connectionText = document.getElementById('connection-text');
+const retry = document.getElementById('retry');
+let vesperOrigin = '';
+let loading = false;
+let frameWatchdog = null;
 
-// Keep Aurora Hub's existing surface-restoration contract without booting the
-// legacy Aurora UI or requesting access to any personal browser tab.
+function connected(yes, message = '') {
+  frame.hidden = !yes;
+  connection.hidden = yes;
+  connectionText.textContent = message || 'Vesper no está disponible.';
+  retry.hidden = yes;
+}
+function localBase(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)
+        || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash
+        || !Number.isInteger(Number(parsed.port)) || Number(parsed.port) <= 1024) return null;
+    return parsed.origin;
+  } catch { return null; }
+}
+async function loadVesper() {
+  if (loading) return;
+  loading = true;
+  clearTimeout(frameWatchdog);
+  connected(false, 'Conectando con Vesper…');
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'vesper-base-url-get' });
+    const base = localBase(response?.url);
+    if (!base) throw new Error('Configura una URL local de Vesper en la extensión.');
+    const health = await fetch(base + '/health', { cache: 'no-store', credentials: 'omit',
+      signal: AbortSignal.timeout(5000) });
+    if (!health.ok || !(health.headers.get('content-type') || '').includes('application/json'))
+      throw new Error('El puerto seleccionado no responde como Vesper.');
+    const status = await health.json();
+    if (status?.status !== 'ok') throw new Error('Vesper todavía no está listo.');
+    vesperOrigin = base;
+    frame.src = base + '/?vesper_embed=1';
+    connected(false, 'Cargando la interfaz de Vesper…');
+    frameWatchdog = setTimeout(() => {
+      if (vesperOrigin === base && frame.hidden) connected(false, 'Actualiza Vesper: la interfaz para extensiones no respondió.');
+    }, 8500);
+  } catch (error) {
+    vesperOrigin = '';
+    connected(false, error?.message || 'Vesper no responde.');
+  } finally { loading = false; }
+}
+retry.addEventListener('click', () => void loadVesper());
+frame.addEventListener('error', () => connected(false, 'No se pudo cargar la interfaz de Vesper.'));
+
+function reply(id, ok, data, error) {
+  if (!vesperOrigin || frame.hidden || !frame.contentWindow) return;
+  frame.contentWindow.postMessage({ channel: CHANNEL, kind: 'reply', id, ok, data,
+    error: ok ? undefined : String(error?.message || error || 'extension.unavailable'),
+    status: ok ? undefined : error?.status }, vesperOrigin);
+}
+async function browserAction(action, payload) {
+  // Localhost alone is not proof of identity. Gate native browser APIs with
+  // a revocable extension session verified by this exact Vesper backend.
+  if (action !== 'api' && action !== 'pair') {
+    const session = await chrome.runtime.sendMessage({ type: 'AURORA_VESPER_SCRATCHPAD_API',
+      path: '/auth/me', method: 'GET' });
+    if (!session?.ok || session.data?.client !== 'extension') throw new Error('vesper.not_paired');
+  }
+  if (action === 'api') {
+    const path = payload?.path;
+    if (typeof path !== 'string' || (!/^\/scratchpad(?:\/|\?|$)/.test(path) && path !== '/auth/me'))
+      throw new Error('vesper.forbidden_route');
+    const reply = await chrome.runtime.sendMessage({ type: 'AURORA_VESPER_SCRATCHPAD_API', ...payload });
+    if (!reply?.ok) { const error = new Error(reply?.error || 'backend.unreachable');
+      error.status = reply?.status; throw error; }
+    return reply.data;
+  }
+  if (action === 'pair') {
+    const reply = await chrome.runtime.sendMessage({ type: 'AURORA_VESPER_SCRATCHPAD_PAIR', code: payload?.code });
+    if (!reply?.ok) throw new Error(reply?.error || 'vesper.invalid_pair_code');
+    return { paired: true };
+  }
+  if (action === 'tabs.list') {
+    return (await chrome.tabs.query({ currentWindow: true }))
+      .filter(tab => Number.isInteger(tab.id) && /^https?:\/\//.test(tab.url || ''))
+      .map(tab => ({ id: tab.id, title: String(tab.title || '').slice(0, 200),
+        url: tab.url, active: !!tab.active }));
+  }
+  if (action === 'tabs.activate' || action === 'capture.page') {
+    const tabId = payload?.tabId;
+    if (!Number.isInteger(tabId)) throw new Error('Invalid browser tab');
+    const tabs = await chrome.tabs.query({ currentWindow: true });
+    if (!tabs.some(tab => tab.id === tabId && /^https?:\/\//.test(tab.url || '')))
+      throw new Error('The requested browser tab is not available');
+    if (action === 'tabs.activate') { await chrome.tabs.update(tabId, { active: true }); return { ok: true }; }
+    const captured = await chrome.runtime.sendMessage({ type: 'AURORA_CAPTURE_POPUP_PAGE', tabId });
+    if (!captured?.success) throw new Error(captured?.error || 'Capture failed');
+    return captured;
+  }
+  if (action === 'capture.youtube') {
+    const tabId = payload?.tabId;
+    const validTypes = ['withoutTimestamps', 'withTimestamps', 'markdown',
+      'pageNoTranscript', 'commentsOnly', 'fullPage'];
+    if (!Number.isInteger(tabId) || !validTypes.includes(payload?.extractionType))
+      throw new Error('Invalid YouTube capture');
+    const tabs = await chrome.tabs.query({ currentWindow: true });
+    if (!tabs.some(tab => tab.id === tabId && /^https:\/\/(?:www\.)?youtube\.com\/watch\?/.test(tab.url || '')))
+      throw new Error('Choose a YouTube watch tab in this browser window');
+    const result = await chrome.runtime.sendMessage({ type: 'CAPTURE_YOUTUBE', tabId,
+      extractionType: payload.extractionType });
+    if (!result?.success) throw new Error(result?.error || 'YouTube capture failed');
+    return { content: String(result.content || '').slice(0, 500000), success: true };
+  }
+  if (action === 'downloads.remote') {
+    const response = await chrome.runtime.sendMessage({ type: 'AURORA_DL_REMOTE_JOBS' });
+    if (!response?.ok) throw new Error(response?.error || 'Remote downloads unavailable');
+    return { jobs: (response.data?.remote || []).slice(0, 200).map(job => ({
+      id: job.id, name: job.name, status: job.status, source: 'remote',
+      downloaded: job.downloaded, total: job.total, error: job.error })),
+      error: response.data?.remoteError || '' };
+  }
+  if (action === 'downloads.action') {
+    const source = payload?.source;
+    const jobId = payload?.jobId;
+    const operation = payload?.operation;
+    if (!['remote', 'local'].includes(source)
+        || (source === 'local' ? !Number.isInteger(jobId)
+          : !(typeof jobId === 'string' || Number.isInteger(jobId)))
+        || !['pause', 'resume', 'cancel', 'retry', 'delete'].includes(operation)
+        || (source === 'local' && operation === 'retry'))
+      throw new Error('Invalid download operation');
+    const response = await chrome.runtime.sendMessage({ type: source === 'local'
+      ? 'AURORA_DL_LOCAL_CONTROL' : 'AURORA_DL_CONTROL', jobId, action: operation });
+    if (!response?.ok) throw new Error(response?.error || 'Download control failed');
+    return { ok: true };
+  }
+  if (action === 'downloads.add-local') {
+    const candidate = String(payload?.url || '');
+    let url;
+    try { url = new URL(candidate); } catch { throw new Error('Invalid download URL'); }
+    if (!['https:', 'http:'].includes(url.protocol) || !url.hostname || candidate.length > 8192)
+      throw new Error('Invalid download URL');
+    const created = await chrome.runtime.sendMessage({ type: 'AURORA_DL_CREATE', url: url.href });
+    if (!created?.ok || !created.data?.id) throw new Error(created?.error || 'Download was not created');
+    const added = await chrome.runtime.sendMessage({ type: 'AURORA_DL_LOCAL', id: created.data.id });
+    if (!added?.ok) throw new Error(added?.error || 'Local download failed');
+    return { ok: true };
+  }
+  if (action === 'bold.get' || action === 'bold.set') {
+    const existing = await chrome.runtime.sendMessage({ type: 'AURORA_ADDONS_GET' });
+    if (!existing?.ok) throw new Error('BOLD unavailable');
+    const states = existing.states || {};
+    if (action === 'bold.set') {
+      if (typeof payload?.enabled !== 'boolean') throw new Error('Invalid BOLD state');
+      const updated = await chrome.runtime.sendMessage({ type: 'AURORA_ADDONS_SET',
+        states: { ...states, boldGreen: payload.enabled } });
+      if (!updated?.ok) throw new Error(updated?.error || 'BOLD update failed');
+      return { enabled: payload.enabled };
+    }
+    return { enabled: states.boldGreen !== false };
+  }
+  if (action === 'downloads.list') {
+    const response = await chrome.runtime.sendMessage({ type: 'AURORA_DL_LOCAL_JOBS' });
+    if (!response?.ok) throw new Error(response?.error || 'Downloads unavailable');
+    return (response.data?.local || []).slice(0, 200).map(job => ({ id: job.id,
+      name: job.name, status: job.status, downloaded: job.downloaded, total: job.total }));
+  }
+  throw new Error('Unknown browser capability');
+}
+window.addEventListener('message', event => {
+  if (!vesperOrigin || event.origin !== vesperOrigin || event.source !== frame.contentWindow) return;
+  const msg = event.data;
+  if (!msg || msg.channel !== CHANNEL || typeof msg !== 'object') return;
+  if (msg.kind === 'ready') {
+    clearTimeout(frameWatchdog);
+    connected(true);
+    frame.contentWindow.postMessage({ channel: CHANNEL, kind: 'init' }, vesperOrigin);
+    return;
+  }
+  if (frame.hidden || msg.kind !== 'request' || !Number.isSafeInteger(msg.id) || msg.id <= 0
+      || typeof msg.action !== 'string' || !msg.payload || typeof msg.payload !== 'object') return;
+  void browserAction(msg.action, msg.payload).then(result => reply(msg.id, true, result),
+    error => reply(msg.id, false, null, error));
+});
+frame.addEventListener('load', () => {
+  if (vesperOrigin && !frame.hidden) frame.contentWindow.postMessage({ channel: CHANNEL, kind: 'init' }, vesperOrigin);
+});
+void loadVesper();
+
+// Preserve the existing surface heartbeat used by the browser supervisor.
 const surfaceId = (() => {
   try {
     const key = 'aurora_surface_instance_id_v1';
@@ -35,176 +206,15 @@ async function reportSurface(phase) {
       visible: document.visibilityState !== 'hidden',
       focused: document.hasFocus(), ts: Date.now(),
     });
-  } catch { /* The side panel also works without Aurora's legacy supervisor. */ }
+  } catch { /* No browser supervisor is required for the live Vesper UI. */ }
 }
-let surfacePort = null;
-if (typeof window !== 'undefined' && chrome.runtime.connect) {
-  try {
-    surfacePort = chrome.runtime.connect({ name: 'aurora_surface:sidepanel:' + surfaceId });
-    surfacePort.onDisconnect.addListener(() => { surfacePort = null; });
-  } catch {}
-  queueMicrotask(() => void reportSurface('init'));
-  window.addEventListener('focus', () => void reportSurface('focus'), true);
-  window.addEventListener('blur', () => void reportSurface('blur'), true);
-  window.addEventListener('pagehide', () => void reportSurface('pagehide'));
-  document.addEventListener('visibilitychange', () => void reportSurface('visibility'));
-  setInterval(() => void reportSurface('heartbeat'), 60000);
-}
-
-function setMode(mode) {
-  activeMode = mode;
-  vesperBtn.setAttribute('aria-selected', String(mode === 'vesper'));
-  browserBtn.setAttribute('aria-selected', String(mode === 'browser'));
-  frame.hidden = mode !== 'vesper';
-  browserPanel.hidden = mode !== 'browser';
-  if (mode !== 'browser') ++listGeneration;
-}
-
-function showVesper() {
-  setMode('vesper');
-  if (frame.src !== VESPER_PANEL) frame.src = VESPER_PANEL;
-}
-
-function showNotice(message) {
-  browserNotice.textContent = message;
-  browserNotice.hidden = !message;
-}
-
-function makeListRow(title, iconId, onClick, active = false) {
-  const row = document.createElement('button');
-  row.type = 'button';
-  row.className = 'item-row';
-  row.title = title;
-  row.setAttribute('aria-current', String(active));
-  const icon = document.getElementById(iconId).querySelector('svg').cloneNode(true);
-  icon.setAttribute('aria-hidden', 'true');
-  const name = document.createElement('span');
-  name.textContent = title;
-  row.append(icon, name);
-  row.addEventListener('click', onClick);
-  return row;
-}
-
-async function renderTabs(generation) {
-  try {
-    const tabs = await chrome.tabs.query({ currentWindow: true });
-    if (generation !== listGeneration || activeTool !== 'tool-tabs' || activeMode !== 'browser') return;
-    const rows = tabs.filter(tab => Number.isInteger(tab.id)).map(tab =>
-      makeListRow(tab.title || tab.url || 'Pestaña', 'tool-tabs', () => {
-        chrome.tabs.update(tab.id, { active: true }).catch(error => showNotice(error.message));
-      }, Boolean(tab.active)));
-    browserList.replaceChildren(...rows);
-    showNotice(rows.length ? '' : 'No hay pestañas disponibles.');
-  } catch (error) { if (generation === listGeneration) showNotice(error.message || String(error)); }
-}
-
-async function renderBookmarks(generation) {
-  try {
-    const tree = await chrome.bookmarks.getTree();
-    if (generation !== listGeneration || activeTool !== 'tool-bookmarks' || activeMode !== 'browser') return;
-    const items = [];
-    const walk = node => {
-      if (items.length >= 100) return;
-      if (node.url && /^https?:\/\//i.test(node.url)) items.push(node);
-      for (const child of node.children || []) walk(child);
-    };
-    for (const node of tree) walk(node);
-    const rows = items.map(bookmark => makeListRow(bookmark.title || bookmark.url, 'tool-bookmarks',
-      () => chrome.tabs.create({ url: bookmark.url }).catch(error => showNotice(error.message))));
-    browserList.replaceChildren(...rows);
-    showNotice(rows.length ? '' : 'No hay marcadores disponibles.');
-  } catch (error) { if (generation === listGeneration) showNotice(error.message || String(error)); }
-}
-
-function showTool(id) {
-  if (!toolIds.includes(id)) return;
-  activeTool = id;
-  ++listGeneration;
-  for (const tool of toolIds) {
-    document.getElementById(tool).setAttribute('aria-selected', String(tool === id));
-  }
-  showNotice('');
-  const page = toolPages[id];
-  browserFrame.hidden = !page;
-  browserList.hidden = Boolean(page);
-  if (page) {
-    const src = chrome.runtime.getURL(page);
-    if (browserFrame.src !== src) browserFrame.src = src;
-  } else if (id === 'tool-tabs') {
-    void renderTabs(listGeneration);
-  } else if (id === 'tool-bookmarks') {
-    void renderBookmarks(listGeneration);
-  }
-}
-
-async function refreshBold() {
-  const response = await chrome.runtime.sendMessage({ type: 'AURORA_ADDONS_GET' });
-  if (!response?.ok) throw new Error(response?.error || 'BOLD no disponible');
-  const states = response.states || {};
-  const enabled = states.boldGreen !== false; // Existing addon default is ON.
-  const button = document.getElementById('tool-bold');
-  button.setAttribute('aria-pressed', String(enabled));
-  button.title = enabled ? 'Desactivar BOLD' : 'Activar BOLD';
-  return { states, enabled };
-}
-
-async function toggleBold() {
-  if (boldBusy) return;
-  boldBusy = true;
-  const button = document.getElementById('tool-bold');
-  button.disabled = true;
-  try {
-    const { states, enabled } = await refreshBold();
-    const result = await chrome.runtime.sendMessage({
-      type: 'AURORA_ADDONS_SET', states: { ...states, boldGreen: !enabled },
-    });
-    if (!result?.ok) throw new Error(result?.error || 'BOLD no se pudo actualizar');
-    await refreshBold();
-    showNotice('');
-  } catch (error) { showNotice(error.message || String(error)); }
-  finally { boldBusy = false; button.disabled = false; }
-}
-
-function showBrowser() {
-  setMode('browser');
-  showTool(activeTool);
-  void refreshBold().catch(error => showNotice(error.message || String(error)));
-}
-
-vesperBtn.addEventListener('click', showVesper);
-browserBtn.addEventListener('click', showBrowser);
-for (const id of toolIds) {
-  document.getElementById(id).addEventListener('click', () => {
-    if (activeMode !== 'browser') setMode('browser');
-    showTool(id);
-  });
-}
-document.getElementById('tool-bold').addEventListener('click', () => void toggleBold());
-openPopupBtn.addEventListener('click', async () => {
-  openPopupBtn.disabled = true;
-  try { await chrome.action.openPopup(); }
-  catch (error) { console.warn('[Vesper] Extension settings:', error); }
-  finally { openPopupBtn.disabled = false; }
-});
-reloadExtBtn.addEventListener('click', async () => {
-  reloadExtBtn.disabled = true;
-  try {
-    const armed = await chrome.runtime.sendMessage({ type: 'AURORA_ARM_EXPLICIT_RELOAD' });
-    if (!armed?.ok) throw new Error('Could not save extension reload state');
-    chrome.runtime.reload();
-  } catch (error) {
-    console.warn('[Vesper] Extension reload cancelled:', error?.message || String(error));
-    reloadExtBtn.disabled = false;
-  }
-});
-
-chrome.tabs.onCreated?.addListener(() => {
-  if (activeMode === 'browser' && activeTool === 'tool-tabs') showTool(activeTool);
-});
-chrome.tabs.onRemoved?.addListener(() => {
-  if (activeMode === 'browser' && activeTool === 'tool-tabs') showTool(activeTool);
-});
-chrome.tabs.onActivated?.addListener(() => {
-  if (activeMode === 'browser' && activeTool === 'tool-tabs') showTool(activeTool);
-});
-showVesper();
+try {
+  const port = chrome.runtime.connect({ name: 'aurora_surface:sidepanel:' + surfaceId });
+  port.onDisconnect.addListener(() => {});
+} catch {}
+queueMicrotask(() => void reportSurface('init'));
+window.addEventListener('focus', () => void reportSurface('focus'), true);
+window.addEventListener('blur', () => void reportSurface('blur'), true);
+window.addEventListener('pagehide', () => void reportSurface('pagehide'));
+document.addEventListener('visibilitychange', () => void reportSurface('visibility'));
+setInterval(() => void reportSurface('heartbeat'), 60000);

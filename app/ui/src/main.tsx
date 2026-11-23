@@ -34,9 +34,12 @@ window.addEventListener('unhandledrejection', e => {
   if (/dynamically imported module|Importing a module script failed/.test(String(e.reason?.message ?? ''))) brokenModule(String(e.reason.message));
 });
 
-render(
-  <FontsProvider>
-    <App />
-  </FontsProvider>,
-  document.getElementById('app')!
-);
+// The extension iframe uses live Vesper components and an authenticated
+// background transport. Ordinary browser tabs and Tauri stay unchanged.
+if (new URLSearchParams(location.search).get('vesper_embed') === '1' && window.parent !== window) {
+  void import('./browser/BrowserShell').then(({ BrowserShell }) => {
+    render(<FontsProvider><BrowserShell /></FontsProvider>, document.getElementById('app')!);
+  });
+} else {
+  render(<FontsProvider><App /></FontsProvider>, document.getElementById('app')!);
+}

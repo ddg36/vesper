@@ -7,12 +7,16 @@ type Listener = (event: { type: string; [key: string]: any }) => void;
 const listeners = new Set<Listener>();
 let source: EventSource | null = null;
 let wakeExtension: (() => void) | null = null;
+// In the framed browser shell, Chromium owns authorization; direct SSE
+// cookies are intentionally unavailable. Refresh notes on panel focus.
+const extensionSurface = () => location.protocol === 'chrome-extension:' ||
+  (window.parent !== window && new URLSearchParams(location.search).get('vesper_embed') === '1');
 
 export function onEvent(listener: Listener): () => void {
   listeners.add(listener);
   // Extension pages cannot open Vesper's same-origin EventSource with a
   // third-party cookie. Refresh from canonical Rust when the panel resumes.
-  if (location.protocol === 'chrome-extension:' && !wakeExtension) {
+  if (extensionSurface() && !wakeExtension) {
     const refresh = () => listeners.forEach(l => l({ type: 'open' }));
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('focus', refresh);
@@ -22,7 +26,7 @@ export function onEvent(listener: Listener): () => void {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }
-  if (!source && location.protocol !== 'chrome-extension:') {
+  if (!source && !extensionSurface()) {
     source = new EventSource('/api/events');
     source.onopen = () => listeners.forEach(l => l({ type: 'open' }));
     source.onmessage = message => {
