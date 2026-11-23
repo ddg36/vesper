@@ -14,7 +14,7 @@ $Version = (Select-String -Path "$Root\app\crate\Cargo.toml" -Pattern '^version 
 if (-not $Version) { throw "cannot read the version from crate/Cargo.toml" }
 # Tauri writes Windows VERSIONINFO. A stale tauri.conf silently produces a
 # wrong ProductVersion, even when Cargo and the setup filename were bumped.
-$TauriConfig = Get-Content -LiteralPath (Join-Path $Root 'app\crate	auri.conf.json') -Raw | ConvertFrom-Json
+$TauriConfig = Get-Content -LiteralPath (Join-Path $Root 'app/crate/tauri.conf.json') -Raw | ConvertFrom-Json
 if ($TauriConfig.version -ne $Version) {
     throw "Tauri ProductVersion ($($TauriConfig.version)) must equal Cargo version ($Version)."
 }
