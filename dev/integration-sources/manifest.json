@@ -609,18 +609,18 @@
     },
     {
       "path": "aurora/extensions/aihub/scratchpad-embed/panel.js",
-      "sha256": "d57e328a070a7117fca2c4d85b08e75bf75924aa1f77085c91a9159035af2c23",
-      "bytes": 816094
+      "sha256": "49a8c29500400f552399e0a23373f07912d91f86473115773f33d5ac62dd91d3",
+      "bytes": 816191
     },
     {
       "path": "aurora/extensions/aihub/sidepanel.html",
-      "sha256": "809fe9c5361894ff688d1e3c0e38dbb86acd994a9a1c0b90516a4cfa3ed582b1",
-      "bytes": 3350
+      "sha256": "d29e88f8ee2648b21fd3cea2905cd82226fb48aa6e0770e4149ff6e4d0453a7e",
+      "bytes": 7525
     },
     {
       "path": "aurora/extensions/aihub/sidepanel.js",
-      "sha256": "662e70583c6af578847f88f8d0d0b39f764d4f54af1d8c5b2138590e4c29d55b",
-      "bytes": 5564
+      "sha256": "0dff69d9cc451c4b51f7a7b55a8b99377150311544d9a4973d2d6324e50fb09a",
+      "bytes": 8822
     },
     {
       "path": "aurora/extensions/aihub/styles.css",
@@ -1584,8 +1584,8 @@
     },
     {
       "path": "aurora/extensions/aihub/tests/test-sidepanel-vesper-first.mjs",
-      "sha256": "56bf700596a43d24cabfc56941738a6443e67249cbbbc3c40d5d690863ef1d37",
-      "bytes": 3368
+      "sha256": "2e543e5e2a45c5f67f80c19c50ecb4d480d7661f2fbbd1c4553cbccc2af64662",
+      "bytes": 5520
     },
     {
       "path": "aurora/extensions/aihub/tests/test-steering-waiting-race.mjs",
