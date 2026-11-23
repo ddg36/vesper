@@ -10,6 +10,7 @@ import { Badge } from '/ui/components/basics/badge/Badge.tsx';
 import { Input } from '/ui/components/basics/input/Input.tsx';
 import { NativeSelect } from '/ui/components/basics/native-select/NativeSelect.tsx';
 import { Toggle } from '/ui/components/basics/toggle/Toggle.tsx';
+import { ToggleGroup, ToggleGroupItem } from '/ui/components/basics/toggle-group/ToggleGroup.tsx';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Tabs, TabsList, TabsTrigger } from '/ui/components/basics/tabs/Tabs.tsx';
 import { Card, CardDescription, CardFooter, CardHeader, CardImage, CardTitle } from '/ui/components/basics/card/Card.tsx';
@@ -35,15 +36,19 @@ import { GroupEditor } from './GroupEditor.tsx';
 import { Portrait } from './parts.tsx';
 import { PersonasPanel } from './PersonasPanel.tsx';
 import { WorldEditor } from './WorldEditor.tsx';
+import { type ReviewInput, type ReviewSection, ReviewWorkspace } from '../chat/ReviewWorkspace.tsx';
 import './characters.css';
 
-type Section = 'characters' | 'lorebooks' | 'personas' | 'bank' | 'defaults';
+type Section = 'characters' | 'lorebooks' | 'personas' | 'bank' | 'defaults' | ReviewSection;
 type Open = { kind: 'character' | 'group'; id: string } | null;
 const CARD_FILES = '.png,.json,.charx,image/png,application/json';
 
-export function CharactersHub({ onChat }: { onChat: (chatId: string) => void }) {
+export function CharactersHub({ onChat, review }: { onChat: (chatId: string) => void; review: ReviewInput }) {
   const lib = useLibrary();
-  const [section, setSection] = usePlace<Section>('chars.section', 'characters', v => ['characters', 'lorebooks', 'personas', 'bank', 'defaults'].includes(v as string));
+  // The first tab item is the Characters ⇄ Review toggle: each side owns its
+  // own tab row (Characters' sections, or the review workspace's).
+  const [side, setSide] = usePlace<'characters' | 'review'>('chars.side', 'characters', v => v === 'characters' || v === 'review');
+  const [section, setSection] = usePlace<Section>('chars.section', 'characters', v => ['characters', 'lorebooks', 'personas', 'bank', 'defaults', 'review-overview', 'review-time', 'review-audit', 'review-history', 'review-settings'].includes(v as string));
   const [open, setOpen] = usePlace<Open>('chars.open', null, v => v === null || (typeof v === 'object' && !!(v as any).id));
   const [sort, setSort] = usePlace<Sort>('chars.sort', 'name_asc', v => SORTS.includes(v as Sort));
   const [query, setQuery] = useState('');
@@ -62,6 +67,8 @@ export function CharactersHub({ onChat }: { onChat: (chatId: string) => void }) 
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const fail = (e: any) => setNotice(errorText(e?.code ?? e?.message ?? String(e)));
+  // A stale persisted section (the other side's) lands on the characters list.
+  const charsSection: Section = side === 'characters' && String(section).startsWith('review-') ? 'characters' : section;
 
   const entities: Entity[] = [
     ...(lib.characters ?? []).map(c => ({ kind: 'character' as const, ...c })),
@@ -287,24 +294,39 @@ export function CharactersHub({ onChat }: { onChat: (chatId: string) => void }) 
   return (
     <Stack gap={3} h="fill" grow minW={0} className="vesper-chars">
       <Row gap={2} wrap w="fill" minW={0}>
-        <Tabs value={section} onValueChange={setSection}>
-          <TabsList variant="pill" size="sm">
-            <TabsTrigger value="characters" icon="user" count={entities.length || undefined}>{t('chars.characters')}</TabsTrigger>
-            <TabsTrigger value="lorebooks" icon="book" count={lib.worlds.length || undefined}>{t('chars.lorebooks')}</TabsTrigger>
-            <TabsTrigger value="personas" icon="bot" count={lib.personas.length || undefined}>{t('chars.personas')}</TabsTrigger>
-            <TabsTrigger value="bank" icon="inbox">{t('chars.bank')}</TabsTrigger>
-            <TabsTrigger value="defaults" icon="settings">{t('chars.defaults')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <ToggleGroup type="single" value={side} onValueChange={v => { setSide(v); setSection(v === 'characters' ? 'characters' : 'review-overview'); }}>
+          <ToggleGroupItem value="characters" icon="user">{t('chars.characters')}</ToggleGroupItem>
+          <ToggleGroupItem value="review" icon="review">{t('chars.review')}</ToggleGroupItem>
+        </ToggleGroup>
+        {side === 'characters' ? (
+          <Tabs value={charsSection} onValueChange={setSection}>
+            <TabsList variant="pill" size="sm">
+              <TabsTrigger value="lorebooks" icon="book" count={lib.worlds.length || undefined}>{t('chars.lorebooks')}</TabsTrigger>
+              <TabsTrigger value="personas" icon="bot" count={lib.personas.length || undefined}>{t('chars.personas')}</TabsTrigger>
+              <TabsTrigger value="bank" icon="inbox">{t('chars.bank')}</TabsTrigger>
+              <TabsTrigger value="defaults" icon="settings">{t('chars.defaults')}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        ) : (
+          <Tabs value={section} onValueChange={setSection}>
+            <TabsList variant="pill" size="sm">
+              <TabsTrigger value="review-overview" icon="file">{t('chat.review_tab_overview')}</TabsTrigger>
+              <TabsTrigger value="review-time" icon="history">{t('chat.review_tab_time')}</TabsTrigger>
+              <TabsTrigger value="review-audit" icon="search">{t('chat.review_tab_audit')}</TabsTrigger>
+              <TabsTrigger value="review-history" icon="clock">{t('chat.review_tab_history')}</TabsTrigger>
+              <TabsTrigger value="review-settings" icon="settings">{t('chat.review_tab_settings')}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
         {busy && <TypographyMuted>{t('chars.importing')}</TypographyMuted>}
       </Row>
       {notice && <Alert tone="ok" icon="info" onDismiss={() => setNotice(null)}>{notice}</Alert>}
       {lib.error && <Alert tone="err" icon="warning">{errorText(lib.error)}</Alert>}
-      <Stack gap={0} grow h="fill" overflow={section === 'characters' || section === 'lorebooks' ? 'clip' : 'scroll-y'}>
-        {section === 'characters' && characters}
-        {section === 'lorebooks' && <WorldEditor lib={lib} openId={worldOpen} onNotice={setNotice} />}
-        {section === 'personas' && <PersonasPanel lib={lib} onNotice={setNotice} />}
-        {section === 'bank' && (
+      <Stack gap={0} grow h="fill" overflow={side === 'characters' && (charsSection === 'characters' || charsSection === 'lorebooks') ? 'clip' : 'scroll-y'}>
+        {side === 'characters' && charsSection === 'characters' && characters}
+        {side === 'characters' && charsSection === 'lorebooks' && <WorldEditor lib={lib} openId={worldOpen} onNotice={setNotice} />}
+        {side === 'characters' && charsSection === 'personas' && <PersonasPanel lib={lib} onNotice={setNotice} />}
+        {side === 'characters' && charsSection === 'bank' && (
           <Stack gap={3} maxW={900}>
             <Row gap={2} wrap w="fill" minW={0}>
               <TypographyMuted>{t('chars.bank_about')}</TypographyMuted>
@@ -317,7 +339,8 @@ export function CharactersHub({ onChat }: { onChat: (chatId: string) => void }) 
             <BankPanel key={bankOwner} lib={lib} settings place={bankOwner ? { scope: 'character', character_id: bankOwner } : { scope: 'global' }} onNotice={setNotice} />
           </Stack>
         )}
-        {section === 'defaults' && <DefaultsPanel lib={lib} onNotice={setNotice} />}
+        {side === 'characters' && charsSection === 'defaults' && <DefaultsPanel lib={lib} onNotice={setNotice} />}
+        {side === 'review' && <ReviewWorkspace section={section as ReviewSection} review={review} onOpenChat={onChat} onSection={s => setSection(s)} />}
       </Stack>
       {dialog === 'tags' && <TagsDialog lib={lib} onClose={() => setDialog(null)} onNotice={setNotice} />}
       {dialog === 'url' && <UrlDialog lib={lib} onClose={() => setDialog(null)} onImported={imported} onNotice={setNotice} />}

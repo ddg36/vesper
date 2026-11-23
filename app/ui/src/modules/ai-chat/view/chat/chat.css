@@ -1026,3 +1026,8 @@
     width: 36px;
   }
 }
+
+/* Review workspace (the Review side of the Characters/Review toggle): layout only. */
+.vesper-chat-review-tm { flex: 1 1 0; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 8px; }
+.vesper-chat-review-tm-list, .vesper-chat-review-tm-diff { min-height: 0; overflow-y: auto; }
+.vesper-chat-review-tm-item { width: 100%; justify-content: flex-start; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

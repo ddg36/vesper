@@ -93,7 +93,7 @@ export function AiChat() {
  <Row gap={0} grow align="stretch" className="vesper-ai-chat-body">
  <ChatList chats={{ ...chats, create: createChat }} mode={mode} onModeChange={setMode} onPiSessions={() => setSessions('')} />
  {sessions!== null && <PiSessionsDialog search={sessions} onOpen={id => { chats.open(id); setSessions(null); }} onPreview={file => { chats.showSession(file); setSessions(null); }} onClose={() => setSessions(null)} />}
- {mode === 'characters'? (<CharactersHub onChat={id => { setMode('chat'); chats.open(id); }} />) : (
+ {mode === 'characters'? (<CharactersHub onChat={id => { setMode('chat'); chats.open(id); }} review={{ chats: chats.chats, current: chats.current, saveDraft: chats.saveDraft }} />) : (
  <>
  {chats.preview && <SessionPreview key={chats.preview} file={chats.preview} onContinue={chats.open} onClose={() => chats.showSession(null)} />}
  {live.length > 0 && (
