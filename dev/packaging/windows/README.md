@@ -196,6 +196,22 @@ and validates the package SHA-256 before launching the full Setup. Inno's
 services, preserving `%LOCALAPPDATA%\\vesper` and restarting Vesper. If the
 installed version was already downloaded, **Run installer** skips redownloading.
 
+Before building a new stable release, **integrate the completed changes from all
+concurrent AI sessions**. Review the current Git diff and untracked files, ask
+owners of active edits to finish or leave their work for the next version, and
+merge only code that has passed its relevant tests. Avoid including partial
+cross-file changes just because they exist in the working tree. Freeze the
+source revision, commit and push that exact tested revision to `origin/main`,
+then build the full installer and the matching Aurora Hub ZIP from it. Verify
+version numbers, compiled files and hashes before publication. A Git push alone
+does not ship an update to installed Vesper.
+
+The stable publisher refuses a dirty or untracked working tree, a non-main
+branch, or a source commit differing from local `origin/main` or GitHub's actual `main`. This guard
+prevents accidentally shipping a release while another agent has unfinished
+changes; it does not replace functional tests or prove that a previously built
+installer came from the current commit. Rebuild after integrating new changes.
+
 To publish from **either** development machine after testing your changes:
 
 ```powershell
