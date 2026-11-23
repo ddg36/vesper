@@ -32,6 +32,8 @@ import { generatedReplyImages, isGeneratedImageTool } from '../../scripts/chat/g
 import { conversationMedia, mediaSource } from '../../scripts/chat/mediaInventory.ts';
 import { voiceModelName, selectedVoiceModelName } from '/ui/src/shared/voiceModelName.ts';
 import { Row, Spacer, Stack } from '/ui/components/basics/layout/Layout.tsx';
+import { frameTask } from '/ui/components/basics/_shared/frameTask.ts';
+import { ScrollFollow } from '/ui/components/basics/_shared/scrollFollow.ts';
 import type { SelectAction } from '../../scripts/chat/selection';
 import { SelectionBar } from './SelectionBar';
 import { useActive } from '../../../../activity';
@@ -236,8 +238,7 @@ export function TranscriptView({ transcript, chatId, checkpointVersion, contextT
 } & MessageActions) {
  const isTabActive = useActive();
   const scroller = useRef<HTMLElement>(null);
- const follow = useRef(true);
- const lastTop = useRef(0);
+ const follow = useRef(new ScrollFollow());
  const [atBottom, setAtBottom] = useState(true);
  const codeRef = useRef(code);
  codeRef.current = code;
@@ -246,20 +247,21 @@ export function TranscriptView({ transcript, chatId, checkpointVersion, contextT
  // offscreen rows: large image/tool replies make estimated heights unstable
  // and WebView2 can show blank frames while they are being restored.
  useEffect(() => {
-   follow.current = true;
-   lastTop.current = 0;
+   follow.current.reset();
    setAtBottom(true);
  }, [chatId]);
  const pin = () => {
- const el = scroller.current;
- if (!el || !follow.current) return;
- el.scrollTop = el.scrollHeight;
- // VN classic: the line scrolls inside its own capped box — keep its end in view too.
- const last = el.lastElementChild as HTMLElement | null;
- if (last && last.scrollHeight > last.clientHeight + 1) last.scrollTop = last.scrollHeight;
+   const el = scroller.current;
+   if (!el || !follow.current.active) return;
+   const height = el.scrollHeight;
+   const visibleHeight = el.clientHeight;
+   el.scrollTop = height;
+   follow.current.pinned(height, visibleHeight);
  };
- const toEnd = () => { follow.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); };
- const leave = () => { follow.current = false; };
+ const toEnd = () => { follow.current.resume(); pin(); setAtBottom(true); };
+ const leave = () => {
+   if (follow.current.active) { follow.current.pause(); setAtBottom(false); }
+ };
  const projection = useRef(new TranscriptProjection());
  const { results, grouped } = useMemo(() => projection.current.project(transcript.messages), [transcript.messages]);
  // Speaker markers affect attribution but never draw a bubble or take scroll space.
@@ -291,24 +293,23 @@ export function TranscriptView({ transcript, chatId, checkpointVersion, contextT
    const at = items.findIndex(item => item.src === src);
    if (at >= 0) setOpenedMedia(at);
  };
- // New messages/turn transitions need an initial pin. Growth while streaming
- // is handled by ResizeObserver below; avoid a second layout read per token.
- useEffect(() => { const raf = requestAnimationFrame(pin); return () => cancelAnimationFrame(raf); }, [visible.length, pending?.phase, transcript.busy]);
+ // Resizing and streaming should only perform one scroll measurement per frame.
+ // When the transcript grows, a temporary bottom gap is not user intent.
  const onScroll = () => {
- const el = scroller.current;
- if (!el) return;
- const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
- if (bottom) follow.current = true;
- else if (el.scrollTop < lastTop.current - 1) follow.current = false;
- lastTop.current = el.scrollTop;
- setAtBottom(bottom);
+   const el = scroller.current;
+   if (!el) return;
+   const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+   follow.current.scrolled(el.scrollTop, remaining);
+   setAtBottom(follow.current.active);
  };
  useEffect(() => {
- const el = scroller.current;
- if (!el) return;
- const grows = new ResizeObserver(pin);
- for (const child of el.children) grows.observe(child);
- return () => grows.disconnect();
+   const el = scroller.current;
+   if (!el) return;
+   const task = frameTask(pin);
+   const grows = new ResizeObserver(task.schedule);
+   for (const child of el.children) grows.observe(child);
+   task.schedule();
+   return () => { grows.disconnect(); task.cancel(); };
  }, [visible.length, pending?.phase, transcript.busy]);
 
  const who = cast ? attribute(grouped as any, cast.solo).filter((_, i) => drawn(grouped[i])) : null;
@@ -437,13 +438,14 @@ export function TranscriptView({ transcript, chatId, checkpointVersion, contextT
  }
  if (block.type === 'thinking') {
  const thinkingLive = live && isLast;
- const shouldOpen = thinkingLive? true : expand?.thinking;
- // Durante streaming, el thinking siempre abierto y collapsable
+ // A new thinking block follows the person's last persisted choice, including
+ // while the model is still streaming. Never force it open or ignore clicks.
+ const shouldOpen = expand?.thinking ?? false;
  return (
  <Fragment key={`${j}:${expand?.redraw?? 0}:${thinkingLive? 'live' : 'static'}`}>
  <CollapsibleLine kind="aside" icon="brain" label={thinkingLive? t('chat.thinking_live') : t('chat.thinking')}
  tone={thinkingLive? 'running' : 'neutral'} defaultOpen={shouldOpen}
- onOpenChange={open => { if (!thinkingLive) onRemember?.('thinking', open); }}>
+ onOpenChange={open => onRemember?.('thinking', open)}>
  <div class="vesper-thinking-content">
  <Markdown text={block.thinking || ''} code={stableCode} caret={thinkingLive} />
  </div>

@@ -2,6 +2,7 @@ import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { cloneElement } from 'preact';
 import { frameTask } from '../_shared/frameTask.ts';
+import { ScrollFollow } from '../_shared/scrollFollow.ts';
 import { Icon } from '/ui/components/basics/icon/Icon.tsx';
 import { Badge } from '/ui/components/basics/badge/Badge.tsx';
 import { Row } from '/ui/components/basics/layout/Layout.tsx';
@@ -86,29 +87,72 @@ function useFollowEnd(ref: { current: HTMLElement | null }, active: boolean) {
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
-    const away = new WeakSet<Element>();
-    const onScroll = (e: Event) => {
-      const el = e.target as Element;
-      if (el.scrollHeight - el.scrollTop - el.clientHeight > 24) away.add(el);
-      else away.delete(el);
+    const policies = new WeakMap<Element, ScrollFollow>();
+    const policy = (el: Element) => {
+      let value = policies.get(el);
+      if (!value) { value = new ScrollFollow(); policies.set(el, value); }
+      return value;
+    };
+    const targetFor = (target: EventTarget | null): HTMLElement => {
+      const pre = target instanceof Element ? target.closest('pre') : null;
+      return pre && root.contains(pre) ? pre as HTMLElement : root;
+    };
+    const onScroll = (event: Event) => {
+      const el = event.target as HTMLElement;
+      if (el !== root && (!el.matches('pre') || !root.contains(el))) return;
+      const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+      policy(el).scrolled(el.scrollTop, remaining);
+    };
+    // Only actual upward movement interrupts following. DOM growth sometimes
+    // fires scroll events before the next paint, without any reader gesture.
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) {
+        const el = targetFor(event.target);
+        if (el.scrollHeight > el.clientHeight + 1) policy(el).pause();
+      }
+    };
+    let touchY: number | null = null;
+    const onTouchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? null; };
+    const onTouchMove = (event: TouchEvent) => {
+      const y = event.touches[0]?.clientY;
+      if (y === undefined) return;
+      if (touchY !== null && y > touchY + 1) policy(targetFor(event.target)).pause();
+      touchY = y;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) policy(targetFor(event.target)).pause();
     };
     const follow = () => {
-      // Read all geometry before changing scroll positions (which can invalidate layout).
+      // Read geometry before writing any scroll position to avoid reflow loops.
       const targets = [root, ...root.querySelectorAll('pre')]
-        .filter(el => !away.has(el))
+        .filter(el => policy(el).active)
         .map(el => ({ el, height: el.scrollHeight, visible: el.clientHeight }))
         .filter(({ height, visible }) => height > visible);
-      for (const { el, height } of targets) el.scrollTop = height;
+      for (const { el, height, visible } of targets) {
+        el.scrollTop = height;
+        policy(el).pinned(height, visible);
+      }
     };
     const task = frameTask(follow);
     root.addEventListener('scroll', onScroll, true);
+    root.addEventListener('wheel', onWheel, { capture: true, passive: true });
+    root.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+    root.addEventListener('touchmove', onTouchMove, { capture: true, passive: true });
+    root.addEventListener('keydown', onKeyDown, true);
     const observer = new MutationObserver(task.schedule);
     observer.observe(root, { childList: true, subtree: true, characterData: true });
+    const resize = new ResizeObserver(task.schedule);
+    if (root.firstElementChild) resize.observe(root.firstElementChild);
     follow();
     return () => {
       task.cancel();
       observer.disconnect();
+      resize.disconnect();
       root.removeEventListener('scroll', onScroll, true);
+      root.removeEventListener('wheel', onWheel, true);
+      root.removeEventListener('touchstart', onTouchStart, true);
+      root.removeEventListener('touchmove', onTouchMove, true);
+      root.removeEventListener('keydown', onKeyDown, true);
     };
   }, [active]);
 }
