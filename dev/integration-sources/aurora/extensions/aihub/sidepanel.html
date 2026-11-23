@@ -13,10 +13,17 @@
     #connection { margin:auto; padding:16px; max-width:360px; width:100%; display:grid; gap:12px; text-align:center; }
     #connection button { color:inherit; background:#24364e; border:1px solid #445b78; border-radius:8px; padding:9px; cursor:pointer; }
     #connection small { color:#aab6c8; }
+    #legacy-notice { display:flex; align-items:center; gap:8px; flex:none; padding:8px 10px; border-bottom:1px solid #445b78; color:#c9d8e9; font-size:12px; }
+    #legacy-notice span { flex:1; }
+    #legacy-retry { color:inherit; background:#24364e; border:1px solid #445b78; border-radius:6px; padding:6px; cursor:pointer; }
     [hidden] { display:none!important; }
   </style>
 </head>
 <body>
+  <div id="legacy-notice" role="status" hidden>
+    <span id="legacy-message"></span>
+    <button id="legacy-retry" type="button">Comprobar</button>
+  </div>
   <iframe id="vesper-frame" title="Vesper" src="about:blank" hidden
     sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"
     referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write; microphone"></iframe>

@@ -5,10 +5,33 @@ const frame = document.getElementById('vesper-frame');
 const connection = document.getElementById('connection');
 const connectionText = document.getElementById('connection-text');
 const retry = document.getElementById('retry');
+const legacyNotice = document.getElementById('legacy-notice');
+const legacyMessage = document.getElementById('legacy-message');
+const legacyRetry = document.getElementById('legacy-retry');
+const LIVE_UI_MIN_VERSION = '0.7.21';
+const LEGACY_EDITOR_URL = chrome.runtime.getURL('scratchpad-embed/index.html');
 let vesperOrigin = '';
 let loading = false;
 let frameWatchdog = null;
 
+function supportsLiveUi(version) {
+  const parts = String(version || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!parts) return false;
+  const actual = parts.slice(1).map(Number);
+  const minimum = LIVE_UI_MIN_VERSION.split('.').map(Number);
+  for (let i = 0; i < actual.length; i++) {
+    if (actual[i] !== minimum[i]) return actual[i] > minimum[i];
+  }
+  return true;
+}
+function showLegacyEditor(reason) {
+  clearTimeout(frameWatchdog);
+  vesperOrigin = '';
+  legacyMessage.textContent = reason;
+  legacyNotice.hidden = false;
+  frame.src = LEGACY_EDITOR_URL;
+  connected(true);
+}
 function connected(yes, message = '') {
   frame.hidden = !yes;
   connection.hidden = yes;
@@ -28,6 +51,7 @@ async function loadVesper() {
   if (loading) return;
   loading = true;
   clearTimeout(frameWatchdog);
+  legacyNotice.hidden = true;
   connected(false, 'Conectando con Vesper…');
   try {
     const response = await chrome.runtime.sendMessage({ type: 'vesper-base-url-get' });
@@ -39,11 +63,17 @@ async function loadVesper() {
       throw new Error('El puerto seleccionado no responde como Vesper.');
     const status = await health.json();
     if (status?.status !== 'ok') throw new Error('Vesper todavía no está listo.');
+    if (!supportsLiveUi(status.version)) {
+      showLegacyEditor(`Vesper ${status.version || 'antiguo'}: actualiza a ${LIVE_UI_MIN_VERSION} o posterior para el panel completo. Editor compatible activo.`);
+      return;
+    }
     vesperOrigin = base;
     frame.src = base + '/?vesper_embed=1';
     connected(false, 'Cargando la interfaz de Vesper…');
     frameWatchdog = setTimeout(() => {
-      if (vesperOrigin === base && frame.hidden) connected(false, 'Actualiza Vesper: la interfaz para extensiones no respondió.');
+      if (vesperOrigin === base && frame.hidden) {
+        showLegacyEditor('La nueva interfaz no respondió. Se ha recuperado el editor compatible. Comprueba tu actualización de Vesper.');
+      }
     }, 8500);
   } catch (error) {
     vesperOrigin = '';
@@ -51,6 +81,7 @@ async function loadVesper() {
   } finally { loading = false; }
 }
 retry.addEventListener('click', () => void loadVesper());
+legacyRetry.addEventListener('click', () => void loadVesper());
 frame.addEventListener('error', () => connected(false, 'No se pudo cargar la interfaz de Vesper.'));
 
 function reply(id, ok, data, error) {

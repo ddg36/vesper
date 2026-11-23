@@ -16,16 +16,18 @@ class Element {
 const frame = new Element('vesper-frame');
 const sent = [];
 frame.contentWindow = { postMessage: (data, target) => sent.push({ data, target }) };
-const elements = new Map(['vesper-frame','connection','connection-text','retry'].map(id => [id, id === 'vesper-frame' ? frame : new Element(id)]));
+const elements = new Map(['vesper-frame','connection','connection-text','retry','legacy-notice','legacy-message','legacy-retry'].map(id => [id, id === 'vesper-frame' ? frame : new Element(id)]));
+elements.get('legacy-notice').hidden = true;
 const listeners = new Map();
 const actions = [];
 let enabled = true;
 let authorized = true;
 let base = 'http://127.0.0.1:7900';
-let frameResponse = { status: 'ok' };
+let frameResponse = { status: 'ok', version:'0.7.21' };
 const chrome = {
   runtime: {
     id: 'a'.repeat(32),
+    getURL: path => 'chrome-extension://' + 'a'.repeat(32) + '/' + path,
     async sendMessage(message) {
       actions.push(message);
       if (message.type === 'vesper-base-url-get') return { url: base };
