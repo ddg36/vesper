@@ -47,6 +47,7 @@
   };
   const makeButton=(label,cmd,job)=>{
     const b=el('button','',label);b.type='button';
+    globalThis.__vesperBrowserTools?.decorateDownloadAction?.(b,cmd,label);
     if (job.source==='remote' && remoteError && !['copy','copy-url','copy-sha256'].includes(cmd)) {
       b.disabled=true;b.title='La PC está desconectada. Vuelve a intentarlo cuando SSH responda.';
     }

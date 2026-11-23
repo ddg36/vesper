@@ -36,7 +36,7 @@
     byId('mode-page').setAttribute('aria-pressed', String(mode === 'page'));
     byId('mode-youtube').setAttribute('aria-pressed', String(mode === 'youtube'));
     byId('youtube-options').hidden = mode !== 'youtube';
-    capture.textContent = mode === 'youtube' ? 'Extraer YouTube' : 'Capturar contenido';
+    capture.querySelector('.capture-label').textContent = mode === 'youtube' ? 'Extraer YouTube' : 'Capturar contenido';
     updateHint();
   }
   function updateHint() {

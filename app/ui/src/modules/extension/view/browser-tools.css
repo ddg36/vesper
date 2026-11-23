@@ -1,0 +1,45 @@
+/* Extension-only geometry. Control surfaces and states come from Vesper Basics. */
+html { color-scheme: dark; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 260px; background: var(--vesper-bg); color: var(--vesper-text); font: var(--vesper-font-md) var(--vesper-font-sans); }
+.vesper-browser-tools { max-width: 1080px; min-width: 0; margin: 0 auto; padding: 12px; }
+.vesper-browser-title { min-height: 32px; }
+.vesper-browser-title strong { font-size: var(--vesper-font-lg); }
+.vesper-browser-spacer { flex: 1; min-width: 4px; }
+.vesper-browser-toolbar { padding: 3px; border-radius: var(--vesper-radius); background: var(--vesper-surface-1); }
+.vesper-browser-toolbar button[aria-pressed="true"] { background: var(--vesper-surface-2); }
+.vesper-browser-truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vesper-browser-output { width: 100%; min-height: 185px; height: 35vh; max-height: 55vh; resize: vertical; font-family: var(--vesper-font-mono); }
+.vesper-browser-status { min-height: 18px; font-size: var(--vesper-font-xs); color: var(--vesper-text-muted); overflow-wrap: anywhere; }
+.vesper-browser-status.error, .vesper-browser-error { color: #ff9e9e; }
+.vesper-browser-tools button:focus-visible { outline: 2px solid var(--vesper-accent); outline-offset: 2px; }
+.vesper-browser-responsive { min-width: 0; flex-wrap: wrap; }
+.vesper-browser-responsive input { flex: 1; min-width: 145px; }
+.vesper-browser-responsive .vesper-native-select { flex: 0 1 auto; min-width: 85px; }
+.vesper-browser-switch { display: flex; align-items: center; gap: 6px; font-size: var(--vesper-font-sm); cursor: pointer; }
+.vesper-browser-batch { border-top: 1px solid var(--vesper-border); padding-top: 8px; }
+.vesper-browser-batch summary { cursor: pointer; color: var(--vesper-text-muted); }
+.vesper-browser-batch textarea { width: 100%; margin-top: 8px; }
+.vesper-browser-devices { min-width: 0; }
+.vesper-browser-devices .destination-tab { flex: 1; height: auto; min-width: 0; justify-content: flex-start; text-align: left; }
+.vesper-browser-devices .destination-tab[aria-selected="true"] { background: var(--vesper-surface-2); border-color: var(--vesper-accent); }
+.vesper-browser-device { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+.vesper-browser-device small { width: 100%; font-size: var(--vesper-font-xs); color: var(--vesper-text-muted); }
+.vesper-browser-filters .filter.active { background: var(--vesper-surface-2); color: var(--vesper-text); }
+.vesper-browser-jobs { min-height: 100px; max-height: 65vh; overflow-y: auto; }
+.vesper-browser-jobs .job { background: var(--vesper-surface-1); border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius); padding: 12px; margin: 8px 0; }
+.vesper-browser-jobs .jobtop, .vesper-browser-jobs .jobbottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vesper-browser-jobs .filename { overflow-wrap: anywhere; min-width: 0; font-weight: 600; }
+.vesper-browser-jobs .path, .vesper-browser-jobs .details { color: var(--vesper-text-muted); font-size: var(--vesper-font-xs); overflow-wrap: anywhere; }
+.vesper-browser-jobs .path { margin: 6px 0; }
+.vesper-browser-jobs .tag { color: var(--vesper-text-muted); font-size: var(--vesper-font-xs); margin-right: 7px; }
+.vesper-browser-jobs .progress { height: 5px; margin: 9px 0; overflow: hidden; background: var(--vesper-border); border-radius: var(--vesper-radius-pill); }
+.vesper-browser-jobs .progress > div { height: 100%; background: var(--vesper-accent); transition: width 180ms; }
+.vesper-browser-jobs .progress.indeterminate > div { width: 20% !important; }
+.vesper-browser-jobs .buttons { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.vesper-browser-jobs .buttons button { display: inline-grid; place-items: center; min-width: 28px; width: 28px; height: 28px; border: 0; background: transparent; color: var(--vesper-text-muted); padding: 4px; cursor: pointer; border-radius: var(--vesper-radius-sm); }
+.vesper-browser-jobs .buttons button:hover { background: var(--vesper-surface-2); color: var(--vesper-text); }
+.vesper-browser-jobs .buttons button:disabled { opacity: .4; cursor: default; }
+.vesper-browser-jobs .job details { margin-top: 7px; }
+.vesper-browser-jobs .empty { color: var(--vesper-text-muted); text-align: center; padding: 24px; }
+@media (max-width: 430px) { .vesper-browser-tools { padding: 8px; } .vesper-browser-output { height: 28vh; } .vesper-browser-responsive > .vesper-input { min-width: 100%; } }

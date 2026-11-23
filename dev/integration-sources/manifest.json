@@ -168,14 +168,24 @@
       "bytes": 1847
     },
     {
+      "path": "aurora/extensions/aihub/browser-tools/panel.css",
+      "sha256": "1bc71667c3f5b62b4c57c616b0f6a4ccc5499daa80b49ebacab9a845ce39aefa",
+      "bytes": 61918
+    },
+    {
+      "path": "aurora/extensions/aihub/browser-tools/panel.js",
+      "sha256": "d436d533e6267ac933638dfada211fca34aac551c28b1c20bcfb66cc5571830f",
+      "bytes": 614585
+    },
+    {
       "path": "aurora/extensions/aihub/capture-popup.html",
-      "sha256": "7e4a43dd1c6b698076b968b65573df701846a3c23aaff2efaa324bd8753144cc",
-      "bytes": 4777
+      "sha256": "c02d821bbfa96122abf20448a5f0abd7629f2059011bc4587a6bc878b55b6774",
+      "bytes": 381
     },
     {
       "path": "aurora/extensions/aihub/capture-popup.js",
-      "sha256": "fc72c687d6feeda8ee0032f85c8550d3cf5556e2cf259d823bd85fb71ddc454f",
-      "bytes": 6206
+      "sha256": "e45ab7bab1e2f173449f01a256ef1f92b5578ea94519ab4fc96f3dd6e716a7f5",
+      "bytes": 6238
     },
     {
       "path": "aurora/extensions/aihub/content-scripts/addons-isolated.js",
@@ -534,17 +544,17 @@
     },
     {
       "path": "aurora/extensions/aihub/downloads.html",
-      "sha256": "beb5d561b61b277d3a9b0b68ed4724e04f022df3fdd84aca5bccb88e4cd5bf44",
-      "bytes": 9417
+      "sha256": "a263a8967ed24143c0251acbb674ca9d113dd8c7d32e3f5d40c9d695c6031379",
+      "bytes": 382
     },
     {
       "path": "aurora/extensions/aihub/downloads.js",
-      "sha256": "97063ad76cc795f6b9711269e381a509ee853b3061ea0733fbba7dd162f5a0ee",
-      "bytes": 18560
+      "sha256": "9590c790d7ced09d91335a8466854d77b707150f8b111263ce3f1d942014c199",
+      "bytes": 18637
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "c13da2d6b940fdf1a1d04092a7d4b0394e606f72758052bfbdafb1846f06075b",
+      "sha256": "03d4db34d8d17fbc96211bdf6ab5d2aa14f47559a45e50d4845f3ec67e63c16f",
       "bytes": 13844
     },
     {

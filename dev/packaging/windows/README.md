@@ -164,6 +164,12 @@ feed records the installer's version, size, and SHA-256. When Aurora Hub changes
 also increment its manifest version, refresh the affected hashes in
 `dev/integration-sources/manifest.json`, and distribute the new ZIP for the browser.
 
+Captures and Downloads reuse the Vesper Basics components. On the build machine,
+run `node dev/build-browser-tools.mjs` and `node dev/test-browser-tools.mjs`
+before updating the reviewed asset checksums. The generated `browser-tools/panel.js`
+and `panel.css` are included in the standalone extension ZIP. Installed browsers
+need neither the Vesper source tree nor TypeScript, Node.js or a running Vite server.
+
 ### Vesper 0.7: private cross-PC updates
 
 The canonical channel is a **single private GitHub repository** and its **stable GitHub
