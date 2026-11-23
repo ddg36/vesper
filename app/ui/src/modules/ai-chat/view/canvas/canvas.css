@@ -88,9 +88,9 @@
 /* The page, scaled to its room; picking and drawing over it. */
 /* The preview is a real, scrollable viewport. Centering an overflowing iframe
    makes its left/top edges unreachable, so always begin at the origin. */
-.vesper-canvas-stage { flex: 1; min-height: 0; min-width: 0; display: flex; justify-content: flex-start; align-items: flex-start; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.vesper-canvas-stage { flex: 1; min-height: 0; min-width: 0; display: flex; justify-content: flex-start; align-items: flex-start; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
 .vesper-canvas-screen {
-  position: relative; height: 100%; overflow: hidden; background: #fff;
+  position: relative; box-sizing: border-box; height: 100%; overflow: hidden; background: #fff;
   border: 1px solid var(--vesper-border); border-radius: var(--vesper-radius-md);
   box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--vesper-accent) 55%, transparent);
 }

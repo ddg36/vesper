@@ -24,7 +24,8 @@ import { formatElapsed } from '../../scripts/chat/piStatus.ts';
 import type { Slot } from '../../scripts/chat/pulse.ts';
 import { ToolCallView, type Ghost } from './ToolCallView';
 import { placed, splitMarkers } from '../../scripts/chat/markers';
-import { blocks, groupShell, imagesOf, mergeTurns, isLocalUrl, resultImages, resultText, type Message, type Transcript } from '../../scripts/chat/transcript';
+import { blocks, imagesOf, isLocalUrl, resultImages, resultText, type Message, type Transcript } from '../../scripts/chat/transcript';
+import { TranscriptProjection } from '../../scripts/chat/transcriptProjection.ts';
 import { pendingDelivered, type PendingSend } from '../../scripts/chat/pendingSend.ts';
 import { generatedReplyImages, isGeneratedImageTool } from '../../scripts/chat/generatedImages.ts';
 import { conversationMedia, mediaSource } from '../../scripts/chat/mediaInventory.ts';
@@ -36,7 +37,7 @@ import { useActive } from '../../../../activity';
 import { InsertedLine } from './MessageTools';
 import type { ComponentChildren } from 'preact';
 import { Avatar, AvatarFallback, AvatarImage } from '/ui/components/basics/avatar/Avatar.tsx';
-import { attribute, greetingsFirst } from '../../scripts/characters/group.ts';
+import { attribute } from '../../scripts/characters/group.ts';
 import { withoutPictureAsk } from '../../scripts/characters/pictureAsk.ts';
 import { resolveMacros } from '../../scripts/characters/card.ts';
 
@@ -145,7 +146,6 @@ function SummaryMark({ message, lastCompaction }: {
  </Stack>;
 }
 
-const SHOWN = ['user', 'assistant', 'bashExecution', 'compactionSummary', 'branchSummary', 'notice', 'custom'];
 const DRAWN_CUSTOM = new Set(['vesper-canvas', 'vesper-image', 'vesper-system', 'vesper-comment', 'vesper-said', 'vesper-greeting']);
 const drawn = (message: Message) => message.role !== 'custom' || DRAWN_CUSTOM.has((message as any).customType);
 const LONG_CHARS = 700;
@@ -251,8 +251,8 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  };
  const toEnd = () => { follow.current = true; scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }); };
  const leave = () => { follow.current = false; };
- const results = useMemo(() => new Map(transcript.messages.filter(m => m.role === 'toolResult').map(m => [m.toolCallId!, m])), [transcript.messages]);
- const grouped = useMemo(() => groupShell(mergeTurns(greetingsFirst(transcript.messages.filter(m => SHOWN.includes(m.role))))), [transcript.messages]);
+ const projection = useRef(new TranscriptProjection());
+ const { results, grouped } = useMemo(() => projection.current.project(transcript.messages), [transcript.messages]);
  // Speaker markers affect attribution but never draw a bubble or take scroll space.
  const visible = useMemo(() => grouped.filter(drawn), [grouped]);
 
@@ -282,7 +282,9 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
    const at = items.findIndex(item => item.src === src);
    if (at >= 0) setOpenedMedia(at);
  };
- useEffect(() => { const raf = requestAnimationFrame(pin); return () => cancelAnimationFrame(raf); }, [visible, pending, transcript.busy]);
+ // New messages/turn transitions need an initial pin. Growth while streaming
+ // is handled by ResizeObserver below; avoid a second layout read per token.
+ useEffect(() => { const raf = requestAnimationFrame(pin); return () => cancelAnimationFrame(raf); }, [visible.length, pending?.phase, transcript.busy]);
  const onScroll = () => {
  const el = scroller.current;
  if (!el) return;

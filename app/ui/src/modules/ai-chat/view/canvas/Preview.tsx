@@ -5,6 +5,7 @@
 import { Stack } from '/ui/components/basics/layout/Layout.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Sketch } from '/ui/components/basics/sketch/Sketch.tsx';
+import { frameTask } from '/ui/components/basics/_shared/frameTask.ts';
 import { t } from '../../../../i18n';
 
 export type Width = 'fill' | 375 | 768 | 1366;
@@ -29,9 +30,12 @@ export function useRoom<T extends HTMLElement = HTMLDivElement>() {
       setRoom(old => old.w === w && old.h === h ? old : { w, h });
     };
     measure();
-    const seen = new ResizeObserver(measure);
+    // Layout can oscillate while a resizable dock settles. Use the shared
+    // frame coalescer so only the final geometry reaches the iframe each frame.
+    const task = frameTask(measure);
+    const seen = new ResizeObserver(task.schedule);
     seen.observe(el);
-    return () => seen.disconnect();
+    return () => { seen.disconnect(); task.cancel(); };
   }, []);
   return [ref, room] as const;
 }

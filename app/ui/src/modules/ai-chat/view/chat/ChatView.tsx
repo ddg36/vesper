@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useActive } from '../../../../activity';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
 import { Badge } from '/ui/components/basics/badge/Badge.tsx';
@@ -38,7 +38,7 @@ import { runnable, type CanvasItem } from '../../scripts/canvas/canvas';
 import { useCanvas } from '../../scripts/canvas/useCanvas';
 import { Canvas } from '../canvas/Canvas';
 import { CanvasPicker } from '../canvas/CanvasPicker';
-import { LiveCanvas } from '../canvas/LiveCanvas';
+import { StableLiveCanvas } from '../canvas/LiveCanvas';
 import type { CanvasComposerContext } from '../canvas/CanvasView';
 import { QUICK } from '../../scripts/canvas/files';
 import { ToggleGroup, ToggleGroupItem } from '/ui/components/basics/toggle-group/ToggleGroup.tsx';
@@ -739,6 +739,15 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
   };
   // The live canvas: what the model builds and shows with its `canvas` tool.
   const live = useCanvas(chatId, chat.run, (message, images) => chat.send(message, images));
+  // Keep the preview's callbacks fresh without repainting Canvas whenever
+  // draft text, token deltas or unrelated chat state changes.
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const draftSetterRef = useRef(setDraft);
+  draftSetterRef.current = setDraft;
+  const onCanvasDraft = useCallback((value: string) => draftSetterRef.current(value), []);
+  const onCanvasWide = useCallback(() => setWide(value => !value), []);
+  const onCanvasNote = useCallback((markdown: string) => setSending({ markdown }), []);
   const choosePanel = (kind: WorkspacePanel) => {
     setPanelKind(kind);
     setPanelOpen(true);
@@ -1061,6 +1070,9 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
     </Stack>
   ) : transcriptView;
 
+  const closePanelRef = useRef(togglePanel);
+  closePanelRef.current = togglePanel;
+  const onCanvasClose = useCallback(() => closePanelRef.current(), []);
   // One dock, multiple real views. The Canvas remains the existing component.
   const side = () => <ChatWorkspacePanels kind={panelKind} direction={panelDirection}
     compactCanvas={panelKind === 'canvas' && live.open && !!live.canvas && !canvas && !live.picker}
@@ -1068,8 +1080,8 @@ export function ChatView({ chatId, initialDraft, onDraft, onNewChat, onRename, c
     transcript={chat.transcript} checkpoints={checkpoints} chatId={chatId}
     canvas={canvas
       ? <Canvas key={canvasKey} item={canvas} chatId={chatId} onClose={() => { setCanvas(null); setPanelOpen(false); }} />
-      : <LiveCanvas live={live} wide={wide} onWide={() => setWide(w => !w)} onClose={togglePanel} onSendToNote={markdown => setSending({ markdown })}
-          composerDocked onComposerContext={setCanvasContext} onComposerDraft={setDraft} />}
+      : <StableLiveCanvas live={live} liveRef={liveRef} wide={wide} onWide={onCanvasWide} onClose={onCanvasClose} onSendToNote={onCanvasNote}
+          composerDocked onComposerContext={setCanvasContext} onComposerDraft={onCanvasDraft} />}
   />;
 
   // Rich editor remains mounted as the primary composer row grows.
