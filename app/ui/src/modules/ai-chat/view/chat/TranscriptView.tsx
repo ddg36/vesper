@@ -16,7 +16,7 @@ import { Lightbox } from '/ui/components/basics/lightbox/Lightbox.tsx';
 import { Markdown, type CodeRenderer } from '/ui/components/basics/markdown/Markdown.tsx';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '/ui/components/basics/empty/Empty.tsx';
 import { Spinner } from '/ui/components/basics/spinner/Spinner.tsx';
-import { t } from '../../../../i18n';
+import { currentLang, t } from '../../../../i18n';
 import { navigate } from '../../../../navigate';
 import { mermaidBlocks } from './Mermaid';
 import { ChatActivity } from './ChatActivity';
@@ -26,6 +26,7 @@ import { ToolCallView, type Ghost } from './ToolCallView';
 import { placed, splitMarkers } from '../../scripts/chat/markers';
 import { blocks, imagesOf, isLocalUrl, resultImages, resultText, type Message, type Transcript } from '../../scripts/chat/transcript';
 import { TranscriptProjection } from '../../scripts/chat/transcriptProjection.ts';
+import { sameTranscriptRowRenderInputs, type TranscriptRowRenderInputs } from '../../scripts/chat/transcriptRowMemo.ts';
 import { pendingDelivered, type PendingSend } from '../../scripts/chat/pendingSend.ts';
 import { generatedReplyImages, isGeneratedImageTool } from '../../scripts/chat/generatedImages.ts';
 import { conversationMedia, mediaSource } from '../../scripts/chat/mediaInventory.ts';
@@ -148,6 +149,11 @@ function SummaryMark({ message, lastCompaction }: {
 
 const DRAWN_CUSTOM = new Set(['vesper-canvas', 'vesper-image', 'vesper-system', 'vesper-comment', 'vesper-said', 'vesper-greeting']);
 const drawn = (message: Message) => message.role !== 'custom' || DRAWN_CUSTOM.has((message as any).customType);
+const NO_GENERATED_IMAGES: string[] = [];
+
+// Every row remains mounted, preserving scroll stability and local UI state.
+// Model token updates skip completed rows instead of rebuilding their trees.
+const StableTranscriptRow = memo(({ render }: TranscriptRowRenderInputs) => <>{render()}</>, sameTranscriptRowRenderInputs);
 const LONG_CHARS = 700;
 
 function PersonText({ text }: { text: string }) {
@@ -219,7 +225,7 @@ export interface MessageActions {
  picture?: (message: any) => any;
 }
 
-export function TranscriptView({ transcript, chatId, contextTokens = 0, contextWindow, promptSlot, pending, onRetryPending, canRetryVoice = false, assistantName = 'Pi', models = [], code = mermaidBlocks, tools, picture, onSendToNote, onEdit, onFork, onRegenerate, onEndThinking, onDrawImage, onRestore, hasCheckpoint, previewRestore, onRevertTool, revertable, ghosts, onFixTests, expand, onRemember, onSelect, cast, intro }: {
+export function TranscriptView({ transcript, chatId, checkpointVersion, contextTokens = 0, contextWindow, promptSlot, pending, onRetryPending, canRetryVoice = false, assistantName = 'Pi', models = [], code = mermaidBlocks, tools, picture, onSendToNote, onEdit, onFork, onRegenerate, onEndThinking, onDrawImage, onRestore, hasCheckpoint, previewRestore, onRevertTool, revertable, ghosts, onFixTests, expand, onRemember, onSelect, cast, intro }: {
  transcript: Transcript; chatId?: string; checkpointVersion?: unknown; contextTokens?: number; contextWindow?: number; promptSlot?: Slot | null; pending?: PendingSend | null; onRetryPending?: () => void; canRetryVoice?: boolean; assistantName?: string; models?: any[]; code?: CodeRenderer;
  cast?: CastView;
  /** Shown while the conversation is empty (a character's greeting). */
@@ -233,6 +239,9 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  const follow = useRef(true);
  const lastTop = useRef(0);
  const [atBottom, setAtBottom] = useState(true);
+ const codeRef = useRef(code);
+ codeRef.current = code;
+ const stableCode = useMemo<CodeRenderer>(() => (lang, text) => codeRef.current?.(lang, text) ?? null, []);
  // Keep every message mounted in document order. Do not cull or hide
  // offscreen rows: large image/tool replies make estimated heights unstable
  // and WebView2 can show blank frames while they are being restored.
@@ -303,6 +312,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  }, [visible.length, pending?.phase, transcript.busy]);
 
  const who = cast ? attribute(grouped as any, cast.solo).filter((_, i) => drawn(grouped[i])) : null;
+ const language = currentLang();
  const lastReply = visible.map(m => m.role).lastIndexOf('assistant');
  const pendingVisible = !!pending && !pendingDelivered(pending, transcript.messages);
  const pendingModel = pending?.model ? voiceModelName(pending.model)
@@ -333,7 +343,14 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  <Stack w="fill" h="hug" gap={0}>
  {visible.map((message, i) => {
  const key = message.entryId ?? `${i}:${message.role}:${message.timestamp ?? ''}`;
- return <Stack w="fill" h="hug" gap={0} className="vesper-chat-render-row" key={key}>{
+ const live = transcript.busy && i === visible.length - 1;
+ const generated = generatedByIndex.get(i) ?? NO_GENERATED_IMAGES;
+ return <StableTranscriptRow key={key} message={message} chatId={chatId} language={language} live={live}
+   busy={transcript.busy} toolRuns={transcript.tools} results={results} generated={generated}
+   models={models} ghosts={ghosts} cast={cast} checkpointVersion={checkpointVersion}
+   lastReply={i === lastReply} thinkingOpen={expand?.thinking} toolsOpen={expand?.tools}
+   expandRedraw={expand?.redraw} openedMedia={openedMedia} lastCompaction={transcript.lastCompaction}
+   render={() => <Stack w="fill" h="hug" gap={0} className="vesper-chat-render-row">{
  (() => {
  if ((message as any).role === 'notice') return <Notice key={i} notice={(message as any).notice} />;
  if ((message as any).role === 'custom') {
@@ -351,7 +368,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  <Bubble key={i} tone={mine ? 'user' : 'assistant'} className={custom.entryId ? `vesper-entry-${custom.entryId}` : undefined}>
  <MessageHeader icon={mine ? (cast?.youAvatar ? <Face name={name} src={cast.youAvatar} /> : ROLE_ICON.user) : <Face name={name} src={cast?.faceOf?.(id, message) ?? cast?.avatars[id]} />} who={name}
  time={custom.timestamp ? new Date(custom.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined} />
- <Markdown text={messageText(message)} code={code} />
+ <Markdown text={messageText(message)} code={stableCode} />
  </Bubble>
  );
  }
@@ -360,7 +377,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  return (
  <Bubble key={i} tone="assistant">
  <MessageHeader icon={<Face name={name} src={cast?.avatars[custom.details?.id ?? '']} />} who={name} />
- <Markdown text={resolveMacros(messageText(message), name, cast?.you ?? t('chat.you'))} code={code} />
+ <Markdown text={resolveMacros(messageText(message), name, cast?.you ?? t('chat.you'))} code={stableCode} />
  </Bubble>
  );
  }
@@ -369,12 +386,10 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  if (message.role === 'bashExecution') return <ShellRun key={i} message={message} live={!message.entryId} />;
  if (message.role!== 'user' && message.role!== 'assistant') return <SummaryMark key={i} message={message} lastCompaction={transcript.lastCompaction} />;
  const kind = kindOf(message, models);
- const live = transcript.busy && i === visible.length - 1;
  const text = messageText(message);
  let asked: Message | undefined;
  if (kind !== 'user') for (let j = i - 1; j >= 0; j--) if (visible[j].role === 'user') { asked = visible[j]; break; }
  const tokens = message.usage?.output;
- const generated = generatedByIndex.get(i) ?? [];
  const headerActions = text && !live ? (
  <MessageActions>
  <CopyButton text={text} />
@@ -418,7 +433,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  const isLast = j === all.length - 1;
  if (block.type === 'text') {
  if (inline.size && block.text && splitMarkers(block.text, pictures.length).some(p => typeof p === 'number')) return <TextWithPictures key={j} text={block.text} pictures={pictures} onOpenMedia={onOpenMedia} />;
- return kind === 'user'? <PersonText key={j} text={block.text} /> : <Markdown key={j} text={withoutPictureAsk(block.text)} code={code} caret={live && isLast} />;
+ return kind === 'user'? <PersonText key={j} text={block.text} /> : <Markdown key={j} text={withoutPictureAsk(block.text)} code={stableCode} caret={live && isLast} />;
  }
  if (block.type === 'thinking') {
  const thinkingLive = live && isLast;
@@ -430,7 +445,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  tone={thinkingLive? 'running' : 'neutral'} defaultOpen={shouldOpen}
  onOpenChange={open => { if (!thinkingLive) onRemember?.('thinking', open); }}>
  <div class="vesper-thinking-content">
- <Markdown text={block.thinking || ''} code={code} caret={thinkingLive} />
+ <Markdown text={block.thinking || ''} code={stableCode} caret={thinkingLive} />
  </div>
  </CollapsibleLine>
  {thinkingLive && onEndThinking && (
@@ -472,7 +487,7 @@ export function TranscriptView({ transcript, chatId, contextTokens = 0, contextW
  </Bubble>
  );
  })()
- }</Stack>;
+ }</Stack>} />;
  })}
  </Stack>
  {pendingVisible && pending && (
