@@ -515,7 +515,7 @@ export function NoteEditor({ note, onRename, onIcon, onNew, onArchive, chatOpen,
       {doc.error && <Alert tone="err" icon="warning">{errorText(doc.error)}</Alert>}
       {notice && <Alert tone="ok" icon="check" onDismiss={() => setNotice('')}>{notice}</Alert>}
 
-      {surface === 'reading' ? <div className="vesper-note-reading"><Markdown text={noteMarkdown(title, blocks) || t('scratchpad.empty')} /></div>
+      {surface === 'reading' ? <div className="vesper-note-reading"><Markdown text={noteMarkdown('', blocks) || t('scratchpad.empty')} /></div>
       : surface === 'form' && fields.length ? (
         <Stack gap={3} maxW={560}>
           {fields.map((b, i) => (

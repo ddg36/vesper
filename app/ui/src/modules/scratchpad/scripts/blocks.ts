@@ -96,7 +96,16 @@ function blockBodyMarkdown(b: Block): string {
     case 'heading_2': return b.text.trim() ? `## ${b.text}` : '';
     case 'heading_3': return b.text.trim() ? `### ${b.text}` : '';
     case 'bullet': return rows.map(r => `- ${r}`).join('\n');
-    case 'todo': { const done = rowsChecked(b.data, rows.length); return rows.map((r, i) => `- [${done[i] ? 'x' : ' '}] ${r}`).join('\n'); }
+    case 'todo': {
+      const done = rowsChecked(b.data, rows.length);
+      return rows.map((r, i) => {
+        // A row that already carries its own task bracket (`[x]`/`[ ]`) uses it:
+        // no double checkbox in reading/export.
+        const own = r.match(/^\[([ xX])\]\s*/);
+        if (own) return `- [${own[1] === ' ' ? ' ' : 'x'}] ${r.slice(own[0].length)}`;
+        return `- [${done[i] ? 'x' : ' '}] ${r}`;
+      }).join('\n');
+    }
     case 'quote': return rows.map(r => `> ${r}`).join('\n');
     case 'callout': return `> [!${String(b.data?.tone ?? 'info').toUpperCase()}]\n${rows.map(r => `> ${r}`).join('\n')}`;
     case 'code': return `\`\`\`${b.data?.lang ?? ''}\n${b.text}\n\`\`\``;

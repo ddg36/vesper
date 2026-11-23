@@ -8,6 +8,8 @@ assert.deepEqual(rowsChecked({ checked: true }, 2), [true, false], 'a block from
 assert.deepEqual(rowsChecked({}, 1), [false]);
 
 assert.equal(blockMarkdown(b('todo', 'a\nb', { checked: [false, true] })), '- [ ] a\n- [x] b');
+// A row that already carries its own task bracket does not get a second one.
+assert.equal(blockMarkdown(b('todo', '[x] done\n[ ] open\nplain', { checked: [false, false, true] })), '- [x] done\n- [ ] open\n- [x] plain');
 assert.equal(blockMarkdown(b('bullet', 'a\nb')), '- a\n- b');
 assert.equal(blockMarkdown(b('quote', 'a\n')), '> a\n> ');
 
