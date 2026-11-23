@@ -25,6 +25,7 @@ import type { Chat } from '../../scripts/chat/useChat';
 import { isLocal, type RouterPrefs, spentToday } from '../../scripts/chat/router';
 import { WorkspacePicker } from './WorkspacePicker';
 import { PulseClock } from './PulseClock';
+import { PiExtensionWidgets, PiExtensionStatuses, PiExtensionNotices } from './PiExtensionUi.tsx';
 import type { Slot } from '../../scripts/chat/pulse.ts';
 import { PiStatusIndicator } from './PiStatusIndicator';
 import { CodexQuotaIndicator } from './CodexQuotaIndicator';
@@ -220,6 +221,7 @@ export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, 
  return (
  <div className="vesper-composer-layout">
    <div className={`vesper-composer-standard${recordingOverlay ? ' is-concealed' : ''}`}>
+   <PiExtensionWidgets ui={chat.extensionUi} placement="aboveEditor" />
    <Row gap={1} align="end" className="vesper-composer-main">
      <div className="vesper-composer-editor">{editor}</div>
      <Row gap={1} align="end" className="vesper-composer-primary-actions">
@@ -244,6 +246,8 @@ export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, 
        </Row>
      </Row>
    </Row>
+   <PiExtensionWidgets ui={chat.extensionUi} placement="belowEditor" />
+   <PiExtensionNotices ui={chat.extensionUi} onDismiss={chat.dismissExtensionNotice} />
    <Row gap={1} scroll align="center" className="vesper-composer-tools vesper-composer-secondary" aria-label="Herramientas adicionales">
  {canvasTools && <Button iconOnly size="sm" variant={toolPage === 'chat' ? 'secondary' : 'ghost'} icon="chevronLeft" title="Chat tools" onClick={() => setToolPage('chat')} />}
  {toolPage === 'canvas' && canvasTools ? <Row gap={1} align="center" className="vesper-canvas-composer-tools">{canvasTools}</Row> : <>
@@ -278,6 +282,7 @@ export function ComposerBar({ editor, recordingOverlay, nearSend, chatId, chat, 
  {extra}
  </>}
  {canvasTools && <Button iconOnly size="sm" variant={toolPage === 'canvas' ? 'secondary' : 'ghost'} icon="chevronRight" title="Canvas tools" onClick={() => setToolPage('canvas')} />}
+ <PiExtensionStatuses ui={chat.extensionUi} />
    </Row>
    </div>
    {recordingOverlay}

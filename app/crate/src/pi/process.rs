@@ -4,6 +4,7 @@
 // command with an `id` gets a `{"type":"response","id":...}`; every other
 // stdout record is a session event. stderr is diagnostics, never protocol.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -27,11 +28,40 @@ struct LiveReplay {
     running: bool,
     bytes: usize,
     events: Vec<Value>,
+    /// Last Pi RPC extension UI status/widgets/title, including startup events.
+    /// Unlike turn replay, these survive agent_end and clear on process exit.
+    ui: BTreeMap<String, Value>,
 }
 
 impl LiveReplay {
     fn record(&mut self, event: &Value) {
         let kind = event["type"].as_str().unwrap_or_default();
+        if kind == "extension_ui_request" {
+            let (key, present) = match event["method"].as_str() {
+                Some("setStatus") => (
+                    event["statusKey"].as_str().map(|key| format!("status:{key}")),
+                    event["statusText"].as_str().is_some_and(|text| !text.is_empty()),
+                ),
+                Some("setWidget") => (
+                    event["widgetKey"].as_str().map(|key| format!("widget:{key}")),
+                    event["widgetLines"].as_array().is_some_and(|lines| !lines.is_empty()),
+                ),
+                Some("setTitle") => (
+                    Some("title".to_string()),
+                    event["title"].as_str().is_some_and(|title| !title.is_empty()),
+                ),
+                _ => (None, false),
+            };
+            if let Some(key) = key.filter(|key| key.len() <= 160) {
+                if !present {
+                    self.ui.remove(&key);
+                } else if event.to_string().len() <= 8192 &&
+                    (self.ui.len() < 64 || self.ui.contains_key(&key)) {
+                    self.ui.insert(key, event.clone());
+                }
+            }
+            return;
+        }
         if kind == "agent_start" {
             if !self.running {
                 self.events.clear();
@@ -41,6 +71,7 @@ impl LiveReplay {
         } else if (kind == "agent_end" && event["willRetry"] != true)
             || kind == "agent_settled" || kind == "vesper_process_exit"
         {
+            if kind == "vesper_process_exit" { self.ui.clear(); }
             self.events.clear();
             self.bytes = 0;
             self.running = false;
@@ -156,6 +187,12 @@ impl PiProcess {
     pub fn subscribe_with_replay(&self) -> (broadcast::Receiver<Value>, Vec<Value>) {
         let live = self.live_replay.lock().unwrap();
         (self.events.subscribe(), live.events.clone())
+    }
+
+    /// Fire-and-forget Pi extension UI emitted before client attach is not in
+    /// turn replay. Return the current snapshot for reconnect and late attach.
+    pub fn ui_snapshot(&self) -> Vec<Value> {
+        self.live_replay.lock().unwrap().ui.values().cloned().collect()
     }
 
     /// Injects a vesper record into the event stream (every subscriber sees it).
@@ -424,6 +461,26 @@ mod tests {
         assert_eq!(pi.subscribe_with_replay().1.len(), 3, "retry keeps the partial turn");
         pi.emit(json!({"type":"vesper_process_exit"}));
         assert!(pi.subscribe_with_replay().1.is_empty());
+    }
+
+    #[test]
+    fn plugin_status_widgets_and_title_survive_turn_end_but_not_process_exit() {
+        let pi = PiProcess::new(fake_pi());
+        pi.emit(json!({"type":"extension_ui_request","method":"setStatus",
+            "statusKey":"speed","statusText":"126 tok/s"}));
+        pi.emit(json!({"type":"extension_ui_request","method":"setWidget",
+            "widgetKey":"metrics","widgetLines":["fast","ok"],"widgetPlacement":"belowEditor"}));
+        pi.emit(json!({"type":"extension_ui_request","method":"setTitle","title":"Pi plugins"}));
+        assert_eq!(pi.ui_snapshot().len(), 3);
+        pi.emit(json!({"type":"agent_start"}));
+        pi.emit(json!({"type":"agent_end"}));
+        assert_eq!(pi.ui_snapshot().len(), 3, "UI status survives normal turn end");
+        pi.emit(json!({"type":"extension_ui_request","method":"setStatus","statusKey":"speed"}));
+        assert_eq!(pi.ui_snapshot().len(), 2, "missing statusText clears the entry");
+        pi.emit(json!({"type":"extension_ui_request","method":"setWidget","widgetKey":"metrics"}));
+        assert_eq!(pi.ui_snapshot().len(), 1, "missing widgetLines clears the widget");
+        pi.emit(json!({"type":"vesper_process_exit"}));
+        assert!(pi.ui_snapshot().is_empty(), "do not replay stale plugin UI on next Pi generation");
     }
 
     /// Fake Pi: answers every command with an event plus a response echoing

@@ -236,6 +236,7 @@
   "chat.activity.turn_complete": "Respuesta terminada",
   "chat.activity.tps_approx": "Velocidad media estimada (sin herramientas)",
   "chat.activity.output": "Tokens generados",
+  "chat.pi_extensions.statuses": "Indicadores de las extensiones de Pi",
   "chat.thinking_live": "Pensando…",
   "chat.quick_answer_off": "Responder ya, solo: cada respuesta omite su razonamiento en cuanto empieza (su nivel de razonamiento se mantiene)",
   "chat.quick_answer_on": "Respondiendo al instante, razonamiento omitido — pulsa: tras 5 s de razonamiento",

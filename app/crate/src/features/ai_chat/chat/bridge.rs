@@ -425,11 +425,13 @@ async fn serve(state: AppState, caller: Caller, socket: WebSocket) {
                 match attach(&state, &caller, &chat_id, &agent_dir).await {
                     Ok((lane, events, pi_state, replay)) => {
                         let dialogs = lane.open_dialogs();
+                        let extension_ui = lane.process.ui_snapshot();
                         // Send the running turn snapshot BEFORE forwarding new
                         // events. The subscription already buffers anything
                         // produced between snapshot and this message.
                         if outbox.send(json!({ "type": "attached", "chat_id": chat_id,
-                            "state": pi_state, "dialogs": dialogs, "replay": replay })).await.is_ok() {
+                            "state": pi_state, "dialogs": dialogs, "extension_ui": extension_ui,
+                            "replay": replay })).await.is_ok() {
                             let forward = tokio::spawn(forward(events, chat_id.clone(), outbox.clone()));
                             attached.insert(chat_id.clone(), (lane, forward));
                         }

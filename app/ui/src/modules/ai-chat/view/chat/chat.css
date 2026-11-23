@@ -834,6 +834,40 @@
   overscroll-behavior: contain;
   touch-action: pan-x;
 }
+/* Pi RPC extension surface: status/notifications/widgets are protocol data,
+   not Vesper-specific or executable terminal components. */
+.vesper-composer-layout .vesper-pi-extension-widgets {
+  min-width: 0; max-height: 136px; overflow-y: auto; overflow-x: hidden;
+  padding: 3px 9px; border-bottom: 1px solid var(--vesper-border);
+}
+.vesper-composer-layout .vesper-pi-extension-widgets.is-belowEditor {
+  border-top: 1px solid var(--vesper-border);
+}
+.vesper-pi-extension-widget { min-width: 0; }
+.vesper-pi-extension-widget + .vesper-pi-extension-widget { border-top: 1px solid var(--vesper-border); }
+.vesper-pi-extension-widget pre {
+  margin: 0; padding: 3px 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--vesper-font-mono); font-size: 11px;
+  color: var(--vesper-text-dim); line-height: 1.45;
+}
+.vesper-composer-secondary .vesper-button.vesper-pi-extension-status {
+  width: auto; min-width: 72px; max-width: 216px; height: 29px;
+  padding: 0 7px; gap: 5px; display: inline-flex;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+  background: var(--vesper-surface-2); border: 1px solid var(--vesper-border);
+  border-radius: var(--vesper-radius-pill);
+}
+.vesper-pi-extension-status-value {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 164px;
+}
+.vesper-pi-extension-count { flex: none; color: var(--vesper-text-dim); }
+.vesper-pi-extension-details { min-width: 220px; max-width: min(420px, 90vw); }
+.vesper-pi-extension-details .vesper-pi-extension-status-key { color: var(--vesper-text-dim); }
+.vesper-pi-extension-details .vesper-pi-extension-status-data { overflow-wrap: anywhere; }
+.vesper-pi-extension-title { display: flex; align-items: center; gap: 6px; }
+.vesper-pi-extension-notices { padding: 3px 10px; max-height: 122px; overflow-y: auto; }
+.vesper-pi-extension-notices .vesper-alert { margin: 0; font-size: var(--vesper-font-sm); }
 .vesper-composer-secondary > * { flex-shrink: 0; }
 .vesper-composer-secondary .vesper-button {
   min-width: 30px;

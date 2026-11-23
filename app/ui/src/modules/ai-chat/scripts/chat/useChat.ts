@@ -8,6 +8,7 @@ import { chatLocalBudget } from './thinking';
 import { QueuedAttachments } from './queuedAttachments';
 import { historyConfirmed, historyWithFallback, retryableAttachFailure, type HistorySnapshot } from './historyRecovery';
 import { compactStreamEvents } from './streamBatch.ts';
+import { applyPiExtensionUi, emptyPiExtensionUi } from './piExtensionUi.ts';
 
 const DIALOG_METHODS = ['select', 'confirm', 'input', 'editor'];
 
@@ -25,7 +26,8 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  const [reasoningLevels, setReasoningLevels] = useState<string[]>([]);
  const [reasoningSelectedLevel, setReasoningSelectedLevel] = useState<string | null>(null);
  const [dialogs, setDialogs] = useState<any[]>([]);
- const [status, setStatus] = useState<Record<string, string>>({});
+ const [extensionUi, setExtensionUi] = useState(emptyPiExtensionUi);
+ const status = extensionUi.statuses;
  const [error, setError] = useState<string | null>(null);
  // Do not mistake a not-yet-loaded conversation for an empty new chat.
  const [historyReady, setHistoryReady] = useState(false);
@@ -54,7 +56,36 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  }
  };
 
+ // Plugins may publish live widgets/statuses per token. Bound this to 4 Hz
+ // so installing a Pi TPS visualizer cannot reintroduce input-box latency.
+ const extensionUiPending = useRef<any[]>([]);
+ const extensionUiTimer = useRef<number | null>(null);
+ const flushExtensionUi = useRef<() => void>(() => {});
+ flushExtensionUi.current = () => {
+   extensionUiTimer.current = null;
+   const queued = extensionUiPending.current.splice(0);
+   if (queued.length) setExtensionUi(ui => queued.reduce(applyPiExtensionUi, ui));
+ };
+ const cancelExtensionUi = () => {
+   if (extensionUiTimer.current !== null) window.clearTimeout(extensionUiTimer.current);
+   extensionUiTimer.current = null;
+   extensionUiPending.current = [];
+ };
+ const scheduleExtensionUi = (event: any) => {
+   // Collapse unbounded plugin chatter into its latest status or widget per key.
+   const key = event.method + ':' + (event.statusKey ?? event.widgetKey ?? '');
+   const existing = extensionUiPending.current.findIndex(e =>
+     e.method + ':' + (e.statusKey ?? e.widgetKey ?? '') === key);
+   if (existing >= 0) extensionUiPending.current[existing] = event;
+   else if (extensionUiPending.current.length < 64) extensionUiPending.current.push(event);
+   if (extensionUiTimer.current === null) {
+     extensionUiTimer.current = window.setTimeout(() => flushExtensionUi.current(), 250);
+   }
+ };
+
  useEffect(() => {
+ cancelExtensionUi();
+ setExtensionUi(emptyPiExtensionUi());
  const attach = () => socket.send({ type: 'attach', chat_id: chatId });
  const onEvent = (event: any) => {
  if (event.type === 'extension_ui_request') {
@@ -63,11 +94,17 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  return;
  }
  if (DIALOG_METHODS.includes(event.method)) setDialogs(open => [...open.filter(d => d.id!== event.id), event]);
- else if (event.method === 'setStatus') setStatus(s => ({...s, [event.statusKey]: event.statusText }));
+ else if ((event.method === 'setStatus' && !String(event.statusKey ?? '').startsWith('vesper-'))
+   || event.method === 'setWidget') scheduleExtensionUi(event);
+ else setExtensionUi(ui => applyPiExtensionUi(ui, event));
  return;
  }
  if (event.type === 'vesper_dialog_closed') setDialogs(open => open.filter(d => d.id!== event.id));
- if (event.type === 'vesper_process_exit') setDialogs([]);
+ if (event.type === 'vesper_process_exit') {
+   setDialogs([]);
+   cancelExtensionUi();
+   setExtensionUi(emptyPiExtensionUi());
+ }
  const receivedAt = Date.now();
  // Retain events for reconciling a later history snapshot, but ALSO render
  // them immediately. A slow get_entries RPC must never freeze a live chat.
@@ -210,6 +247,11 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  setError(null);
  setPiState(message.state);
  setDialogs(message.dialogs);
+ cancelExtensionUi();
+ // Rehydrate plugin UI emitted on Pi startup before the browser attached.
+ // Statuses/widgets/title are stateful; notifications are not replayed.
+ setExtensionUi((Array.isArray(message.extension_ui) ? message.extension_ui : [])
+   .reduce(applyPiExtensionUi, emptyPiExtensionUi()));
  // Rehydrate the running turn from Rust, not from this page's former
  // WebSocket. A reload or reconnect must never resend the prompt.
  const replay: any[] = Array.isArray(message.replay) ? message.replay : [];
@@ -247,6 +289,7 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  socket.send({ type: 'detach', chat_id: chatId });
  if (raf.current!== null) { cancelAnimationFrame(raf.current); raf.current = null; }
  pendingEvents.current = [];
+ cancelExtensionUi();
  };
  }, [chatId]);
 
@@ -375,6 +418,9 @@ export function useChat(chatId: string, onEditorText?: (text: string) => void) {
  },
  dialogs,
  status,
+ extensionUi,
+ dismissExtensionNotice: (id: string) =>
+   setExtensionUi(ui => ({ ...ui, notices: ui.notices.filter(notice => notice.id !== id) })),
  error,
  // Hiding an inline error is a view-only action: it does not retry Pi and
  // does not dismiss the durable alert in the notification center.

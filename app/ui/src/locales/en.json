@@ -236,6 +236,7 @@
   "chat.activity.turn_complete": "Response completed",
   "chat.activity.tps_approx": "Estimated average rate (excluding tool time)",
   "chat.activity.output": "Output tokens",
+  "chat.pi_extensions.statuses": "Pi extension indicators",
   "chat.thinking_live": "Thinking…",
   "chat.quick_answer_off": "Answer now, on its own: every reply skips its thinking as soon as it starts (its thinking level stays)",
   "chat.quick_answer_on": "Answering at once, thinking skipped — click: after 5 s of thought",
