@@ -144,8 +144,8 @@
     },
     {
       "path": "aurora/extensions/aihub/background/vesper-bridge.js",
-      "sha256": "54c316faf134ee346740ba78347a11a062afa5fe37b10234ee4ac704a0c23503",
-      "bytes": 13834
+      "sha256": "1b5507364c4043680e50d7a9d66dccba1a8ed81eee8a90d7401d0ccac61ae6a0",
+      "bytes": 16649
     },
     {
       "path": "aurora/extensions/aihub/background/vesper-scratchpad-api.js",
@@ -554,8 +554,8 @@
     },
     {
       "path": "aurora/extensions/aihub/manifest.json",
-      "sha256": "eb348b6179e811137e3311cd1a111c6a61750f38a9b12029a39f61f0b6dc930a",
-      "bytes": 13844
+      "sha256": "c981f01a86bd21379bfc377f3292ee51c758637cbc12c04d9a4fdfb4897dca11",
+      "bytes": 14368
     },
     {
       "path": "aurora/extensions/aihub/newtab.html",
@@ -1899,8 +1899,8 @@
     },
     {
       "path": "aurora/extensions/aihub/vesper-pair.js",
-      "sha256": "a4aebb23fbe85991eeb0bb86598baeb9107508487ad216fbef94108c348cd4a6",
-      "bytes": 8843
+      "sha256": "9f6b230e37da1771ac1cb85e00292b07eafe2c24810bc0d3d3c062cd87d9df08",
+      "bytes": 8934
     },
     {
       "path": "aurora/extensions/pi/aurora-auth.ts",

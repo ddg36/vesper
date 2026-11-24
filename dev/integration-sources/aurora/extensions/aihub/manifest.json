@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Aurora Hub",
-  "version": "2.1.17",
+  "version": "2.1.18",
   "default_locale": "es",
   "description": "Aurora v2 — hub unificado de contenido, tareas y automatización.",
   "permissions": [
