@@ -33,7 +33,7 @@ const GATEWAY_POLICY: &str = r#"on_http_request:
 "#;
 const OAUTH_GATEWAY_POLICY: &str = r#"on_http_request:
   - expressions:
-      - "!(req.url.raw_path == req.url.path && ((req.url.path == '/mcp' && req.method in ['GET','POST','DELETE']) || (req.url.path in ['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/.well-known/oauth-authorization-server'] && req.method == 'GET') || (req.url.path == '/oauth/authorize' && req.method in ['GET','POST']) || (req.url.path == '/oauth/token' && req.method == 'POST')))"
+      - "!(req.url.raw_path == req.url.path && ((req.url.path == '/mcp' && req.method in ['GET','POST','DELETE']) || (req.url.path in ['/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/.well-known/oauth-authorization-server'] && req.method == 'GET') || (req.url.path == '/oauth/authorize' && req.method in ['GET','POST']) || (req.url.path == '/oauth/register' && req.method == 'POST') || (req.url.path == '/oauth/token' && req.method == 'POST')))"
     actions:
       - type: deny
         config:
@@ -403,6 +403,12 @@ mod tests {
             "https://demo.ngrok-free.dev?token=secret", "https://localhost/mcp"] {
             assert!(public_url(candidate).is_err(), "{candidate}");
         }
+    }
+    #[test]
+    fn oauth_policy_exposes_dynamic_registration_for_grok() {
+        assert!(OAUTH_GATEWAY_POLICY.contains(
+            "(req.url.path == '/oauth/register' && req.method == 'POST')"
+        ));
     }
     #[test]
     fn secret_never_serializes_in_config() {
