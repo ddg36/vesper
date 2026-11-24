@@ -5,7 +5,11 @@
 
 export type StepStatus = 'todo' | 'doing' | 'done' | 'blocked';
 export interface Step { id: string; title: string; chat_id: string | null; status: StepStatus; result: string }
-export interface Mission { id: string; title: string; objective: string; steps: Step[]; updated_at: number }
+export type PlanStatus = 'idle' | 'queued' | 'running' | 'ready' | 'blocked';
+export interface Mission {
+  id: string; title: string; objective: string; steps: Step[]; updated_at: number;
+  plan_status: PlanStatus; plan_result: string; plan_model: string; auto_plan: boolean;
+}
 
 export const STATUSES: StepStatus[] = ['todo', 'doing', 'done', 'blocked'];
 export const newStep = (): Step => ({ id: `s-${Math.random().toString(36).slice(2, 10)}`, title: '', chat_id: null, status: 'todo', result: '' });

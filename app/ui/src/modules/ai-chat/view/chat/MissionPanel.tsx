@@ -90,6 +90,18 @@ export function MissionPanel({ chats }: { chats: DeckChat[] }) {
           <Input value={mission.title} aria-label={t('chat.mission.name')} placeholder={t('chat.mission.name')} onChange={(e: any) => m.save(mission.id, { title: e.currentTarget.value })} />
           <Textarea autoGrow maxRows={4} value={mission.objective} placeholder={t('chat.mission.objective')} aria-label={t('chat.mission.objective')}
             onChange={(e: any) => m.save(mission.id, { objective: e.currentTarget.value })} />
+          <Row gap={2} wrap>
+            <Button size="sm" variant="outline" icon="bot"
+              disabled={!mission.objective.trim() || ['queued', 'running'].includes(mission.plan_status)}
+              onClick={() => void m.plan(mission.id)}>{t('chat.mission.plan')}</Button>
+            <Row as="label" gap={1} title={t('chat.mission.auto_plan_hint')}>
+              <Switch checked={!!mission.auto_plan} onCheckedChange={on => void m.setAutoPlan(mission.id, on)} />
+              {t('chat.mission.auto_plan')}
+            </Row>
+            {mission.plan_status && mission.plan_status !== 'idle' && <TypographyMuted>{t('chat.mission.plan_' + mission.plan_status)}</TypographyMuted>}
+          </Row>
+          {mission.plan_status === 'ready' && <TypographySmall>{mission.plan_result}</TypographySmall>}
+          {mission.plan_status === 'blocked' && <Alert tone="warn" icon="warning">{errorText(mission.plan_result)}</Alert>}
           {shared.map(s => <Alert key={s.folder} tone="warn" icon="warning">{t('chat.mission.shared', { folder: s.folder, chats: s.chats.map(nameOf).join(', ') })}</Alert>)}
           {steps.map((s, i) => (
             <Stack key={s.id} gap={0} className={`vesper-mission-step is-${s.status}`}>

@@ -137,6 +137,8 @@ impl Feature for ChatFeature {
                 "/ai-chat/missions/:id",
                 patch(missions::update).delete(missions::remove),
             )
+            .route("/ai-chat/missions/:id/plan", post(missions::plan))
+            .route("/ai-chat/missions/:id/auto-plan", post(missions::auto_plan))
             .route("/ai-chat/trash", get(trash::get))
             .route("/ai-chat/trash/:id/restore", post(trash::put_back))
             .route("/ai-chat/trash/:id", axum::routing::delete(trash::remove))

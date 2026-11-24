@@ -1,6 +1,7 @@
 // The packaged Windows desktop app uses a real native window, not a console.
 #![cfg_attr(all(windows, feature = "desktop", not(debug_assertions)), windows_subsystem = "windows")]
 
+mod agentic;
 mod api;
 mod core;
 mod db;
@@ -186,6 +187,20 @@ pub(crate) async fn backend(
         system_token_hash: system_token_hash.into(),
         hub,
     };
+    // Background mission reviews are independent of connected UI clients.
+    let planning_state = state.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        loop {
+            tick.tick().await;
+            if deployment_leader() {
+                if let Err(err) = agentic::tick(&planning_state).await {
+                    tracing::warn!(%err, "mission planning worker failed");
+                }
+            }
+        }
+    });
     let integration_state = state.clone();
     let integration_watcher = tokio::spawn(async move {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(3));
