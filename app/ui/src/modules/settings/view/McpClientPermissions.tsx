@@ -53,12 +53,23 @@ export function McpClientPermissions() {
         </NativeSelect>
       </Stack>
       <TypographyMuted>{t(global ? 'mcp.connector_all_help' : 'mcp.connector_tools_help')}</TypographyMuted>
-      <ToolPermissionsTable key={global ? '*' : client?.id} tools={(policy?.tools ?? []).map(tool => ({
-        ...tool, decision: decisions[tool.name] ?? 'inherit',
-        inheritLabel: !global && policy?.global_decisions?.[tool.name]
-          ? t('mcp.connector_inherit_global', { decision: t('rules.decision_' + policy.global_decisions?.[tool.name]) })
-          : t(tool.inherited_ask ? 'mcp.connector_default_ask' : 'mcp.connector_inherit'),
-      }))} save={async (tools, decision) => {
+      <ToolPermissionsTable key={global ? '*' : client?.id} tools={(policy?.tools ?? []).map(tool => {
+        const effective = decisions[tool.name] ?? (!global ? policy.global_decisions[tool.name] : undefined);
+        // A standing connector rule answers ordinary confirmation gates.
+        // Protected browser actions retain their separate action-level check.
+        const confirmation = effective === 'deny' ? null
+          : effective === 'allow' && (tool.confirmation === 'always' || tool.confirmation === 'high')
+            ? null : tool.confirmation;
+        return {
+          ...tool, confirmation,
+          confirmationLabel: confirmation === 'always' || confirmation === 'high'
+            ? t('mcp.confirm_unless_allowed') : undefined,
+          decision: decisions[tool.name] ?? 'inherit',
+          inheritLabel: !global && policy.global_decisions[tool.name]
+            ? t('mcp.connector_inherit_global', { decision: t('rules.decision_' + policy.global_decisions[tool.name]) })
+            : t(tool.inherited_ask ? 'mcp.connector_default_ask' : 'mcp.connector_inherit'),
+        };
+      })} save={async (tools, decision) => {
         await api(ENDPOINT, { client_id: global ? '*' : client?.id, tools, decision }, 'PATCH');
         await reload();
       }} />

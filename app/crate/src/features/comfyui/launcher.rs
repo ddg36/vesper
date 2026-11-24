@@ -340,6 +340,10 @@ fn shell_quote(path: &str) -> String {
 
 // Let OpenSSH apply the exact profile and its existing host-key identity.
 async fn ssh_command(target: &str, remote_command: &str) -> Result<std::process::Output, ApiError> {
+    ssh_command_with_timeout(target, remote_command, 12).await
+}
+
+async fn ssh_command_with_timeout(target: &str, remote_command: &str, seconds: u64) -> Result<std::process::Output, ApiError> {
     let mut command = tokio::process::Command::new("ssh");
     crate::core::process::hide_console(&mut command);
     command.kill_on_drop(true);
@@ -365,7 +369,7 @@ async fn ssh_command(target: &str, remote_command: &str) -> Result<std::process:
         "PermitLocalCommand=no",
     ]);
     command.arg(target).arg(remote_command);
-    tokio::time::timeout(std::time::Duration::from_secs(12), command.output())
+    tokio::time::timeout(std::time::Duration::from_secs(seconds), command.output())
         .await
         .map_err(|_| {
             ApiError::new(
@@ -478,9 +482,161 @@ async fn inspect_remote(profile: &str, path: &str) -> Result<Report, ApiError> {
     })
 }
 
+// Saved launchers are explicit user choices, bound to the selected API URL.
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct ManagedLauncher {
+    pub ssh_profile: String,
+    pub path: String,
+    pub url: String,
+}
+
+pub(super) async fn saved(state: &AppState, user_id: i64) -> Result<Option<ManagedLauncher>, ApiError> {
+    let value: Option<String> = sqlx::query_scalar(
+        "SELECT value FROM user_settings WHERE user_id = ? AND key = 'comfyui_launcher'",
+    ).bind(user_id).fetch_optional(&state.db).await?;
+    value.map(|v| serde_json::from_str(&v).map_err(ApiError::internal)).transpose()
+}
+
+pub(super) async fn get_managed(
+    State(state): State<AppState>, caller: Caller,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    only_the_app(&caller)?;
+    Ok(Json(serde_json::json!({"launcher": saved(&state, caller.user_id).await?})))
+}
+
+#[derive(Deserialize)]
+pub(super) struct SaveLauncher {
+    launcher: Option<ManagedLauncher>,
+}
+
+pub(super) async fn save_managed(
+    State(state): State<AppState>, caller: Caller, Json(body): Json<SaveLauncher>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    only_the_app(&caller)?;
+    if let Some(config) = &body.launcher {
+        if config.url != super::base_of(&state, &caller).await {
+            return Err(ApiError::new(StatusCode::BAD_REQUEST, "comfyui.launcher_url_changed"));
+        }
+        validate_managed(config)?;
+        let report = inspect_remote(&config.ssh_profile, &config.path).await?;
+        if report.status != "recognized" {
+            return Err(ApiError::new(StatusCode::BAD_REQUEST, "comfyui.launcher_unverified"));
+        }
+        sqlx::query("INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (?, 'comfyui_launcher', ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+            .bind(caller.user_id).bind(serde_json::to_string(config).map_err(ApiError::internal)?)
+            .bind(crate::core::now_ms()).execute(&state.db).await?;
+    } else {
+        sqlx::query("DELETE FROM user_settings WHERE user_id = ? AND key = 'comfyui_launcher'")
+            .bind(caller.user_id).execute(&state.db).await?;
+    }
+    Ok(Json(serde_json::json!({"launcher": body.launcher})))
+}
+
+fn validate_managed(config: &ManagedLauncher) -> Result<u16, ApiError> {
+    ssh_target(&config.ssh_profile)?;
+    remote_path(&config.path)?;
+    // No shell or systemd specifier expansion in a managed script filename.
+    if !config.path.ends_with(".sh") || !config.path.bytes().all(|b|
+        b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b' ')) {
+        return Err(invalid());
+    }
+    let url = reqwest::Url::parse(&config.url).map_err(|_| invalid())?;
+    let ip: std::net::IpAddr = url.host_str().ok_or_else(invalid)?.parse().map_err(|_| invalid())?;
+    let private = match ip {
+        std::net::IpAddr::V4(ip) => ip.is_private(),
+        std::net::IpAddr::V6(ip) => ip.is_unique_local(),
+    };
+    if !private || !matches!(url.scheme(), "http" | "https") ||
+        !url.username().is_empty() || url.password().is_some() ||
+        url.path() != "/" || url.query().is_some() || url.fragment().is_some() {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "comfyui.control_private_ip_required"));
+    }
+    url.port_or_known_default().ok_or_else(invalid)
+}
+
+// A stable per-launcher unit prevents duplicate starts and owns the whole process
+// group. Never terminate a manually started ComfyUI or another port owner.
+fn unit_name(path: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("vesper-comfyui-{:x}.service", Sha256::digest(path.as_bytes()))
+}
+
+fn managed_command(config: &ManagedLauncher, action: &str) -> Result<String, ApiError> {
+    let port = validate_managed(config)?;
+    let unit = unit_name(&config.path);
+    let path = shell_quote(&config.path);
+    let parent = config.path.rsplit_once('/').map(|(parent, _)| parent).filter(|s| !s.is_empty()).unwrap_or("/");
+    let directory = shell_quote(parent);
+    let active = format!("systemctl --user is-active --quiet {unit}");
+    let start = format!(
+        "if {active}; then echo START_ALREADY_IN_PROGRESS; exit 0; fi; \
+         if ! command -v ss >/dev/null; then exit 4; fi; \
+         if [ -n \"$(ss -H -ltn 'sport = :{port}')\" ]; then echo PORT_OCCUPIED; exit 3; fi; \
+         test -f {path} && systemd-run --user --quiet --collect --unit={unit} \
+         --property=Type=exec --property=KillMode=control-group --property=TimeoutStopSec=20s \
+         --working-directory={directory} /bin/bash {path} && echo START_LAUNCHED"
+    );
+    match action {
+        "start" => Ok(start),
+        "restart" => Ok(format!("if {active}; then systemctl --user restart {unit} && echo RESTART_LAUNCHED; else echo NOT_OWNED; exit 3; fi")),
+        "shutdown" => Ok(format!("if {active}; then systemctl --user stop {unit} && echo COMFYUI_SHUTDOWN; else echo NOT_OWNED; exit 3; fi")),
+        _ => Err(invalid()),
+    }
+}
+
+pub(super) async fn power(state: &AppState, caller: &Caller, base: &str, action: &str) -> Result<serde_json::Value, ApiError> {
+    let config = saved(state, caller.user_id).await?.ok_or_else(||
+        ApiError::new(StatusCode::BAD_REQUEST, "comfyui.launcher_not_configured"))?;
+    if config.url != base {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "comfyui.launcher_url_changed"));
+    }
+    let command = managed_command(&config, action)?;
+    if action == "start" {
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(3)).build().map_err(ApiError::internal)?;
+        if let Ok(response) = client.get(format!("{base}/system_stats")).send().await {
+            if response.status().is_success() {
+                return Ok(serde_json::json!({"ok": true, "action": action, "result": "ALREADY_RUNNING", "already_running": true}));
+            }
+        }
+    }
+    let output = ssh_command_with_timeout(&config.ssh_profile, &command, 40).await?;
+    let result = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if !output.status.success() {
+        let code = match result.as_str() {
+            "NOT_OWNED" => "comfyui.launcher_not_owned",
+            "PORT_OCCUPIED" => "comfyui.launcher_port_occupied",
+            _ => "comfyui.control_failed",
+        };
+        return Err(ApiError::new(StatusCode::BAD_GATEWAY, code));
+    }
+    Ok(serde_json::json!({"ok": true, "action": action, "result": result, "already_running": false}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn managed_launcher_uses_selected_path_and_owned_unit() {
+        let mut config = ManagedLauncher {
+            ssh_profile: "ai-ubuntu-server".into(),
+            path: "/opt/Comfy UI/start.sh".into(),
+            url: "http://192.168.100.7:8188".into(),
+        };
+        let command = managed_command(&config, "start").unwrap();
+        assert!(command.contains("/bin/bash '/opt/Comfy UI/start.sh'"));
+        assert!(command.contains("sport = :8188"));
+        assert!(command.contains("KillMode=control-group"));
+        let stop = managed_command(&config, "shutdown").unwrap();
+        assert!(stop.contains(&unit_name(&config.path)));
+        assert!(stop.contains("NOT_OWNED"));
+        assert!(!stop.contains("pkill"));
+        config.path = "/tmp/$(touch evil).sh".into();
+        assert!(managed_command(&config, "start").is_err());
+        config.path = "/opt/start.sh".into();
+        config.url = "https://example.com".into();
+        assert!(managed_command(&config, "start").is_err());
+    }
 
     #[test]
     fn discovers_only_explicit_ssh_profiles() {

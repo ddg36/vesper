@@ -15,6 +15,7 @@ import type { RuleChoice } from './Rules';
 export type ToolPermission = {
   name: string;
   confirmation?: 'always' | 'high' | 'conditional' | 'protected_click' | null;
+  confirmationLabel?: string;
   decision: RuleChoice;
   inheritLabel: string;
 };
@@ -93,7 +94,7 @@ export function ToolPermissionsTable({ tools, disabled, save }: {
           <TableCell>
             <Row gap={2} wrap align="center">
               {tool.name}
-              {tool.confirmation && <Badge variant="outline">{t('rules.confirm_' + tool.confirmation)}</Badge>}
+              {tool.confirmation && <Badge variant="outline">{tool.confirmationLabel ?? t('rules.confirm_' + tool.confirmation)}</Badge>}
             </Row>
           </TableCell>
           <TableCell>

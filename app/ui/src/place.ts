@@ -58,6 +58,27 @@ export function remember(name: string, value: unknown) {
   for (const store of stores) try { store().setItem(key(name), text); } catch { /* not kept: the default next time */ }
 }
 
+/** Uncommitted edits belong to this window and lane, not other windows. */
+export function recallSession<T>(name: string, fallback: T, valid: (v: unknown) => boolean = v => v !== undefined): T {
+  if (quiet) return fallback;
+  try {
+    const raw = sessionStorage.getItem(key(name));
+    if (raw !== null) {
+      const value: unknown = JSON.parse(raw);
+      if (valid(value)) return value as T;
+    }
+  } catch { /* unavailable storage */ }
+  return fallback;
+}
+
+export function rememberSession(name: string, value: unknown) {
+  if (quiet) return;
+  try {
+    if (value === null) sessionStorage.removeItem(key(name));
+    else sessionStorage.setItem(key(name), JSON.stringify(value));
+  } catch { /* this visit only */ }
+}
+
 /** `useState` that this surface remembers. */
 export function usePlace<T>(name: string, fallback: T, valid?: (v: unknown) => boolean) {
   const [value, set] = useState<T>(() => recall(name, fallback, valid));

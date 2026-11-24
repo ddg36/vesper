@@ -1,6 +1,7 @@
 // ComfyUI's connection URL and optional launcher inspection are independent.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Alert } from '/ui/components/basics/alert/Alert.tsx';
+import { Badge } from '/ui/components/basics/badge/Badge.tsx';
 import { Button } from '/ui/components/basics/button/Button.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '/ui/components/basics/card/Card.tsx';
 import { Input } from '/ui/components/basics/input/Input.tsx';
@@ -10,18 +11,50 @@ import { Spinner } from '/ui/components/basics/spinner/Spinner.tsx';
 import { TypographyMuted, TypographyInlineCode } from '/ui/components/basics/typography/Typography.tsx';
 import { FilesLauncherPicker } from '../../../files/view/FilesLauncherPicker.tsx';
 import { localFiles, rootPlatform, type Root } from '../../../files/scripts/service';
-import { api } from '/ui/src/api';
+import { api, ApiError } from '/ui/src/api';
 import { errorText, t } from '../../../../i18n';
+import { recallSession, rememberSession } from '../../../../place';
 
 type Mode = 'url' | 'managed';
 type Location = 'local' | 'ssh';
+interface ManagedLauncher { ssh_profile: string; path: string; url: string; }
 interface LauncherInspection { status: 'recognized' | 'unverified'; version: string | null; main_py: string | null; detail: string; }
 
+interface SettingsDraft {
+  baseline: string;
+  url: string;
+  mode: Mode;
+  location: Location;
+  sshSelection: string;
+  sshManual: string;
+  rootId: string;
+  launcher: string;
+  launcherRelative: string;
+}
+function validDraft(value: unknown): value is SettingsDraft {
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as SettingsDraft;
+  return ['url', 'managed'].includes(draft.mode) && ['local', 'ssh'].includes(draft.location)
+    && [draft.baseline, draft.url, draft.sshSelection, draft.sshManual, draft.rootId, draft.launcher, draft.launcherRelative]
+      .every(v => typeof v === 'string');
+}
+const draftBaseline = (url: string, saved: ManagedLauncher | null) => JSON.stringify([url, saved]);
+const locationHashIsSettings = () => window.location.hash === '#settings';
+
 export function ComfyUISettings() {
+  const [draftKey, setDraftKey] = useState('');
   const [url, setUrl] = useState('');
   const [now, setNow] = useState('');
   const [mode, setMode] = useState<Mode>('url');
   const [loading, setLoading] = useState(true);
+  const [savedLauncher, setSavedLauncher] = useState<ManagedLauncher | null>(null);
+  const [launcherAvailable, setLauncherAvailable] = useState(false);
+  const [launcherSaving, setLauncherSaving] = useState(false);
+  const [launcherMessage, setLauncherMessage] = useState('');
+  const [waking, setWaking] = useState(false);
+  const [startingAt, setStartingAt] = useState<number | null>(null);
+  const statusPending = useRef(false);
+  const statusRevision = useRef(0);
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState('');
   const [checking, setChecking] = useState(false);
@@ -63,13 +96,47 @@ export function ComfyUISettings() {
   };
 
   useEffect(() => {
-    api<{ comfyui_url: string }>('/comfyui/settings')
-      .then(res => {
-        setUrl(res.comfyui_url); setNow(res.comfyui_url);
-      }, () => {})
-      .finally(() => setLoading(false));
-    return () => { inspectionRequest.current += 1; };
+    let active = true;
+    Promise.all([
+      api<{ user_id: number }>('/auth/me'),
+      api<{ comfyui_url: string }>('/comfyui/settings'),
+      api<{ launcher: ManagedLauncher | null }>('/comfyui/launcher').catch(error => {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }),
+    ]).then(([caller, res, managed]) => {
+      if (!active) return;
+      const key = 'settings.comfyui.draft.' + caller.user_id;
+      const draft = recallSession<SettingsDraft | null>(key, null, validDraft);
+      const saved = managed?.launcher ?? null;
+      setLauncherAvailable(managed !== null);
+      setNow(res.comfyui_url); setSavedLauncher(saved);
+      const keep = draft?.baseline === draftBaseline(res.comfyui_url, saved) ? draft : null;
+      setUrl(keep?.url ?? res.comfyui_url);
+      setMode(keep?.mode ?? (saved ? 'managed' : 'url'));
+      setLocation(keep?.location ?? (saved ? 'ssh' : 'local'));
+      setLauncher(keep?.launcher ?? saved?.path ?? '');
+      setSshSelection(keep?.sshSelection ?? saved?.ssh_profile ?? '');
+      setSshManual(keep?.sshManual ?? saved?.ssh_profile ?? '');
+      setRootId(keep?.rootId ?? '');
+      setLauncherRelative(keep?.launcherRelative ?? '');
+      setDraftKey(key);
+    }, error => { if (active) setSaid(errorText(error?.code ?? String(error))); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; inspectionRequest.current += 1; };
   }, []);
+
+  useEffect(() => {
+    if (loading || !draftKey) return;
+    const baseline = draftBaseline(now, savedLauncher);
+    const dirty = url !== now || mode !== (savedLauncher ? 'managed' : 'url')
+      || location !== (savedLauncher ? 'ssh' : 'local')
+      || launcher !== (savedLauncher?.path ?? '') || launcherRelative !== ''
+      || rootId !== '' || sshTarget !== (savedLauncher?.ssh_profile ?? '');
+    rememberSession(draftKey, dirty ? {
+      baseline, url, mode, location, sshSelection, sshManual, rootId, launcher, launcherRelative,
+    } satisfies SettingsDraft : null);
+  }, [draftKey, loading, now, savedLauncher, url, mode, location, sshSelection, sshManual, sshTarget, rootId, launcher, launcherRelative]);
 
   useEffect(() => {
     if (mode !== 'managed' || location !== 'local') return;
@@ -94,21 +161,49 @@ export function ComfyUISettings() {
         setSshProfiles(names);
         setSshSelection(previous =>
           previous && (previous === '__manual__' || names.includes(previous))
-            ? previous : names.length === 1 ? names[0] : '');
+            ? previous : previous ? '__manual__' : names.length === 1 ? names[0] : '');
       }, error => { if (active) setSshProfilesError(errorText(error?.code ?? error?.message ?? String(error))); })
       .finally(() => { if (active) setSshProfilesLoading(false); });
     return () => { active = false; };
   }, [mode, location]);
 
-  const check = async () => {
-    setChecking(true);
-    setReachable(null);
+  const check = async (manual = false) => {
+    if (statusPending.current) return;
+    statusPending.current = true;
+    const revision = statusRevision.current;
+    if (manual) setChecking(true);
     try {
-      const result = await api<{ reachable: boolean }>('/comfyui/status');
+      const result = await api<{ reachable: boolean; url: string }>('/comfyui/status');
+      if (revision !== statusRevision.current || result.url !== now) return;
       setReachable(result.reachable);
-    } catch (error: any) { setSaid(errorText(error?.code ?? error?.message ?? String(error))); }
-    finally { setChecking(false); }
+      if (result.reachable) setStartingAt(null);
+      else setStartingAt(previous => previous && Date.now() - previous < 120_000 ? previous : null);
+    } catch (error: any) {
+      if (revision !== statusRevision.current) return;
+      setReachable(null);
+      if (manual) setSaid(errorText(error?.code ?? error?.message ?? String(error)));
+    } finally {
+      statusPending.current = false;
+      if (manual) setChecking(false);
+    }
   };
+
+  useEffect(() => {
+    if (loading || !now) return;
+    const poll = () => {
+      if (!document.hidden && locationHashIsSettings()) void check();
+    };
+    poll();
+    const timer = window.setInterval(poll, 5000);
+    document.addEventListener('visibilitychange', poll);
+    window.addEventListener('vesper:tab', poll);
+    return () => {
+      statusRevision.current += 1;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+      window.removeEventListener('vesper:tab', poll);
+    };
+  }, [loading, now]);
 
   const inspectLauncher = async () => {
     if (!launcherCandidate) return;
@@ -132,6 +227,34 @@ export function ComfyUISettings() {
     }
   };
 
+  const saveLauncher = async (config: ManagedLauncher | null) => {
+    setLauncherSaving(true); setLauncherMessage('');
+    try {
+      const result = await api<{ launcher: ManagedLauncher | null }>('/comfyui/launcher', { launcher: config }, 'POST');
+      setSavedLauncher(result.launcher);
+      if (!config) {
+        setMode('url'); setLocation('local'); setLauncher(''); setLauncherRelative('');
+        setRootId(''); setSshSelection(''); setSshManual(''); clearInspection();
+      }
+      setLauncherMessage(t(config ? 'comfyui.launcher_saved' : 'comfyui.launcher_removed'));
+    } catch (error: any) {
+      setLauncherMessage(errorText(error?.code ?? error?.message ?? String(error)));
+    } finally { setLauncherSaving(false); }
+  };
+
+  const wake = async () => {
+    setWaking(true); setLauncherMessage('');
+    try {
+      const result = await api<{ already_running?: boolean }>('/comfyui/control', { action: 'start' }, 'POST');
+      setLauncherMessage(t(result.already_running ? 'comfyui.control.already_running' : 'comfyui.control.sent_start'));
+      if (!result.already_running) setStartingAt(Date.now());
+      void check();
+    } catch (error: any) {
+      setStartingAt(null);
+      setLauncherMessage(errorText(error?.code ?? error?.message ?? String(error)));
+    } finally { setWaking(false); }
+  };
+
   const save = () => {
     setSaving(true);
     setSaid('');
@@ -139,6 +262,7 @@ export function ComfyUISettings() {
       .then(res => {
         setNow(res.comfyui_url);
         setReachable(null);
+        setStartingAt(null);
         setSaid(t('comfyui.saved'));
         window.dispatchEvent(new Event('vesper:comfyui-settings-updated'));
       }, (error: any) => setSaid(errorText(error?.code ?? error?.message ?? String(error))))
@@ -175,7 +299,7 @@ export function ComfyUISettings() {
               onInput={(event: Event) => setUrl((event.currentTarget as HTMLInputElement).value)} />
             <Button size="sm" onClick={save} loading={saving}>{t('comfyui.save')}</Button>
             <Button size="sm" variant="outline" icon="refresh" disabled={now !== url.trim() || saving}
-              loading={checking} onClick={() => { void check(); }}>{t('comfyui.connection_check')}</Button>
+              loading={checking} onClick={() => { void check(true); }}>{t('comfyui.connection_check')}</Button>
           </Row>
           {said && <TypographyMuted>{said}</TypographyMuted>}
           {reachable !== null && <Alert tone={reachable ? 'ok' : 'warn'} icon={reachable ? 'check' : 'warning'}>
@@ -248,9 +372,38 @@ export function ComfyUISettings() {
             {launcherInspection.main_py && <TypographyInlineCode>{launcherInspection.main_py}</TypographyInlineCode>}
           </Alert>}
           {launcherInspectionError && <Alert tone="err" icon="warning">{launcherInspectionError}</Alert>}
+          {location === 'local' && <TypographyMuted>{t('comfyui.launcher_local_inspection_only')}</TypographyMuted>}
+          {!launcherAvailable && <Alert tone="warn" icon="warning">{t('comfyui.launcher_backend_pending')}</Alert>}
+          {location === 'ssh' && <Row gap={2} wrap>
+            <Button size="sm" loading={launcherSaving}
+              disabled={!launcherAvailable || launcherSaving || launcherInspection?.status !== 'recognized' || extension !== 'sh' || now !== url.trim() || !sshTarget}
+              onClick={() => void saveLauncher({ ssh_profile: sshTarget, path: launcher.trim(), url: now })}>
+              {t('comfyui.launcher_save')}
+            </Button>
+          </Row>}
         </Stack>
       </CardContent>
     </Card>}
+    {savedLauncher && <Card>
+      <CardHeader><CardTitle>{t('comfyui.launcher_saved_title')}</CardTitle></CardHeader>
+      <CardContent>
+        <Stack gap={2}>
+          <TypographyInlineCode>{savedLauncher.ssh_profile}: {savedLauncher.path}</TypographyInlineCode>
+          <TypographyMuted>{savedLauncher.url}</TypographyMuted>
+          {savedLauncher.url !== now && <Alert tone="warn" icon="warning">{t('error.comfyui.launcher_url_changed')}</Alert>}
+          <Row gap={2} wrap>
+            {reachable === true && savedLauncher.url === now
+              ? <Badge variant="green">{t('comfyui.control.status_running')}</Badge>
+              : <Button size="sm" icon="power" loading={waking}
+                  disabled={waking || startingAt !== null || launcherSaving || savedLauncher.url !== now || reachable !== false}
+                  onClick={() => void wake()}>{t(startingAt !== null || waking ? 'comfyui.control.status_starting' : 'comfyui.launcher_wake')}</Button>}
+            <Button size="sm" variant="outline" disabled={launcherSaving || waking}
+              onClick={() => void saveLauncher(null)}>{t('comfyui.launcher_remove')}</Button>
+          </Row>
+        </Stack>
+      </CardContent>
+    </Card>}
+    {launcherMessage && <TypographyMuted>{launcherMessage}</TypographyMuted>}
     {pickerOpen && mode === 'managed' && location === 'local' && <FilesLauncherPicker roots={roots} initialRoot={rootId}
       onClose={() => setPickerOpen(false)}
       onChoose={(path, root, relative) => { setLauncher(path); setRootId(root.id); setLauncherRelative(relative); clearInspection(); }}/>}

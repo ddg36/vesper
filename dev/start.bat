@@ -9,22 +9,20 @@ set "BACKEND_LOG=%ROOT%\users\development\logs\backend.stdout.log"
 set "NO_BROWSER=0"
 if /I "%~1"=="--no-browser" set "NO_BROWSER=1"
 
-rem The unified desktop on :7785 may be running while the legacy :7780
-rem blue/green proxy is down. Do not block the live-edit UI on legacy Rust.
-rem This is a deliberate development fallback, never a backend replacement.
-powershell.exe -NoProfile -Command "try { $old=Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 'http://127.0.0.1:7780/health'; if ($old.StatusCode -eq 200) { exit 1 } } catch {}; try { $new=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:7785/health'; if ($new.StatusCode -eq 200) { exit 0 } } catch {}; exit 1" >nul 2>&1
-if not errorlevel 1 goto UNIFIED_VITE
-
-rem Windows-native default: never start Debian/WSL as a fallback. This legacy
-rem Linux development bridge is retained for a future Linux port and must be
-rem explicitly requested with VESPER_ENABLE_LINUX_WSL=1.
+rem Windows development uses its own backend. Never route Vite to installed Vesper.
 if /I "%VESPER_ENABLE_LINUX_WSL%"=="1" goto LINUX_WSL_LEGACY
-powershell.exe -NoProfile -Command "try { $ui=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '%FRONTEND_URL%'; $api=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '%BACKEND_URL%'; if ($ui.StatusCode -eq 200 -and $api.StatusCode -eq 200) { exit 0 } } catch {}; exit 1" >nul 2>&1
-if not errorlevel 1 goto WINDOWS_ALREADY_RUNNING
-echo ERROR: No native Vesper backend is ready on :7785 or an existing dev UI on :7780/:1420.
-echo Start the installed Windows Vesper.exe. The legacy Debian backend is disabled by default.
-echo Linux/WSL development is preserved: set VESPER_ENABLE_LINUX_WSL=1 explicitly to use it.
-exit /b 1
+set "VESPER_API=http://127.0.0.1:7780"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\dev\scripts\refresh-preview-backend.ps1" -EnsureRunning
+if errorlevel 1 exit /b 1
+start "vesper vite watchdog - Windows" /MIN /D "%ROOT%\dev" powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ROOT%\dev\vite-watchdog.ps1"
+if errorlevel 1 exit /b 1
+powershell.exe -NoProfile -Command "for($i=0;$i -lt 30;$i++){try{$r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 '%FRONTEND_URL%';if($r.StatusCode -eq 200){exit 0}}catch{};Start-Sleep -Seconds 1};exit 1"
+if errorlevel 1 (
+  echo ERROR: Vite :1420 is not ready. Check the development logs.
+  exit /b 1
+)
+call :OpenVesper
+exit /b %ERRORLEVEL%
 
 :LINUX_WSL_LEGACY
 rem Linux/WSL-only historical development flow below. Never reached by Windows default.
@@ -135,25 +133,6 @@ echo.
 echo Backend healthy: %BACKEND_URL%
 echo UI ready: %FRONTEND_URL%
 echo Close the backend and Vite windows to stop Vesper.
-call :OpenVesper
-exit /b %ERRORLEVEL%
-
-:UNIFIED_VITE
-rem The unified Rust service is already healthy: start only the live Vite UI.
-set "VESPER_API=http://127.0.0.1:7785"
-echo Vesper unified on :7785; starting Vite :1420 with HMR.
-start "vesper vite watchdog - Windows" /MIN /D "%ROOT%\dev" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\dev\vite-watchdog.ps1"
-powershell.exe -NoProfile -Command "$url='%FRONTEND_URL%'; for($i=0;$i -lt 30;$i++){try{$r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $url;if($r.StatusCode -eq 200){exit 0}}catch{};Start-Sleep -Seconds 2};exit 1"
-if errorlevel 1 (
-  echo ERROR: Vite :1420 did not respond; inspect users\development\logs\vite-watchdog.log.
-  exit /b 1
-)
-echo Vesper development frontend ready: %FRONTEND_URL%
-call :OpenVesper
-exit /b %ERRORLEVEL%
-
-:WINDOWS_ALREADY_RUNNING
-rem Reuse a healthy existing dev server without starting the legacy WSL MCP.
 call :OpenVesper
 exit /b %ERRORLEVEL%
 

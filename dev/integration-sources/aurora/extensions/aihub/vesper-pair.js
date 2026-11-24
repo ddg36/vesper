@@ -26,7 +26,8 @@
   }
   const KEY = 'vesperUnifiedSessionToken';
   const ORIGINS = 'vesperUnifiedAllowedOrigins';
-  const ALL = 'vesperUnifiedAllWebTabs';
+  const ALL = 'vesperUnifiedReadAllTabs';
+  const LEGACY_ACTION_ALL = 'vesperUnifiedAllWebTabs';
   const msg = (key, substitutions) => chrome.i18n.getMessage('vesper_connection_' + key, substitutions);
   root.innerHTML = '<section class="vesper-connection-panel"><strong>Vesper Desktop</strong><p id="vc-status" role="status"></p><div class="vc-url-row"><label for="vc-url"></label><input id="vc-url" type="text" spellcheck="false"><button type="button" id="vc-url-save"></button></div><form id="vc-pair"><label for="vc-code"></label><input id="vc-code" type="text" autocomplete="off" spellcheck="false" required><button type="submit" class="primary" id="vc-connect"></button></form><div id="vc-access" hidden><p id="vc-count"></p><select id="vc-origin" aria-label=""></select><div class="vc-row"><button id="vc-allow"></button><button id="vc-revoke"></button></div><button id="vc-all"></button><button id="vc-clear"></button></div><div class="vc-row"><button id="vc-reconnect" hidden></button><button id="vc-forget" hidden></button></div><p id="vc-message" role="status"></p></section>';
   const el = id => document.getElementById('vc-' + id);
@@ -49,7 +50,7 @@
       ]);
       if (!state || state.error) throw new Error('extension.status_failed');
       paired = Boolean(state?.paired);
-      allMode = storage[ALL] === true;
+      allMode = paired && storage[ALL] !== false;
       el('status').textContent = msg(state?.connected ? 'connected' : paired ? 'offline' : 'unpaired');
       el('pair').hidden = paired;
       el('access').hidden = !paired;
@@ -104,8 +105,8 @@
       if (!response.ok) { setMessage('invalid', String(response.status)); return; }
       const result = await response.json();
       if (result.client !== 'extension' || !result.token) throw new Error('invalid pairing response');
-      // A new identity never inherits the prior identity's browser grants.
-      await chrome.storage.local.set({ [KEY]: result.token, [ORIGINS]: [], [ALL]: false });
+      // Pairing enables observation; do not inherit action grants.
+      await chrome.storage.local.set({ [KEY]: result.token, [ORIGINS]: [], [ALL]: true, [LEGACY_ACTION_ALL]: false });
       el('code').value = '';
       await chrome.runtime.sendMessage({ type: 'vesper-reconnect' });
       setMessage('paired');
@@ -134,15 +135,15 @@
   el('all').addEventListener('click', async () => {
     if (!paired || busy) return;
     try {
-      // An explicit user gesture grants all web tabs, including future tabs.
-      // Browser host restrictions and Vesper's MCP permissions still apply.
+      // Resume observation after explicit revocation. Browser host restrictions
+      // and Vesper's MCP permissions still apply.
       if (!await chrome.permissions.request({ origins: ['http://*/*', 'https://*/*'] })) { setMessage('denied'); return; }
       await chrome.storage.local.set({ [ALL]: true });
       setMessage('saved'); await refresh();
     } catch { setMessage('failed'); }
   });
   el('clear').addEventListener('click', async () => {
-    await chrome.storage.local.set({ [ALL]: false, [ORIGINS]: [] });
+    await chrome.storage.local.set({ [ALL]: false, [LEGACY_ACTION_ALL]: false, [ORIGINS]: [] });
     await refresh();
   });
   el('reconnect').addEventListener('click', async () => {

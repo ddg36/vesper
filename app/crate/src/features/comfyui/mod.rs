@@ -50,6 +50,7 @@ impl Feature for ComfyFeature {
                 .layer(DefaultBodyLimit::max(48 * 1024 * 1024)))
             .route("/comfyui/open", post(open_workflow))
             .route("/comfyui/settings", get(settings).post(save_setting))
+            .route("/comfyui/launcher", get(launcher::get_managed).post(launcher::save_managed))
             .route("/comfyui/inspect-launcher", post(launcher::inspect))
             .route("/comfyui/ssh-profiles", get(launcher::ssh_profiles))
             .merge(prompts::routes())

@@ -49,70 +49,7 @@ pub(super) async fn control(
             Ok(Json(json!({"ok": true, "action": request.action})))
         }
         "start" | "restart" | "shutdown" => {
-            // ComfyUI-Manager's reboot endpoint is optional. Our remote server
-            // runs without it, so use an explicitly installed SSH control
-            // script on the configured private-LAN host. The command is fixed
-            // and the only accepted actions are start/restart/shutdown.
-            let url = reqwest::Url::parse(&base).map_err(ApiError::internal)?;
-            let host = url.host_str().ok_or_else(|| {
-                ApiError::new(StatusCode::BAD_REQUEST, "comfyui.invalid_host")
-            })?;
-            let ip: IpAddr = host.parse().map_err(|_| {
-                ApiError::new(StatusCode::BAD_REQUEST, "comfyui.control_private_ip_required")
-            })?;
-            let on_lan = match ip {
-                IpAddr::V4(ip) => ip.is_private(),
-                IpAddr::V6(ip) => ip.is_unique_local(),
-            };
-            if !on_lan {
-                return Err(ApiError::new(StatusCode::BAD_REQUEST,
-                    "comfyui.control_private_ip_required"));
-            }
-            let username = std::env::var("VESPER_COMFYUI_SSH_USER")
-                .unwrap_or_else(|_| "deml".to_owned());
-            if !username.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-                return Err(ApiError::new(StatusCode::BAD_REQUEST,
-                    "comfyui.invalid_ssh_user"));
-            }
-            let target = format!("{username}@{host}");
-            // WSL-only compatibility path; native Windows uses ssh on PATH.
-            // The /home/... script below runs on the remote Linux PC via SSH.
-            let windows_ssh = "/mnt/c/Windows/System32/OpenSSH/ssh.exe";
-            let executable = if std::path::Path::new(windows_ssh).exists() {
-                windows_ssh
-            } else {
-                "ssh"
-            };
-            let remote_action = request.action.as_str();
-            let mut command = tokio::process::Command::new(executable);
-            crate::core::process::hide_console(&mut command);
-            command.args([
-                "-o", "BatchMode=yes",
-                "-o", "ConnectTimeout=7",
-                "-o", "StrictHostKeyChecking=yes",
-                &target,
-                "bash",
-                "/home/deml/models/comfyui/vesper-control.sh",
-                remote_action,
-            ]);
-            let output = tokio::time::timeout(Duration::from_secs(30), command.output())
-                .await
-                .map_err(|_| ApiError::new(StatusCode::GATEWAY_TIMEOUT,
-                    "comfyui.control_timeout"))?
-                .map_err(|e| ApiError::new(StatusCode::BAD_GATEWAY,
-                    format!("comfyui.control_ssh_unavailable: {e}")))?;
-            if !output.status.success() {
-                return Err(ApiError::new(StatusCode::BAD_GATEWAY,
-                    format!("comfyui.control_failed: {}",
-                        String::from_utf8_lossy(&output.stderr).trim())));
-            }
-            let result = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-            Ok(Json(json!({
-                "ok": true,
-                "action": request.action,
-                "result": result,
-                "already_running": result == "ALREADY_RUNNING",
-            })))
+            super::launcher::power(&state, &caller, &base, &request.action).await.map(Json)
         }
         _ => Err(ApiError::new(StatusCode::BAD_REQUEST, "comfyui.invalid_action")),
     }

@@ -1,5 +1,6 @@
 param()
 $ErrorActionPreference = 'Stop'
+$env:VESPER_API = 'http://127.0.0.1:7780'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $logDir = Join-Path $root '..\users\development\logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null

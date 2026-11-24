@@ -13,6 +13,8 @@ const workspaceCommands = new Set([
   'page_navigate', 'page_history', 'page_wait', 'page_screenshot',
   'page_click_xy', 'page_zoom',
 ]);
+const READ_ALL = 'vesperUnifiedReadAllTabs';
+const sharedReadCommands = new Set(['page_snapshot', 'page_screenshot']);
 const consentedTabCommands = new Set(['inspect_forms', 'fill_form_commit', 'meeting_snapshot',
   'price_extract', 'capture_youtube']);
 const cdpReadMethods = new Set(['DOM.getDocument', 'DOM.describeNode', 'DOM.getOuterHTML',
@@ -75,7 +77,9 @@ async function connect() {
         send(ws, { type: 'EXT_RESULT', id: msg.id, ok: true, data });
       } catch (error) {
         send(ws, { type: 'EXT_RESULT', id: msg.id, ok: false,
-          error: error?.message || String(error) });
+          error: error?.message || String(error),
+          // Preserve the structured browser refusal for Vesper's permission gate.
+          data: error instanceof BrowserCommandError ? error.data : null });
       }
       if (commands.size > 100) commands.clear();
     } else if (msg.type === 'EXT_RESULT_ACK') {
@@ -107,9 +111,9 @@ async function execute(cmd, params) {
   }
   if (cmd === 'tabs_access_status') {
     const tabs = (await AuroraLlmWorkspace.personalTabs()).filter(tab => /^https?:\/\//.test(tab.url || ''));
-    const allowed = await Promise.all(tabs.map(siteAllowed));
-    const stored = await chrome.storage.local.get(['vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs']);
-    const sharing = stored.vesperUnifiedAllWebTabs === true ? 'all' :
+    const allowed = await Promise.all(tabs.map(readSiteAllowed));
+    const stored = await chrome.storage.local.get(['vesperUnifiedAllowedOrigins', READ_ALL]);
+    const sharing = stored[READ_ALL] !== false ? 'all' :
       (Array.isArray(stored.vesperUnifiedAllowedOrigins) && stored.vesperUnifiedAllowedOrigins.length ? 'sites' : 'none');
     return { webTabs: tabs.length, authorizedTabs: allowed.filter(Boolean).length, sharing };
   }
@@ -117,7 +121,7 @@ async function execute(cmd, params) {
     const tabs = await AuroraLlmWorkspace.personalTabs();
     const allowed = [];
     for (const tab of tabs) {
-      if (await siteAllowed(tab)) allowed.push({ id: tab.id, title: tab.title, url: tab.url, windowId: tab.windowId });
+      if (await readSiteAllowed(tab)) allowed.push({ id: tab.id, title: tab.title, url: tab.url, windowId: tab.windowId });
     }
     return allowed;
   }
@@ -132,14 +136,29 @@ async function execute(cmd, params) {
     if (!workspaceCommands.has(cmd) || !/^vesper-[a-z0-9-]{1,64}$/.test(params.owner || '')) {
       throw new Error('Unsupported Vesper workspace command.');
     }
+    if (cmd === 'workspace_tabs') {
+      const own = await dispatch(cmd, params);
+      const shared = (await sharedPersonalTabs()).map(tab => ({
+        tabId: tab.id, url: tab.url, title: tab.title || '',
+        status: tab.status || '', windowId: tab.windowId, access: 'read',
+      }));
+      const ids = new Set(own.tabs.map(tab => tab.tabId));
+      return { ...own, tabs: [...own.tabs, ...shared.filter(tab => !ids.has(tab.tabId))] };
+    }
     const tab = params.tab_id;
-    if ((cmd.startsWith('page_') || tab != null)
-      && (!Number.isInteger(tab) || !await AuroraLlmWorkspace.esPropia(params.owner, tab))) {
-      throw new Error('The tab does not belong to this Vesper workspace.');
+    if (cmd.startsWith('page_') || tab != null) {
+      if (!Number.isInteger(tab)) throw new Error('Choose a browser tab.');
+      if (!await AuroraLlmWorkspace.esPropia(params.owner, tab)) {
+        if (!sharedReadCommands.has(cmd)) throw new Error('The tab does not belong to this Vesper workspace.');
+        // The existing persistent sharing policy authorizes observation only.
+        // Do not adopt, duplicate, navigate or close a personal tab.
+        return readSharedTab(tab, () => cmd === 'page_snapshot'
+          ? AuroraPageAgent.snapshot(tab) : AuroraPageAgent.capturar(tab));
+      }
     }
     return dispatch(cmd, params);
   }
-  const tab = await consentedTab(params.tab_id);
+  const tab = await consentedTab(params.tab_id, readSiteAllowed);
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     args: [new URL(tab.url).origin],
@@ -156,15 +175,22 @@ async function execute(cmd, params) {
   });
   return result;
 }
+class BrowserCommandError extends Error {
+  constructor(message, data) {
+    super(message);
+    this.data = data ?? null;
+  }
+}
 async function dispatch(cmd, params) {
   let result;
   await handleServerCmd({ cmd, params }, (_id, ok, data, error) => { result = { ok, data, error }; });
-  if (!result?.ok) throw new Error(result?.error || 'Vesper browser command failed.');
+  if (!result?.ok) throw new BrowserCommandError(result?.error || 'Vesper browser command failed.', result?.data);
   return result.data;
 }
 async function cdp(cmd, params) {
   if (!/^vesper-[a-z0-9-]{1,64}$/.test(params.owner || '')) throw new Error('Invalid Vesper workspace.');
   const tabs = new Set((await AuroraLlmWorkspace.pestanasDe(params.owner)).map(tab => tab.tabId));
+  const shared = new Set((await sharedPersonalTabs()).map(tab => tab.id));
   const discovered = await chrome.debugger.getTargets();
   if (cmd === 'vesper_sidepanel_capture') {
     const ownUrl = chrome.runtime.getURL('sidepanel.html');
@@ -173,12 +199,13 @@ async function cdp(cmd, params) {
     if (panels.length !== 1) throw new Error('Open one Aurora side panel or choose its target.');
     return debugRead({ targetId: panels[0].id }, 'Page.captureScreenshot', { format: 'png' });
   }
-  const targets = discovered.filter(target => tabs.has(target.tabId));
+  const targets = discovered.filter(target => tabs.has(target.tabId) || (target.type === 'page' && shared.has(target.tabId)));
   if (cmd === 'vesper_cdp_targets') return targets;
   if (!cdpReadMethods.has(params.method)) throw new Error('This CDP method is unavailable in Vesper MCP.');
   const target = targets.find(target => target.id === params.target_id || String(target.tabId) === params.target_id);
-  if (!target) throw new Error('Choose a CDP target from this Vesper workspace.');
-  return debugRead({ tabId: target.tabId }, params.method, params.params || {});
+  if (!target) throw new Error('Choose a CDP target from this workspace or a shared web tab.');
+  const read = () => debugRead({ tabId: target.tabId }, params.method, params.params || {});
+  return tabs.has(target.tabId) ? read() : readSharedTab(target.tabId, read);
 }
 async function debugRead(target, method, args) {
   await chrome.debugger.attach(target, '1.3');
@@ -219,12 +246,35 @@ async function siteAllowed(tab) {
       stored.vesperUnifiedAllowedOrigins.includes(origin))) &&
     await chrome.permissions.contains({ origins: [origin + '/*'] });
 }
-async function consentedTab(tabId) {
+// Pairing enables web observation by default. An explicit read-scope
+// revocation remains effective; browser host permissions are still required.
+// The legacy action-consent policy stays separate.
+async function readSiteAllowed(tab) {
+  if (!acknowledged || !await token() || !tab?.id || !/^https?:\/\//.test(tab.url || '')) return false;
+  const origin = new URL(tab.url).origin;
+  const stored = await chrome.storage.local.get([READ_ALL, 'vesperUnifiedAllowedOrigins']);
+  return (stored[READ_ALL] !== false ||
+    (Array.isArray(stored.vesperUnifiedAllowedOrigins) && stored.vesperUnifiedAllowedOrigins.includes(origin))) &&
+    await chrome.permissions.contains({ origins: [origin + '/*'] });
+}
+async function sharedPersonalTabs() {
+  const personal = await AuroraLlmWorkspace.personalTabs();
+  const allowed = await Promise.all(personal.map(readSiteAllowed));
+  return personal.filter((_, index) => allowed[index]);
+}
+async function readSharedTab(tabId, read) {
+  const before = await consentedTab(tabId, readSiteAllowed);
+  const result = await read();
+  const after = await consentedTab(tabId, readSiteAllowed);
+  if (after.url !== before.url) throw new Error('The shared page changed during observation.');
+  return result;
+}
+async function consentedTab(tabId, allowed = siteAllowed) {
   const tab = Number.isInteger(tabId)
     ? await chrome.tabs.get(tabId)
     : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   const personal = await AuroraLlmWorkspace.personalTabs();
-  if (!personal.some(candidate => candidate.id === tab?.id) || !await siteAllowed(tab)) {
+  if (!personal.some(candidate => candidate.id === tab?.id) || !await allowed(tab)) {
     throw new Error('Allow this personal site in Aurora Hub before using Vesper tools on it.');
   }
   return tab;
@@ -254,7 +304,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     void (async () => {
       const secret = await token();
       const tabs = secret ? (await AuroraLlmWorkspace.personalTabs()).filter(tab => /^https?:\/\//.test(tab.url || '')) : [];
-      const allowed = await Promise.all(tabs.map(siteAllowed));
+      const allowed = await Promise.all(tabs.map(readSiteAllowed));
       respond({ paired: !!secret, connected: acknowledged && socket?.readyState === WebSocket.OPEN,
         sites: [...new Set(tabs.map(tab => new URL(tab.url).origin))],
         activeSite: tabs.find(tab => tab.active)?.url,
@@ -285,7 +335,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     clearTimeout(reconnect);
     if (socket) { socket.close(); socket = null; }
     acknowledged = false;
-    void chrome.storage.local.remove([KEY, 'vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs']).then(() => respond({ ok: true }));
+    void chrome.storage.local.remove([KEY, 'vesperUnifiedAllowedOrigins', 'vesperUnifiedAllWebTabs', READ_ALL]).then(() => respond({ ok: true }));
     return true;
   }
   return false;
