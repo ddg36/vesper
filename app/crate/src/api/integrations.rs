@@ -16,6 +16,7 @@ pub fn routes() -> Router<AppState> {
         .route("/integrations/codex", post(connect_codex))
         .route("/integrations/mcp-token", post(create_mcp_token))
         .route("/integrations/chatgpt-link", post(create_chatgpt_link))
+        .route("/integrations/grok-link", post(create_grok_link))
 }
 fn authorized(caller: &Caller) -> Result<(), ApiError> {
     if crate::core::auth::LOGIN_CLIENTS.contains(&caller.client.as_str()) {
@@ -71,7 +72,17 @@ async fn create_mcp_token(
 async fn create_chatgpt_link(
     State(state): State<AppState>, caller: Caller,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    authorized(&caller)?;
+    create_oauth_link(&state, &caller, crate::core::mcp_oauth::Client::ChatGpt).await
+}
+async fn create_grok_link(
+    State(state): State<AppState>, caller: Caller,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    create_oauth_link(&state, &caller, crate::core::mcp_oauth::Client::Grok).await
+}
+async fn create_oauth_link(
+    state: &AppState, caller: &Caller, client: crate::core::mcp_oauth::Client,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    authorized(caller)?;
     let issuer = integrations::chatgpt_issuer().await.map_err(|reason| {
         if reason == "integrations.chatgpt_disabled" {
             ApiError::new(StatusCode::CONFLICT, reason)
@@ -79,7 +90,7 @@ async fn create_chatgpt_link(
             error(reason)
         }
     })?;
-    let code = crate::core::mcp_oauth::issue_link(&state.db, caller.user_id, &issuer).await?;
+    let code = crate::core::mcp_oauth::issue_link(&state.db, caller.user_id, &issuer, client).await?;
     Ok(Json(serde_json::json!({ "code": code })))
 }
 

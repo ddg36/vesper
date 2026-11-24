@@ -35,6 +35,7 @@ type TunnelForm = Pick<Tunnel, 'public_url' | 'binary_path' | 'chatgpt_oauth'> &
 const APP_LABELS = {
   codex: 'settings.integrations.mcp_codex',
   chatgpt: 'settings.integrations.mcp_chatgpt',
+  grok: 'settings.integrations.mcp_grok',
   extension: 'settings.integrations.extension_path',
   vscode: 'devices.client_vscode',
   mobile: 'devices.client_mobile',
@@ -76,9 +77,9 @@ export function McpHost() {
     || form.authtoken.trim() !== '');
   const canPublish = !!tunnel && !!form.public_url.trim() && (tunnel.token_saved || !!form.authtoken.trim())
     && (!tunnel.running || tunnelDirty);
-  const chatgpt = client === 'chatgpt';
+  const oauth = client === 'chatgpt' || client === 'grok';
   const tokenClient = client === 'other';
-  const readyToLink = chatgpt ? !!publicUrl : client === 'codex' || tokenClient ? canConnect : !!client;
+  const readyToLink = oauth ? !!publicUrl : client === 'codex' || tokenClient ? canConnect : !!client;
 
   const report = (err: unknown) => setProblem(errorText(err instanceof ApiError ? err.code : String(err)));
 
@@ -176,8 +177,9 @@ export function McpHost() {
         await api('/integrations/codex', {});
         setNotice(key('mcp_codex_connected'));
         break;
-      case 'chatgpt': {
-        const { code } = await api<{ code: string }>('/integrations/chatgpt-link', {});
+      case 'chatgpt':
+      case 'grok': {
+        const { code } = await api<{ code: string }>(client === 'grok' ? '/integrations/grok-link' : '/integrations/chatgpt-link', {});
         setLink({ secret: code });
         const current = await api<Tunnel>('/integrations/ngrok');
         setTunnel(current);
@@ -328,13 +330,13 @@ export function McpHost() {
             </Button>
           </Row>
           <TypographyMuted>
-            {key(chatgpt ? 'chatgpt_oauth_help' : tokenClient ? 'mcp_token_help'
+            {key(client === 'grok' ? 'grok_oauth_help' : oauth ? 'chatgpt_oauth_help' : tokenClient ? 'mcp_token_help'
               : client === 'extension' ? 'extension_pair_help' : 'mcp_device_code_help')}
             {link.expiresAt && ' ' + t('devices.code_help', { time: new Date(link.expiresAt).toLocaleTimeString() })}
           </TypographyMuted>
         </>}
         {!!client && !loading && !readyToLink && <TypographyMuted>
-          {key(chatgpt ? 'chatgpt_oauth_tunnel_required' : 'mcp_client_requires_mcp')}
+          {key(oauth ? 'chatgpt_oauth_tunnel_required' : 'mcp_client_requires_mcp')}
         </TypographyMuted>}
       </Stack></CardContent>
     </Card>
