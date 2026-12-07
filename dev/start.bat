@@ -9,6 +9,18 @@ set "BACKEND_LOG=%ROOT%\users\development\logs\backend.stdout.log"
 set "NO_BROWSER=0"
 if /I "%~1"=="--no-browser" set "NO_BROWSER=1"
 
+rem Daily Windows development uses live web; retain explicit legacy WSL route.
+if /I "%VESPER_ENABLE_LINUX_WSL%"=="1" goto LINUX_WSL_LEGACY
+if exist "%ROOT%\dev\scripts\live-start-console.ps1" if exist "%ROOT%\dev\scripts\live-web.ps1" (
+  if "%NO_BROWSER%"=="1" (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\dev\scripts\live-start-console.ps1" -NoBrowser -NoWatch
+  ) else (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\dev\scripts\live-start-console.ps1"
+  )
+  if errorlevel 1 (echo ERROR: Live startup failed. Check tmp\live-web logs. & pause & exit /b 1)
+  exit /b 0
+)
+
 rem Windows development uses its own backend. Never route Vite to installed Vesper.
 if /I "%VESPER_ENABLE_LINUX_WSL%"=="1" goto LINUX_WSL_LEGACY
 set "VESPER_API=http://127.0.0.1:7780"
